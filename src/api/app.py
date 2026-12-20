@@ -934,3 +934,5 @@ def _start_benchmark_warmup() -> None:
 
 
 app.include_router(account.router)
+from api import attribution_routes
+app.include_router(attribution_routes.router)

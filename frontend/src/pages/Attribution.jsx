@@ -1,71 +1,164 @@
-import { useCallback, useEffect, useMemo } from 'react'
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AlertTriangle, CheckCircle2, Info } from 'lucide-react'
+import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useApi } from '../lib/useApi'
-import { getCases } from '../lib/api'
+import { clearApiCache, getCases, getHops } from '../lib/api'
+import {
+  getAttribution,
+  getBestCoalition,
+  getCoalitions,
+  getCoalitionsCsv,
+  getEvidence,
+  getEvidencePacket,
+} from '../lib/attributionApi'
+import { fullGraphLimits } from '../lib/flow'
+import {
+  buildAttributionRows,
+  formatAttributionAmount,
+  formatSignedAttribution,
+  isAttributionWithheld,
+  isNonBenchmarkError,
+  verdictDisplayLabel,
+} from '../lib/attributionHelpers'
 import { useSelectedCase } from '../lib/SelectedCaseContext'
+import BestCoalitionCard from '../components/BestCoalitionCard'
 import Card from '../components/Card'
-import AnimatedNumber from '../components/AnimatedNumber'
-import PreviewTag from '../components/PreviewTag'
+import CoalitionTable from '../components/CoalitionTable'
+import EvidenceViewer from '../components/EvidenceViewer'
 import RefreshButton from '../components/RefreshButton'
-import { LoadingState, ErrorState } from '../components/StatusStates'
-import { formatEur } from '../lib/format'
-import { mockAttributionFor, previewPolicyVersionFor } from '../data/mockData'
+import StatusBadge from '../components/StatusBadge'
+import { EmptyState, ErrorState, LoadingState } from '../components/StatusStates'
 
-const IN = '#5f86a6' // in the coalition
-const OUT = '#e0897f' // excluded
+const POS_COLOR = '#2a9d8f'
+const NEG_COLOR = '#d9534f'
+const ZERO_COLOR = '#94a3b8'
 
 function ShareTooltip({ active, payload }) {
   if (!active || !payload?.length) return null
   const r = payload[0].payload
   return (
     <div className="rounded-xl border border-[#e3e7ec] bg-white px-3 py-2 text-[12px] shadow-float">
-      <div className="font-bold text-[#101828]">{r.event} <span className="font-normal text-[#5c6b7a]">{r.activity}</span></div>
-      <div className="mt-1 text-[#5c6b7a]">φ <b className="text-[#101828]">{r.phi.toFixed(2)}</b> · {formatEur(r.loss)}</div>
-      <div className={`mt-0.5 font-semibold ${r.inCoalition ? 'text-status-pass' : 'text-status-blocked'}`}>{r.inCoalition ? 'In coalition' : 'Excluded'}</div>
+      <div className="font-bold text-[#101828]">
+        {r.event_id} <span className="font-normal text-[#5c6b7a]">{r.activity}</span>
+      </div>
+      <div className="mt-1 font-mono text-[#101828]">
+        φ = {formatSignedAttribution(r.display_value)}
+      </div>
+      {r.exact_ratio && !r.decimal_is_exact && (
+        <div className="font-mono text-[10.5px] text-[#667585]">exact: {r.exact_ratio}</div>
+      )}
+      <div className="mt-0.5 text-[11px] text-[#5c6b7a]">
+        {r.exempt ? 'Approved exception (zero share)' : r.sign === 'negative' ? 'Negative contribution' : r.sign === 'zero' ? 'Zero contribution' : 'Positive contribution'}
+      </div>
     </div>
   )
 }
 
 export default function Attribution() {
   const { selectedCaseId, setSelectedCaseId } = useSelectedCase()
-  const casesApi = useApi(useCallback(() => getCases(), []))
+  const [refreshTick, setRefreshTick] = useState(0)
+  const [csvBusy, setCsvBusy] = useState(false)
+  const [actionError, setActionError] = useState(null)
+  const [budget, setBudget] = useState('3')
+  const [appliedBudget, setAppliedBudget] = useState('3')
+
+  const casesApi = useApi(useCallback(() => getCases(), []), [refreshTick])
   const cases = casesApi.data?.cases || []
 
   useEffect(() => {
     if (!selectedCaseId && cases.length) setSelectedCaseId(cases[0].case_id)
   }, [cases, selectedCaseId, setSelectedCaseId])
 
-  const activeCase = cases.find((c) => c.case_id === selectedCaseId)
-  const rows = useMemo(
-    () => mockAttributionFor(activeCase?.value_eur || 284730),
-    [activeCase]
+  const hopsApi = useApi(
+    useCallback(() => (selectedCaseId ? getHops(selectedCaseId) : Promise.resolve(null)), [selectedCaseId]),
+    [selectedCaseId, refreshTick]
   )
-  const totalLoss = rows.reduce((sum, r) => sum + r.loss, 0)
+  const limits = useMemo(() => (hopsApi.data ? fullGraphLimits(hopsApi.data) : null), [hopsApi.data])
+  const limKey = limits ? `${limits.maxHops}/${limits.minEvents}/${limits.maxEvents}` : ''
+
+  const attrApi = useApi(
+    useCallback(
+      () => (selectedCaseId && limits ? getAttribution(selectedCaseId, limits) : Promise.resolve(null)),
+      [selectedCaseId, limKey] // eslint-disable-line react-hooks/exhaustive-deps
+    ),
+    [selectedCaseId, limKey, refreshTick]
+  )
+  const coalApi = useApi(
+    useCallback(
+      () => (selectedCaseId && limits ? getCoalitions(selectedCaseId, limits) : Promise.resolve(null)),
+      [selectedCaseId, limKey] // eslint-disable-line react-hooks/exhaustive-deps
+    ),
+    [selectedCaseId, limKey, refreshTick]
+  )
+  const evApi = useApi(
+    useCallback(
+      () => (selectedCaseId && limits ? getEvidence(selectedCaseId, limits) : Promise.resolve(null)),
+      [selectedCaseId, limKey] // eslint-disable-line react-hooks/exhaustive-deps
+    ),
+    [selectedCaseId, limKey, refreshTick]
+  )
+  const bestApi = useApi(
+    useCallback(
+      () => (selectedCaseId && limits ? getBestCoalition(selectedCaseId, appliedBudget, limits) : Promise.resolve(null)),
+      [selectedCaseId, limKey, appliedBudget] // eslint-disable-line react-hooks/exhaustive-deps
+    ),
+    [selectedCaseId, limKey, appliedBudget, refreshTick]
+  )
+
+  const handleRefresh = () => {
+    clearApiCache()
+    setActionError(null)
+    setRefreshTick((t) => t + 1)
+  }
+
+  const handleDownloadCsv = async (downloadFn) => {
+    if (!selectedCaseId || !limits) return
+    setCsvBusy(true)
+    setActionError(null)
+    try {
+      const csv = await getCoalitionsCsv(selectedCaseId, limits)
+      downloadFn(csv, `coalitions-${selectedCaseId}.csv`)
+    } catch (err) {
+      setActionError(err.message || 'Could not export CSV.')
+    } finally {
+      setCsvBusy(false)
+    }
+  }
+
+  const handleDownloadPacket = async (downloadJsonFn) => {
+    if (!selectedCaseId || !limits) return
+    setActionError(null)
+    try {
+      const pkt = await getEvidencePacket(selectedCaseId, null, limits)
+      downloadJsonFn(pkt, `evidence-packet-${selectedCaseId}.json`)
+    } catch (err) {
+      setActionError(err.message || 'Evidence packet endpoint is not available yet.')
+    }
+  }
+
+  const attrData = attrApi.data
+  const { rows } = useMemo(() => buildAttributionRows(attrData), [attrData])
+  const withheld = isAttributionWithheld(attrData)
 
   if (casesApi.loading) return <LoadingState label="Loading cases…" />
-  if (casesApi.error) return <ErrorState error={casesApi.error} onRetry={casesApi.refetch} />
+  if (casesApi.error) return <ErrorState error={casesApi.error} onRetry={handleRefresh} />
+  if (!cases.length) return <EmptyState label="No cases found in the active event log." />
+
+  const isLoadingCase = hopsApi.loading || (limits && (attrApi.loading || coalApi.loading || evApi.loading))
+  const notApplicable = isNonBenchmarkError(attrApi.error)
 
   return (
     <div className="rs-stagger flex flex-col gap-4">
-      <div className="rs-notice">
-        <span className="min-w-[240px] flex-1">
-          The Shapley attribution layer (Member 3) isn't wired in yet. Everything on this page is illustrative
-          sample data, shaped the way the real endpoint will need to respond.
-        </span>
-        <div className="flex shrink-0 items-center gap-3">
-          <PreviewTag label="Full page preview" />
-          {/* inactive on purpose: nothing real to refresh until the attribution engine is wired in */}
-          <RefreshButton disabled title="Refresh is inactive: Attribution is still preview data" />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
         <Card>
           <label htmlFor="attribution-case" className="text-[12px] font-medium text-[#5c6b7a]">Case</label>
           <select
             id="attribution-case"
             value={selectedCaseId || ''}
-            onChange={(e) => setSelectedCaseId(e.target.value)}
+            onChange={(e) => {
+              setActionError(null)
+              setSelectedCaseId(e.target.value)
+            }}
             className="rs-input mt-1.5 w-full !text-[14px] font-bold"
           >
             {cases.map((c) => (
@@ -76,100 +169,205 @@ export default function Attribution() {
           </select>
         </Card>
         <Card>
-          <div className="text-[12px] font-medium text-[#5c6b7a]">Total Attributed Loss</div>
-          <div className="mt-1.5 text-[24px] font-extrabold leading-tight tracking-[-0.03em] text-[#101828]">
-            <AnimatedNumber value={totalLoss} format={(n) => formatEur(Math.round(Number(n)))} ms={700} />
+          <div className="text-[12px] font-medium text-[#5c6b7a]">Verdict & Eligibility</div>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {attrData ? (
+              <>
+                <StatusBadge status={verdictDisplayLabel(attrData.verdict?.classification)} />
+                <span className={`text-[11.5px] font-semibold ${attrData.verdict?.attribution_allowed ? 'text-status-pass' : 'text-status-blocked'}`}>
+                  {attrData.verdict?.attribution_allowed ? 'Attribution eligible' : 'Withheld'}
+                </span>
+              </>
+            ) : notApplicable ? (
+              <span className="rounded-full bg-[#eef1f4] px-2.5 py-1 text-[11px] font-bold text-[#5c6b7a]">NOT APPLICABLE</span>
+            ) : (
+              <span className="text-[12px] text-[#667585]">—</span>
+            )}
           </div>
         </Card>
         <Card>
-          <div className="text-[12px] font-medium text-[#5c6b7a]">Policy</div>
-          <div className="mt-1.5 font-mono text-[18px] font-bold leading-tight text-[#101828]">
-            {selectedCaseId && previewPolicyVersionFor(selectedCaseId)}
+          <div className="text-[12px] font-medium text-[#5c6b7a]">Realised Loss (synthetic)</div>
+          <div className="mt-1.5 font-mono text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-[#101828]">
+            {attrData ? formatAttributionAmount(attrData.financial_summary?.realized_loss) : '—'}
+          </div>
+          <div className="mt-0.5 text-[10.5px] text-[#667585]">Not EUR · exact Decimal units</div>
+        </Card>
+        <Card className="flex flex-col justify-between">
+          <div>
+            <div className="text-[12px] font-medium text-[#5c6b7a]">Policy</div>
+            <div className="mt-1.5 font-mono text-[16px] font-bold leading-tight text-[#101828]">
+              {attrData?.policy_version || '—'}
+            </div>
+          </div>
+          <div className="mt-2 flex justify-end">
+            <RefreshButton onClick={handleRefresh} busy={isLoadingCase} />
           </div>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      {actionError && (
+        <div className="flex items-start gap-2 rounded-xl border border-status-blocked/20 bg-status-blockedBg px-4 py-3 text-[12.5px] text-status-blocked">
+          <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+          <span>{actionError}</span>
+        </div>
+      )}
+
+      {isLoadingCase && <LoadingState label="Computing exact Shapley attribution…" />}
+
+      {!isLoadingCase && notApplicable && (
         <Card>
-          <div className="mb-1 flex flex-wrap items-center gap-2">
-            <h2 className="text-[14px] font-bold text-[#101828]">
-              Shapley Value Attribution: φ (Loss Share) per Event
-            </h2>
-            <PreviewTag />
+          <div className="flex items-start gap-3">
+            <Info size={18} className="mt-0.5 shrink-0 text-[#5c6b7a]" />
+            <div>
+              <div className="text-[14px] font-bold text-[#101828]">Attribution not applicable for this log</div>
+              <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[#5c6b7a]">
+                {attrApi.error?.message || 'Real event logs without pricing fields stop at Stage 2b (order constraints). Switch to the synthetic benchmark log to compute exact Shapley attribution and evidence artifacts.'}
+              </p>
+            </div>
           </div>
-          <p className="mb-3 max-w-[78ch] text-[11.5px] leading-snug text-[#5c6b7a]">
-            φ is an event's fair share of the loss: its average contribution across every order the corrections could be applied in.
-            The shares add up to the total loss.
-          </p>
-          <div className="mb-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-[#5c6b7a]">
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: IN }} /> in the coalition</span>
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: OUT }} /> excluded</span>
-          </div>
-          <div style={{ width: '100%', height: 280 }}>
-            <ResponsiveContainer>
-              <BarChart data={rows} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="#eef1f4" />
-                <XAxis dataKey="event" tickLine={false} axisLine={{ stroke: '#dfe4e9' }} tick={{ fontSize: 11, fontFamily: 'JetBrains Mono', fill: '#5c6b7a' }} />
-                <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11, fontFamily: 'JetBrains Mono', fill: '#5c6b7a' }} />
-                <Tooltip content={<ShareTooltip />} cursor={{ fill: 'rgba(42, 157, 143, 0.07)' }} />
-                <Bar dataKey="phi" radius={[6, 6, 0, 0]} maxBarSize={64} animationDuration={900} animationEasing="ease-out">
-                  {rows.map((r, i) => (
-                    <Cell key={i} fill={r.inCoalition ? IN : OUT} />
+        </Card>
+      )}
+
+      {!isLoadingCase && !notApplicable && (hopsApi.error || attrApi.error) && (
+        <ErrorState error={hopsApi.error || attrApi.error} onRetry={handleRefresh} />
+      )}
+
+      {!isLoadingCase && attrData && withheld && (
+        <Card className="border-status-blocked/30 bg-status-blockedBg/40">
+          <div className="flex items-start gap-3">
+            <AlertTriangle size={18} className="mt-0.5 shrink-0 text-status-blocked" />
+            <div>
+              <div className="text-[14px] font-bold text-status-blocked">Attribution withheld — case is BLOCKED</div>
+              <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-[#344054]">
+                {attrData.attribution?.reason ||
+                  'Legal correction orders disagree and the business policy does not settle which order is authoritative. Numeric Shapley values are refused so misleading attribution is never shown.'}
+              </p>
+              {attrData.attribution?.blocked_reason_codes?.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {attrData.attribution.blocked_reason_codes.map((code) => (
+                    <span key={code} className="rounded bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-status-blocked ring-1 ring-status-blocked/20">
+                      {code}
+                    </span>
                   ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+                </div>
+              )}
+            </div>
           </div>
         </Card>
+      )}
 
-        <Card className="!p-0 overflow-hidden">
-          <h2 className="border-b border-[#e2e6ea] px-5 py-4 text-[14px] font-bold text-[#101828]">
-            Event Attribution Detail
-          </h2>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-left text-[13px]">
-              <thead>
-                <tr className="border-b border-[#e2e6ea] text-[11px] uppercase tracking-wide text-[#667585]">
-                  <th className="px-5 py-3 font-semibold">Event</th>
-                  <th className="px-5 py-3 font-semibold">φ (Share)</th>
-                  <th className="px-5 py-3 font-semibold">Attributed Loss</th>
-                  <th className="px-5 py-3 font-semibold">Coalition Status</th>
-                </tr>
-              </thead>
-              <tbody className="rs-rows" key={selectedCaseId}>
-                {rows.map((r) => (
-                  <tr key={r.event} className="border-b border-[#eef1f4] last:border-0 hover:bg-[#edf1f5]">
-                    <td className="px-5 py-3 font-semibold text-[#101828]">
-                      {r.event} <span className="font-normal text-[#5c6b7a]">{r.activity}</span>
-                    </td>
-                    <td className="px-5 py-3">
-                      <span className="flex items-center gap-2.5">
-                        <span className="w-9">{r.phi.toFixed(2)}</span>
-                        <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-[#eef1f4] sm:block" aria-hidden="true">
-                          <span className="rs-grow-x block h-full rounded-full" style={{ width: `${Math.max((r.phi / rows[0].phi) * 100, 4)}%`, background: r.inCoalition ? IN : OUT }} />
-                        </span>
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-3">{formatEur(r.loss)}</td>
-                    <td className="px-5 py-3">
-                      <span
-                        className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-2 pr-2.5 text-[11px] font-bold ${
-                          r.inCoalition
-                            ? 'bg-status-passBg text-status-pass'
-                            : 'bg-status-blockedBg text-status-blocked'
-                        }`}
-                      >
-                        <span className={`h-1.5 w-1.5 rounded-full ${r.inCoalition ? 'bg-status-pass' : 'bg-status-blocked'}`} aria-hidden="true" />
-                        {r.inCoalition ? 'In Coalition' : 'Excluded'}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {!isLoadingCase && attrData && !withheld && (
+        <>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <Card>
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-[14px] font-bold text-[#101828]">Exact Shapley Values (φ per Correction Event)</h2>
+                {attrData.attribution?.efficiency?.holds && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-status-passBg px-2 py-0.5 text-[10.5px] font-bold text-status-pass">
+                    <CheckCircle2 size={11} /> exact efficiency verified
+                  </span>
+                )}
+              </div>
+              <p className="mb-3 max-w-[78ch] text-[11.5px] leading-snug text-[#5c6b7a]">
+                Computed with exact rational (Fraction) weights over all {attrData.coalition_summary?.total_coalitions} real replay coalitions.
+                Shares sum exactly to v(N) − v(∅) = <b className="font-mono">{formatAttributionAmount(attrData.attribution?.grand_coalition_value)}</b>.
+              </p>
+              <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-[#5c6b7a]">
+                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: POS_COLOR }} /> positive contribution</span>
+                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: NEG_COLOR }} /> negative contribution</span>
+                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: ZERO_COLOR }} /> zero / exempt</span>
+              </div>
+              <div style={{ width: '100%', height: 280 }}>
+                <ResponsiveContainer>
+                  <BarChart data={rows} margin={{ top: 10, right: 12, left: -4, bottom: 0 }}>
+                    <CartesianGrid vertical={false} stroke="#eef1f4" />
+                    <XAxis dataKey="event_id" tickLine={false} axisLine={{ stroke: '#dfe4e9' }} tick={{ fontSize: 11, fontFamily: 'JetBrains Mono', fill: '#5c6b7a' }} />
+                    <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11, fontFamily: 'JetBrains Mono', fill: '#5c6b7a' }} />
+                    <ReferenceLine y={0} stroke="#94a3b8" strokeDasharray="3 3" />
+                    <Tooltip content={<ShareTooltip />} cursor={{ fill: 'rgba(42, 157, 143, 0.07)' }} />
+                    <Bar dataKey="numeric_value" radius={[6, 6, 0, 0]} maxBarSize={64}>
+                      {rows.map((r) => (
+                        <Cell
+                          key={r.event_id}
+                          fill={r.sign === 'negative' ? NEG_COLOR : r.sign === 'zero' ? ZERO_COLOR : POS_COLOR}
+                        />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </Card>
+
+            <Card className="!p-0 overflow-hidden">
+              <h2 className="border-b border-[#e2e6ea] px-5 py-4 text-[14px] font-bold text-[#101828]">
+                Event Attribution Detail
+              </h2>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[520px] text-left text-[13px]">
+                  <thead>
+                    <tr className="border-b border-[#e2e6ea] text-[10.5px] uppercase tracking-wide text-[#667585]">
+                      <th className="px-5 py-3 font-semibold">Event</th>
+                      <th className="px-3 py-3 text-right font-semibold">φ (6 dp display)</th>
+                      <th className="px-3 py-3 font-semibold">Contribution</th>
+                      <th className="px-3 py-3 font-semibold">Exact Ratio</th>
+                    </tr>
+                  </thead>
+                  <tbody className="rs-rows" key={selectedCaseId}>
+                    {rows.map((r) => (
+                      <tr key={r.event_id} className="border-b border-[#eef1f4] last:border-0 hover:bg-[#edf1f5]">
+                        <td className="px-5 py-3 font-semibold text-[#101828]">
+                          <span className="font-mono">{r.event_id}</span>{' '}
+                          <span className="font-normal text-[#5c6b7a]">{r.activity}</span>
+                          {r.exempt && (
+                            <span className="ml-2 rounded bg-[#eef1f4] px-1.5 py-0.5 text-[10px] font-semibold text-[#5c6b7a]">
+                              exempt
+                            </span>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3 text-right font-mono font-semibold text-[#101828]">
+                          {formatSignedAttribution(r.display_value)}
+                        </td>
+                        <td className="px-3 py-3">
+                          <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[#eef1f4]" aria-hidden="true">
+                            <div
+                              className="h-full rounded-full"
+                              style={{
+                                width: `${r.barWidthPct}%`,
+                                background: r.sign === 'negative' ? NEG_COLOR : r.sign === 'zero' ? ZERO_COLOR : POS_COLOR,
+                              }}
+                            />
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3 font-mono text-[11px] text-[#667585]">
+                          {r.decimal_is_exact ? r.value : r.exact_ratio || r.value}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
           </div>
-        </Card>
-      </div>
+        </>
+      )}
+
+      {!isLoadingCase && attrData && (
+        <BestCoalitionCard
+          result={bestApi.data}
+          budget={budget}
+          onBudgetChange={setBudget}
+          onApplyBudget={() => setAppliedBudget(budget)}
+          loading={bestApi.loading}
+        />
+      )}
+
+      {!isLoadingCase && coalApi.data && (
+        <CoalitionTable table={coalApi.data} onDownloadCsv={handleDownloadCsv} downloading={csvBusy} />
+      )}
+
+      {!isLoadingCase && evApi.data && (
+        <EvidenceViewer evidence={evApi.data} onDownloadPacket={handleDownloadPacket} />
+      )}
     </div>
   )
 }

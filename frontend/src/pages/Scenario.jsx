@@ -5,6 +5,7 @@ import 'reactflow/dist/style.css'
 import { AlertTriangle, ArrowLeft, ArrowRight, FlaskConical, TrendingDown, TrendingUp } from 'lucide-react'
 import { useApi } from '../lib/useApi'
 import { clearApiCache, getAnalysis, getHops, getScenario, recordAction, runReplay } from '../lib/api'
+import { getBestCoalition } from '../lib/attributionApi'
 import { limitsBody } from '../lib/history'
 import ChangePanel from '../components/ChangePanel'
 import { fullGraphLimits } from '../lib/flow'
@@ -51,6 +52,8 @@ export default function Scenario() {
   const orderKey = order.join(',')
   const [traceNode, setTraceNode] = useState(null)
   const [selectedNode, setSelectedNode] = useState(null)
+  const [showBestCoalition, setShowBestCoalition] = useState(false)
+  const [coalitionBudget, setCoalitionBudget] = useState('3')
   // The change you last ran is remembered, so the sidebar's "Swap Scenario" reopens it instead of
   // asking you to pick again.
   const [last, setLast] = usePersistentState('scenario:last', null) // { caseId, subset, order }
@@ -91,6 +94,17 @@ export default function Scenario() {
     useCallback(() => (caseId && subset.length && limits ? runReplay(caseId, limits) : Promise.resolve(null)), [caseId, subsetKey, limKey]), // eslint-disable-line react-hooks/exhaustive-deps
     [caseId, subsetKey, limKey]
   )
+  const bestApi = useApi(
+    useCallback(
+      () => (showBestCoalition && caseId && limits ? getBestCoalition(caseId, coalitionBudget, limits) : Promise.resolve(null)),
+      [showBestCoalition, caseId, coalitionBudget, limKey] // eslint-disable-line react-hooks/exhaustive-deps
+    ),
+    [showBestCoalition, caseId, coalitionBudget, limKey]
+  )
+  const bestCoalitionIds = useMemo(
+    () => (showBestCoalition && bestApi.data?.status === 'optimal' ? bestApi.data.best?.members ?? null : null),
+    [showBestCoalition, bestApi.data]
+  )
 
   const s = scenarioApi.data
   // each order the user opens is an action in their history (the server ignores an exact repeat)
@@ -103,8 +117,8 @@ export default function Scenario() {
   const targetId = replay?.replay_graph?.nodes?.find((n) => n.is_target)?.id ?? null
   const flow = useMemo(() => buildFlow(s?.influence, traceNode, targetId), [s, traceNode, targetId])
   const laid = useMemo(
-    () => layoutGraph(replay?.replay_graph, null, nodeStatus, effects, flow),
-    [replay, nodeStatus, effects, flow] // eslint-disable-line react-hooks/exhaustive-deps
+    () => layoutGraph(replay?.replay_graph, null, nodeStatus, effects, flow, bestCoalitionIds),
+    [replay, nodeStatus, effects, flow, bestCoalitionIds] // eslint-disable-line react-hooks/exhaustive-deps
   )
   // the graph builds itself node by node whenever a new change (case, events or order) opens
   const graph = useGraphBuild({ nodes: laid.nodes, edges: laid.edges, runKey: s && replay ? `|${subsetKey}|${orderKey}` : null })
@@ -294,6 +308,49 @@ export default function Scenario() {
                     {l.label}
                   </div>
                 ))}
+                {bestCoalitionIds && (
+                  <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#4f46e5]">
+                    <span className="h-2.5 w-2.5 rounded-sm border-2 border-dashed border-[#4f46e5]" />
+                    in best coalition (selection ≠ order/swap)
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eef1f4] bg-[#f8fafc] px-5 py-2 text-[11.5px]">
+              <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-[#344054]">
+                <input
+                  type="checkbox"
+                  checked={showBestCoalition}
+                  onChange={(e) => setShowBestCoalition(e.target.checked)}
+                />
+                Highlight cost-constrained best coalition
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                {showBestCoalition && (
+                  <>
+                    <span className="text-[#5c6b7a]">Budget</span>
+                    <input
+                      type="text"
+                      value={coalitionBudget}
+                      onChange={(e) => setCoalitionBudget(e.target.value)}
+                      className="rs-input w-16 !py-0.5 font-mono text-[11.5px]"
+                    />
+                    {bestApi.data?.using_placeholder_uniform_costs && (
+                      <span className="rounded bg-status-orderedBg px-2 py-0.5 text-[10.5px] font-semibold text-status-ordered">
+                        placeholder uniform costs
+                      </span>
+                    )}
+                    {bestApi.data?.status === 'withheld' && (
+                      <span className="text-status-blocked">withheld (BLOCKED)</span>
+                    )}
+                    {bestApi.data?.status === 'optimal' && (
+                      <span className="font-mono text-[#4f46e5]">
+                        selected: {bestApi.data.best?.label || '∅'}
+                      </span>
+                    )}
+                  </>
+                )}
+                <span className="text-[#667585]">Coalition selection ≠ execution order or swap.</span>
               </div>
             </div>
             <div ref={graph.wrapRef} className={`rs-stage relative !rounded-none ${graph.building ? 'is-building' : ''}`} style={{ height: 'clamp(380px, calc(100vh - 330px), 620px)' }}>

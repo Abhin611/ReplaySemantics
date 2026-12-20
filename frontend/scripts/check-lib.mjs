@@ -17,6 +17,10 @@ import {
 import {
   classLabel, limitsQuery, lossShares, toggleSwap, partialNotice, pairBadge, cleanEdits, hopProfileText, CLASS_LABEL,
 } from '../src/lib/ledger.js'
+import {
+  verdictDisplayLabel, isAttributionWithheld, formatAttributionAmount, formatSignedAttribution,
+  contributionBarWidth, buildAttributionRows, isNonBenchmarkError,
+} from '../src/lib/attributionHelpers.js'
 
 let checks = 0
 const ok = (cond, msg) => { assert.ok(cond, msg); checks++ }
@@ -224,5 +228,55 @@ eq(pairBadge({ blocked: true }).tone, 'blocked')
 eq(pairBadge({ blocked: false, authoritative_order: ['e1', 'e2'], rules: ['CO-03'] }).text, 'e1 then e2 (CO-03)')
 eq(cleanEdits({ e1: { unit_price: '10', x: '' }, e2: { rate: '' } }), { e1: { unit_price: '10' } }, 'blank fields are dropped')
 eq(hopProfileText({ rows: [{ hop: 1, events: 2, active: 1 }, { hop: 2, events: 0, active: 0 }] }), 'hop 1: 2 (1 correctable)')
+
+// ---- Attribution helpers (Member 3): src/lib/attributionHelpers.js -------------------------------
+{
+  eq(verdictDisplayLabel('POLICY_ORDERED'), 'POLICY-ORDERED')
+  eq(verdictDisplayLabel('BLOCKED'), 'BLOCKED')
+  eq(verdictDisplayLabel('PASS'), 'PASS')
+  eq(verdictDisplayLabel(null), null)
+  ok(isAttributionWithheld(null), 'null payload is withheld')
+  ok(isAttributionWithheld({ verdict: { attribution_allowed: false }, attribution: { status: 'withheld' } }), 'BLOCKED is withheld')
+  ok(!isAttributionWithheld({ verdict: { attribution_allowed: true }, attribution: { status: 'valid', values_display: { e1: '10.000000' } } }), 'valid payload is not withheld')
+  eq(formatAttributionAmount(null), '—')
+  eq(formatAttributionAmount('0.0005'), '0.0005', 'sub-cent preserved')
+  eq(formatSignedAttribution('-25'), '−25.00')
+  eq(formatSignedAttribution('0'), '0.00')
+  eq(formatSignedAttribution('12.5'), '+12.50')
+  eq(contributionBarWidth(0, 100), 0, 'zero contribution bar is 0')
+  eq(contributionBarWidth(50, 0), 0, 'all-zero maxAbs gives 0 width')
+  eq(contributionBarWidth(-50, 100), 50, 'negative bar uses abs magnitude')
+
+  // Negative and zero contributions handled without assuming rows[0] is positive
+  const mixedPayload = {
+    verdict: { attribution_allowed: true, classification: 'PASS' },
+    player_metadata: [
+      { event_id: 'e1', activity: 'Discount', exempt: false },
+      { event_id: 'e2', activity: 'Tax', exempt: false },
+      { event_id: 'e3', activity: 'Exempt', exempt: true },
+    ],
+    attribution: {
+      status: 'valid',
+      players: ['e1', 'e2', 'e3'],
+      values: { e1: '-25', e2: '95', e3: '0' },
+      values_display: { e1: '-25.000000', e2: '95.000000', e3: '0.000000' },
+      values_exact: {
+        e1: { ratio: '-25/1', decimal_is_exact: true },
+        e2: { ratio: '95/1', decimal_is_exact: true },
+        e3: { ratio: '0/1', decimal_is_exact: true },
+      },
+      efficiency: { holds: true, sum_display: '70.000000' },
+    },
+  }
+  const built = buildAttributionRows(mixedPayload)
+  eq(built.maxAbs, 95, 'maxAbs across signed values')
+  eq(built.rows.map((r) => r.event_id), ['e2', 'e1', 'e3'], 'sorted by magnitude')
+  eq(built.rows[0].sign, 'positive')
+  eq(built.rows[1].sign, 'negative')
+  eq(built.rows[2].sign, 'zero')
+  eq(buildAttributionRows({ verdict: { attribution_allowed: false }, attribution: { status: 'withheld' } }).rows, [], 'blocked returns empty rows')
+  ok(isNonBenchmarkError({ status: 422, message: 'VBFA has no financial fields' }))
+  ok(!isNonBenchmarkError({ status: 404, message: 'Not found' }))
+}
 
 console.log(`lib checks passed (${checks} assertions)`)

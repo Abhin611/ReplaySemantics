@@ -44,9 +44,10 @@ export function buildHighlight(h) {
 // `flow` (optional, from buildFlow in lib/scenario.js) is the step-by-step propagation overlay of the
 // Corrected Scenario page: per-node state (active / done / queued / affected) plus the arrows that show
 // which nodes the current correction reaches.
-export function layoutGraph(graphView, highlightSpec, nodeStatus, scenarioEffects, flow) {
+export function layoutGraph(graphView, highlightSpec, nodeStatus, scenarioEffects, flow, bestCoalitionIds = null) {
   if (!graphView) return { nodes: [], edges: [] }
   const highlight = buildHighlight(highlightSpec)
+  const bestSet = Array.isArray(bestCoalitionIds) && bestCoalitionIds.length ? new Set(bestCoalitionIds) : null
   const byHop = {}
   graphView.nodes.forEach((n) => {
     const hop = n.is_target ? -1 : n.hop ?? 99
@@ -73,13 +74,25 @@ export function layoutGraph(graphView, highlightSpec, nodeStatus, scenarioEffect
       }
       if (scenarioEffects) data.scenario = scenarioEffects[n.id] ?? { role: 'unchanged', step: null, changes: [] }
       if (flow) data.flow = flow.nodes[n.id] ?? { state: 'idle' }
-      nodes.push({
+      const nodeObj = {
         id: n.id,
         position: { x: colIdx * COL_GAP, y: rowIdx * ROW_GAP - colHeight / 2 },
         data: { node: data },
         type: 'event',
         draggable: true,
-      })
+      }
+      if (bestSet && bestSet.has(n.id)) {
+        // Distinct indigo dashed halo marking selected best-coalition members
+        // (separate from green/amber execution order and swap arrows).
+        data.inBestCoalition = true
+        nodeObj.style = {
+          outline: '2.5px dashed #4f46e5',
+          outlineOffset: '4px',
+          borderRadius: '18px',
+          backgroundColor: 'rgba(79, 70, 229, 0.04)',
+        }
+      }
+      nodes.push(nodeObj)
     })
   })
 
