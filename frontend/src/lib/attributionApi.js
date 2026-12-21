@@ -1,18 +1,48 @@
 // src/lib/attributionApi.js
 //
 // Thin authenticated client for Member 3's endpoints (src/api/attribution_routes.py).
-// Reuses the same Firebase token provider pattern via api.js's API_BASE/ApiError and
-// firebase auth currentUser token lookup without modifying api.js.
+// Self-contained: it defines its own API_BASE and ApiError and reads the Firebase
+// ID token from the signed-in user, so api.js and firebase.js stay unmodified.
 
-import { API_BASE, ApiError } from './api.js'
 import { limitsQuery } from './ledger.js'
-import { auth } from './firebase.js'
+import { firebaseAuth } from './firebase.js'
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
 
 async function getAuthHeaders(extra = {}) {
-  const user = auth?.currentUser
+  const auth = firebaseAuth()
+  if (!auth) return extra
+  // Wait until Firebase has restored the saved sign-in (avoids a false 401 on first load).
+  if (typeof auth.authStateReady === 'function') {
+    try {
+      await auth.authStateReady()
+    } catch {
+      /* fall through with whatever currentUser is */
+    }
+  }
+  const user = auth.currentUser
   if (!user) return extra
   const token = await user.getIdToken()
   return token ? { ...extra, Authorization: `Bearer ${token}` } : extra
+}
+
+async function readError(res) {
+  let detail = res.statusText
+  try {
+    const body = await res.json()
+    detail = typeof body.detail === 'string' ? body.detail : detail
+  } catch {
+    /* ignore parse failure */
+  }
+  return new ApiError(detail, res.status)
 }
 
 async function fetchAuthJson(path) {
@@ -25,16 +55,7 @@ async function fetchAuthJson(path) {
       0
     )
   }
-  if (!res.ok) {
-    let detail = res.statusText
-    try {
-      const body = await res.json()
-      detail = body.detail || detail
-    } catch {
-      /* ignore parse failure */
-    }
-    throw new ApiError(detail, res.status)
-  }
+  if (!res.ok) throw await readError(res)
   return res.json()
 }
 
@@ -45,16 +66,7 @@ async function fetchAuthText(path) {
   } catch {
     throw new ApiError(`Could not reach the backend at ${API_BASE}.`, 0)
   }
-  if (!res.ok) {
-    let detail = res.statusText
-    try {
-      const body = await res.json()
-      detail = body.detail || detail
-    } catch {
-      /* ignore parse failure */
-    }
-    throw new ApiError(detail, res.status)
-  }
+  if (!res.ok) throw await readError(res)
   return res.text()
 }
 
@@ -72,11 +84,15 @@ export function getAttribution(caseId, limits) {
 }
 
 export function getCoalitions(caseId, limits) {
-  return fetchAuthJson(`/api/cases/${encodeURIComponent(caseId)}/coalitions${buildParams(limits, { format: 'json' })}`)
+  return fetchAuthJson(
+    `/api/cases/${encodeURIComponent(caseId)}/coalitions${buildParams(limits, { format: 'json' })}`
+  )
 }
 
 export function getCoalitionsCsv(caseId, limits) {
-  return fetchAuthText(`/api/cases/${encodeURIComponent(caseId)}/coalitions${buildParams(limits, { format: 'csv' })}`)
+  return fetchAuthText(
+    `/api/cases/${encodeURIComponent(caseId)}/coalitions${buildParams(limits, { format: 'csv' })}`
+  )
 }
 
 export function getEvidence(caseId, limits) {
@@ -84,9 +100,13 @@ export function getEvidence(caseId, limits) {
 }
 
 export function getBestCoalition(caseId, budget, limits) {
-  return fetchAuthJson(`/api/cases/${encodeURIComponent(caseId)}/best-coalition${buildParams(limits, { budget })}`)
+  return fetchAuthJson(
+    `/api/cases/${encodeURIComponent(caseId)}/best-coalition${buildParams(limits, { budget })}`
+  )
 }
 
 export function getEvidencePacket(caseId, budget, limits) {
-  return fetchAuthJson(`/api/cases/${encodeURIComponent(caseId)}/evidence-packet${buildParams(limits, { budget })}`)
+  return fetchAuthJson(
+    `/api/cases/${encodeURIComponent(caseId)}/evidence-packet${buildParams(limits, { budget })}`
+  )
 }
