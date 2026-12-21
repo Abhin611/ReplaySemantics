@@ -1,0 +1,109 @@
+{
+  "attribution_allowed": true,
+  "blocked_coalitions": 0,
+  "case_id": "RSC-2026-00005",
+  "classification": "POLICY_ORDERED",
+  "empty_value": "0",
+  "full_value": "246632.770000000000000000000",
+  "players": [
+    "e2",
+    "e3"
+  ],
+  "rows": [
+    {
+      "agree": true,
+      "applied_rules": [],
+      "blocked_reason": null,
+      "blocked_reason_code": null,
+      "coalition_id": "",
+      "disagreeing_pairs": [],
+      "improvement_vs_empty": "0",
+      "improvement_vs_empty_display": "0.000000",
+      "label": "∅",
+      "members": [],
+      "order_used": [],
+      "size": 0,
+      "valid": true,
+      "value": "0",
+      "value_display": "0.000000",
+      "verdict": "PASS"
+    },
+    {
+      "agree": true,
+      "applied_rules": [],
+      "blocked_reason": null,
+      "blocked_reason_code": null,
+      "coalition_id": "e2",
+      "disagreeing_pairs": [],
+      "improvement_vs_empty": "162842.770000000000000000000",
+      "improvement_vs_empty_display": "162842.770000",
+      "label": "e2",
+      "members": [
+        "e2"
+      ],
+      "order_used": [
+        "e2"
+      ],
+      "size": 1,
+      "valid": true,
+      "value": "162842.770000000000000000000",
+      "value_display": "162842.770000",
+      "verdict": "PASS"
+    },
+    {
+      "agree": true,
+      "applied_rules": [],
+      "blocked_reason": null,
+      "blocked_reason_code": null,
+      "coalition_id": "e3",
+      "disagreeing_pairs": [],
+      "improvement_vs_empty": "38194.030000000000000000000",
+      "improvement_vs_empty_display": "38194.030000",
+      "label": "e3",
+      "members": [
+        "e3"
+      ],
+      "order_used": [
+        "e3"
+      ],
+      "size": 1,
+      "valid": true,
+      "value": "38194.030000000000000000000",
+      "value_display": "38194.030000",
+      "verdict": "PASS"
+    },
+    {
+      "agree": false,
+      "applied_rules": [
+        "CO-03"
+      ],
+      "blocked_reason": null,
+      "blocked_reason_code": null,
+      "coalition_id": "e2,e3",
+      "disagreeing_pairs": [
+        [
+          "e2",
+          "e3"
+        ]
+      ],
+      "improvement_vs_empty": "246632.770000000000000000000",
+      "improvement_vs_empty_display": "246632.770000",
+      "label": "e2,e3",
+      "members": [
+        "e2",
+        "e3"
+      ],
+      "order_used": [
+        "e2",
+        "e3"
+      ],
+      "size": 2,
+      "valid": true,
+      "value": "246632.770000000000000000000",
+      "value_display": "246632.770000",
+      "verdict": "POLICY_ORDERED"
+    }
+  ],
+  "total_coalitions": 4,
+  "valid_coalitions": 4
+}

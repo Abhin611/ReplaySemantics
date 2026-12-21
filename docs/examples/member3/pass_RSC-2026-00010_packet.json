@@ -1,0 +1,1764 @@
+{
+  "attribution": {
+    "attribution_allowed": true,
+    "blocked_reason_codes": [],
+    "classification": "PASS",
+    "efficiency": {
+      "holds": true,
+      "sum_display": "62067.240000",
+      "sum_exact": {
+        "denominator": "25",
+        "numerator": "1551681",
+        "ratio": "1551681/25"
+      },
+      "target_display": "62067.240000",
+      "target_exact": {
+        "denominator": "25",
+        "numerator": "1551681",
+        "ratio": "1551681/25"
+      }
+    },
+    "empty_coalition_value": "0",
+    "grand_coalition_value": "62067.24",
+    "marginals": {
+      "e2": [
+        {
+          "marginal": "28997.04",
+          "marginal_exact": {
+            "denominator": "25",
+            "numerator": "724926",
+            "ratio": "724926/25"
+          },
+          "subset": [],
+          "subset_key": "",
+          "v_with": "28997.04",
+          "v_with_exact": {
+            "denominator": "25",
+            "numerator": "724926",
+            "ratio": "724926/25"
+          },
+          "v_without": "0",
+          "v_without_exact": {
+            "denominator": "1",
+            "numerator": "0",
+            "ratio": "0/1"
+          },
+          "weight_denominator": 3,
+          "weight_numerator": 1,
+          "weight_ratio": "1/3",
+          "weighted_contribution": "9665.68",
+          "weighted_contribution_display": "9665.680000",
+          "weighted_contribution_exact": {
+            "denominator": "25",
+            "numerator": "241642",
+            "ratio": "241642/25"
+          }
+        },
+        {
+          "marginal": "28997.04",
+          "marginal_exact": {
+            "denominator": "25",
+            "numerator": "724926",
+            "ratio": "724926/25"
+          },
+          "subset": [
+            "e3"
+          ],
+          "subset_key": "e3",
+          "v_with": "51788.12",
+          "v_with_exact": {
+            "denominator": "25",
+            "numerator": "1294703",
+            "ratio": "1294703/25"
+          },
+          "v_without": "22791.08",
+          "v_without_exact": {
+            "denominator": "25",
+            "numerator": "569777",
+            "ratio": "569777/25"
+          },
+          "weight_denominator": 6,
+          "weight_numerator": 1,
+          "weight_ratio": "1/6",
+          "weighted_contribution": "4832.84",
+          "weighted_contribution_display": "4832.840000",
+          "weighted_contribution_exact": {
+            "denominator": "25",
+            "numerator": "120821",
+            "ratio": "120821/25"
+          }
+        },
+        {
+          "marginal": "28997.04",
+          "marginal_exact": {
+            "denominator": "25",
+            "numerator": "724926",
+            "ratio": "724926/25"
+          },
+          "subset": [
+            "e4"
+          ],
+          "subset_key": "e4",
+          "v_with": "39276.16",
+          "v_with_exact": {
+            "denominator": "25",
+            "numerator": "981904",
+            "ratio": "981904/25"
+          },
+          "v_without": "10279.12",
+          "v_without_exact": {
+            "denominator": "25",
+            "numerator": "256978",
+            "ratio": "256978/25"
+          },
+          "weight_denominator": 6,
+          "weight_numerator": 1,
+          "weight_ratio": "1/6",
+          "weighted_contribution": "4832.84",
+          "weighted_contribution_display": "4832.840000",
+          "weighted_contribution_exact": {
+            "denominator": "25",
+            "numerator": "120821",
+            "ratio": "120821/25"
+          }
+        },
+        {
+          "marginal": "28997.04",
+          "marginal_exact": {
+            "denominator": "25",
+            "numerator": "724926",
+            "ratio": "724926/25"
+          },
+          "subset": [
+            "e3",
+            "e4"
+          ],
+          "subset_key": "e3,e4",
+          "v_with": "62067.24",
+          "v_with_exact": {
+            "denominator": "25",
+            "numerator": "1551681",
+            "ratio": "1551681/25"
+          },
+          "v_without": "33070.2",
+          "v_without_exact": {
+            "denominator": "5",
+            "numerator": "165351",
+            "ratio": "165351/5"
+          },
+          "weight_denominator": 3,
+          "weight_numerator": 1,
+          "weight_ratio": "1/3",
+          "weighted_contribution": "9665.68",
+          "weighted_contribution_display": "9665.680000",
+          "weighted_contribution_exact": {
+            "denominator": "25",
+            "numerator": "241642",
+            "ratio": "241642/25"
+          }
+        }
+      ],
+      "e3": [
+        {
+          "marginal": "22791.08",
+          "marginal_exact": {
+            "denominator": "25",
+            "numerator": "569777",
+            "ratio": "569777/25"
+          },
+          "subset": [],
+          "subset_key": "",
+          "v_with": "22791.08",
+          "v_with_exact": {
+            "denominator": "25",
+            "numerator": "569777",
+            "ratio": "569777/25"
+          },
+          "v_without": "0",
+          "v_without_exact": {
+            "denominator": "1",
+            "numerator": "0",
+            "ratio": "0/1"
+          },
+          "weight_denominator": 3,
+          "weight_numerator": 1,
+          "weight_ratio": "1/3",
+          "weighted_contribution": "7597.026666666666666666666667",
+          "weighted_contribution_display": "7597.026667",
+          "weighted_contribution_exact": {
+            "denominator": "75",
+            "numerator": "569777",
+            "ratio": "569777/75"
+          }
+        },
+        {
+          "marginal": "22791.08",
+          "marginal_exact": {
+            "denominator": "25",
+            "numerator": "569777",
+            "ratio": "569777/25"
+          },
+          "subset": [
+            "e2"
+          ],
+          "subset_key": "e2",
+          "v_with": "51788.12",
+          "v_with_exact": {
+            "denominator": "25",
+            "numerator": "1294703",
+            "ratio": "1294703/25"
+          },
+          "v_without": "28997.04",
+          "v_without_exact": {
+            "denominator": "25",
+            "numerator": "724926",
+            "ratio": "724926/25"
+          },
+          "weight_denominator": 6,
+          "weight_numerator": 1,
+          "weight_ratio": "1/6",
+          "weighted_contribution": "3798.513333333333333333333333",
+          "weighted_contribution_display": "3798.513333",
+          "weighted_contribution_exact": {
+            "denominator": "150",
+            "numerator": "569777",
+            "ratio": "569777/150"
+          }
+        },
+        {
+          "marginal": "22791.08",
+          "marginal_exact": {
+            "denominator": "25",
+            "numerator": "569777",
+            "ratio": "569777/25"
+          },
+          "subset": [
+            "e4"
+          ],
+          "subset_key": "e4",
+          "v_with": "33070.2",
+          "v_with_exact": {
+            "denominator": "5",
+            "numerator": "165351",
+            "ratio": "165351/5"
+          },
+          "v_without": "10279.12",
+          "v_without_exact": {
+            "denominator": "25",
+            "numerator": "256978",
+            "ratio": "256978/25"
+          },
+          "weight_denominator": 6,
+          "weight_numerator": 1,
+          "weight_ratio": "1/6",
+          "weighted_contribution": "3798.513333333333333333333333",
+          "weighted_contribution_display": "3798.513333",
+          "weighted_contribution_exact": {
+            "denominator": "150",
+            "numerator": "569777",
+            "ratio": "569777/150"
+          }
+        },
+        {
+          "marginal": "22791.08",
+          "marginal_exact": {
+            "denominator": "25",
+            "numerator": "569777",
+            "ratio": "569777/25"
+          },
+          "subset": [
+            "e2",
+            "e4"
+          ],
+          "subset_key": "e2,e4",
+          "v_with": "62067.24",
+          "v_with_exact": {
+            "denominator": "25",
+            "numerator": "1551681",
+            "ratio": "1551681/25"
+          },
+          "v_without": "39276.16",
+          "v_without_exact": {
+            "denominator": "25",
+            "numerator": "981904",
+            "ratio": "981904/25"
+          },
+          "weight_denominator": 3,
+          "weight_numerator": 1,
+          "weight_ratio": "1/3",
+          "weighted_contribution": "7597.026666666666666666666667",
+          "weighted_contribution_display": "7597.026667",
+          "weighted_contribution_exact": {
+            "denominator": "75",
+            "numerator": "569777",
+            "ratio": "569777/75"
+          }
+        }
+      ],
+      "e4": [
+        {
+          "marginal": "10279.12",
+          "marginal_exact": {
+            "denominator": "25",
+            "numerator": "256978",
+            "ratio": "256978/25"
+          },
+          "subset": [],
+          "subset_key": "",
+          "v_with": "10279.12",
+          "v_with_exact": {
+            "denominator": "25",
+            "numerator": "256978",
+            "ratio": "256978/25"
+          },
+          "v_without": "0",
+          "v_without_exact": {
+            "denominator": "1",
+            "numerator": "0",
+            "ratio": "0/1"
+          },
+          "weight_denominator": 3,
+          "weight_numerator": 1,
+          "weight_ratio": "1/3",
+          "weighted_contribution": "3426.373333333333333333333333",
+          "weighted_contribution_display": "3426.373333",
+          "weighted_contribution_exact": {
+            "denominator": "75",
+            "numerator": "256978",
+            "ratio": "256978/75"
+          }
+        },
+        {
+          "marginal": "10279.12",
+          "marginal_exact": {
+            "denominator": "25",
+            "numerator": "256978",
+            "ratio": "256978/25"
+          },
+          "subset": [
+            "e2"
+          ],
+          "subset_key": "e2",
+          "v_with": "39276.16",
+          "v_with_exact": {
+            "denominator": "25",
+            "numerator": "981904",
+            "ratio": "981904/25"
+          },
+          "v_without": "28997.04",
+          "v_without_exact": {
+            "denominator": "25",
+            "numerator": "724926",
+            "ratio": "724926/25"
+          },
+          "weight_denominator": 6,
+          "weight_numerator": 1,
+          "weight_ratio": "1/6",
+          "weighted_contribution": "1713.186666666666666666666667",
+          "weighted_contribution_display": "1713.186667",
+          "weighted_contribution_exact": {
+            "denominator": "75",
+            "numerator": "128489",
+            "ratio": "128489/75"
+          }
+        },
+        {
+          "marginal": "10279.12",
+          "marginal_exact": {
+            "denominator": "25",
+            "numerator": "256978",
+            "ratio": "256978/25"
+          },
+          "subset": [
+            "e3"
+          ],
+          "subset_key": "e3",
+          "v_with": "33070.2",
+          "v_with_exact": {
+            "denominator": "5",
+            "numerator": "165351",
+            "ratio": "165351/5"
+          },
+          "v_without": "22791.08",
+          "v_without_exact": {
+            "denominator": "25",
+            "numerator": "569777",
+            "ratio": "569777/25"
+          },
+          "weight_denominator": 6,
+          "weight_numerator": 1,
+          "weight_ratio": "1/6",
+          "weighted_contribution": "1713.186666666666666666666667",
+          "weighted_contribution_display": "1713.186667",
+          "weighted_contribution_exact": {
+            "denominator": "75",
+            "numerator": "128489",
+            "ratio": "128489/75"
+          }
+        },
+        {
+          "marginal": "10279.12",
+          "marginal_exact": {
+            "denominator": "25",
+            "numerator": "256978",
+            "ratio": "256978/25"
+          },
+          "subset": [
+            "e2",
+            "e3"
+          ],
+          "subset_key": "e2,e3",
+          "v_with": "62067.24",
+          "v_with_exact": {
+            "denominator": "25",
+            "numerator": "1551681",
+            "ratio": "1551681/25"
+          },
+          "v_without": "51788.12",
+          "v_without_exact": {
+            "denominator": "25",
+            "numerator": "1294703",
+            "ratio": "1294703/25"
+          },
+          "weight_denominator": 3,
+          "weight_numerator": 1,
+          "weight_ratio": "1/3",
+          "weighted_contribution": "3426.373333333333333333333333",
+          "weighted_contribution_display": "3426.373333",
+          "weighted_contribution_exact": {
+            "denominator": "75",
+            "numerator": "256978",
+            "ratio": "256978/75"
+          }
+        }
+      ]
+    },
+    "players": [
+      "e2",
+      "e3",
+      "e4"
+    ],
+    "precision": {
+      "computation": "exact_fraction",
+      "display_decimals": 6,
+      "money_type": "Decimal"
+    },
+    "reason": null,
+    "status": "valid",
+    "values": {
+      "e2": "28997.04",
+      "e3": "22791.08",
+      "e4": "10279.12"
+    },
+    "values_display": {
+      "e2": "28997.040000",
+      "e3": "22791.080000",
+      "e4": "10279.120000"
+    },
+    "values_exact": {
+      "e2": {
+        "decimal_is_exact": true,
+        "denominator": "25",
+        "numerator": "724926",
+        "ratio": "724926/25"
+      },
+      "e3": {
+        "decimal_is_exact": true,
+        "denominator": "25",
+        "numerator": "569777",
+        "ratio": "569777/25"
+      },
+      "e4": {
+        "decimal_is_exact": true,
+        "denominator": "25",
+        "numerator": "256978",
+        "ratio": "256978/25"
+      }
+    }
+  },
+  "benchmark": {
+    "design": "matrix",
+    "generator_version": "2.0.0",
+    "hidden_truth_sha256": "2b3b5c49c683063bd7669e8b1926c62a7cc680c784d77eaa030632b0de90c071",
+    "num_cases": 60,
+    "oracle_version": null,
+    "oracle_version_note": "reference_sim.py has no separate version constant; manifest generator_version and hidden_truth_sha256 identify the benchmark snapshot.",
+    "seed": 7
+  },
+  "best_coalition": {
+    "alternatives": [
+      {
+        "coalition_id": "e2,e3",
+        "improvement_vs_empty": "51788.1200000000000000000000",
+        "label": "e2,e3",
+        "members": [
+          "e2",
+          "e3"
+        ],
+        "size": 2,
+        "total_cost": "2",
+        "value": "51788.1200000000000000000000"
+      },
+      {
+        "coalition_id": "e2,e4",
+        "improvement_vs_empty": "39276.1600000000000000000000",
+        "label": "e2,e4",
+        "members": [
+          "e2",
+          "e4"
+        ],
+        "size": 2,
+        "total_cost": "2",
+        "value": "39276.1600000000000000000000"
+      },
+      {
+        "coalition_id": "e3,e4",
+        "improvement_vs_empty": "33070.2000000000000000000000",
+        "label": "e3,e4",
+        "members": [
+          "e3",
+          "e4"
+        ],
+        "size": 2,
+        "total_cost": "2",
+        "value": "33070.2000000000000000000000"
+      },
+      {
+        "coalition_id": "e2",
+        "improvement_vs_empty": "28997.0400000000000000000000",
+        "label": "e2",
+        "members": [
+          "e2"
+        ],
+        "size": 1,
+        "total_cost": "1",
+        "value": "28997.0400000000000000000000"
+      },
+      {
+        "coalition_id": "e3",
+        "improvement_vs_empty": "22791.0800000000000000000000",
+        "label": "e3",
+        "members": [
+          "e3"
+        ],
+        "size": 1,
+        "total_cost": "1",
+        "value": "22791.0800000000000000000000"
+      }
+    ],
+    "best": {
+      "coalition_id": "e2,e3",
+      "improvement_vs_empty": "51788.1200000000000000000000",
+      "label": "e2,e3",
+      "members": [
+        "e2",
+        "e3"
+      ],
+      "order_used": [
+        "e2",
+        "e3"
+      ],
+      "size": 2,
+      "total_cost": "2",
+      "value": "51788.1200000000000000000000"
+    },
+    "budget": "2",
+    "case_id": "RSC-2026-00010",
+    "cost_source": "policy (using placeholder uniform costs: all corrections = 1)",
+    "cost_warning": "Using placeholder uniform costs (all policy corrections currently have remediation_cost = 1). Waiting for Member 2 to supply realistic remediation costs.",
+    "counts": {
+      "feasible_coalitions": 7,
+      "skipped_blocked_coalitions": 0,
+      "total_coalitions": 8
+    },
+    "explanation": "Selected e2,e3 (cost 2 ≤ budget 2) achieving financial improvement 51788.1200000000000000000000 across 7 feasible valid coalition(s). Runner-up: e2,e4 (cost 2, improvement 39276.1600000000000000000000). Note: using placeholder uniform costs (all policy corrections = 1) pending Member 2's realistic cost table.",
+    "note": "Coalition selection chooses WHICH corrections to fund under a budget; it is NOT an execution order or a swap scenario.",
+    "player_costs": {
+      "e2": "1",
+      "e3": "1",
+      "e4": "1"
+    },
+    "runner_up": {
+      "coalition_id": "e2,e4",
+      "improvement_vs_empty": "39276.1600000000000000000000",
+      "label": "e2,e4",
+      "members": [
+        "e2",
+        "e4"
+      ],
+      "size": 2,
+      "total_cost": "2",
+      "value": "39276.1600000000000000000000"
+    },
+    "status": "optimal",
+    "tie_broken": false,
+    "tied_coalition_ids": [
+      "e2,e3"
+    ],
+    "using_placeholder_uniform_costs": true
+  },
+  "case_id": "RSC-2026-00010",
+  "coalition_table": {
+    "attribution_allowed": true,
+    "blocked_coalitions": 0,
+    "case_id": "RSC-2026-00010",
+    "classification": "PASS",
+    "empty_value": "0",
+    "full_value": "62067.2400000000000000000000",
+    "players": [
+      "e2",
+      "e3",
+      "e4"
+    ],
+    "rows": [
+      {
+        "agree": true,
+        "applied_rules": [],
+        "blocked_reason": null,
+        "blocked_reason_code": null,
+        "coalition_id": "",
+        "disagreeing_pairs": [],
+        "improvement_vs_empty": "0",
+        "improvement_vs_empty_display": "0.000000",
+        "label": "∅",
+        "members": [],
+        "order_used": [],
+        "size": 0,
+        "valid": true,
+        "value": "0",
+        "value_display": "0.000000",
+        "verdict": "PASS"
+      },
+      {
+        "agree": true,
+        "applied_rules": [],
+        "blocked_reason": null,
+        "blocked_reason_code": null,
+        "coalition_id": "e2",
+        "disagreeing_pairs": [],
+        "improvement_vs_empty": "28997.0400000000000000000000",
+        "improvement_vs_empty_display": "28997.040000",
+        "label": "e2",
+        "members": [
+          "e2"
+        ],
+        "order_used": [
+          "e2"
+        ],
+        "size": 1,
+        "valid": true,
+        "value": "28997.0400000000000000000000",
+        "value_display": "28997.040000",
+        "verdict": "PASS"
+      },
+      {
+        "agree": true,
+        "applied_rules": [],
+        "blocked_reason": null,
+        "blocked_reason_code": null,
+        "coalition_id": "e3",
+        "disagreeing_pairs": [],
+        "improvement_vs_empty": "22791.0800000000000000000000",
+        "improvement_vs_empty_display": "22791.080000",
+        "label": "e3",
+        "members": [
+          "e3"
+        ],
+        "order_used": [
+          "e3"
+        ],
+        "size": 1,
+        "valid": true,
+        "value": "22791.0800000000000000000000",
+        "value_display": "22791.080000",
+        "verdict": "PASS"
+      },
+      {
+        "agree": true,
+        "applied_rules": [],
+        "blocked_reason": null,
+        "blocked_reason_code": null,
+        "coalition_id": "e4",
+        "disagreeing_pairs": [],
+        "improvement_vs_empty": "10279.1200000000000000000000",
+        "improvement_vs_empty_display": "10279.120000",
+        "label": "e4",
+        "members": [
+          "e4"
+        ],
+        "order_used": [
+          "e4"
+        ],
+        "size": 1,
+        "valid": true,
+        "value": "10279.1200000000000000000000",
+        "value_display": "10279.120000",
+        "verdict": "PASS"
+      },
+      {
+        "agree": true,
+        "applied_rules": [],
+        "blocked_reason": null,
+        "blocked_reason_code": null,
+        "coalition_id": "e2,e3",
+        "disagreeing_pairs": [],
+        "improvement_vs_empty": "51788.1200000000000000000000",
+        "improvement_vs_empty_display": "51788.120000",
+        "label": "e2,e3",
+        "members": [
+          "e2",
+          "e3"
+        ],
+        "order_used": [
+          "e2",
+          "e3"
+        ],
+        "size": 2,
+        "valid": true,
+        "value": "51788.1200000000000000000000",
+        "value_display": "51788.120000",
+        "verdict": "PASS"
+      },
+      {
+        "agree": true,
+        "applied_rules": [],
+        "blocked_reason": null,
+        "blocked_reason_code": null,
+        "coalition_id": "e2,e4",
+        "disagreeing_pairs": [],
+        "improvement_vs_empty": "39276.1600000000000000000000",
+        "improvement_vs_empty_display": "39276.160000",
+        "label": "e2,e4",
+        "members": [
+          "e2",
+          "e4"
+        ],
+        "order_used": [
+          "e2",
+          "e4"
+        ],
+        "size": 2,
+        "valid": true,
+        "value": "39276.1600000000000000000000",
+        "value_display": "39276.160000",
+        "verdict": "PASS"
+      },
+      {
+        "agree": true,
+        "applied_rules": [],
+        "blocked_reason": null,
+        "blocked_reason_code": null,
+        "coalition_id": "e3,e4",
+        "disagreeing_pairs": [],
+        "improvement_vs_empty": "33070.2000000000000000000000",
+        "improvement_vs_empty_display": "33070.200000",
+        "label": "e3,e4",
+        "members": [
+          "e3",
+          "e4"
+        ],
+        "order_used": [
+          "e3",
+          "e4"
+        ],
+        "size": 2,
+        "valid": true,
+        "value": "33070.2000000000000000000000",
+        "value_display": "33070.200000",
+        "verdict": "PASS"
+      },
+      {
+        "agree": true,
+        "applied_rules": [],
+        "blocked_reason": null,
+        "blocked_reason_code": null,
+        "coalition_id": "e2,e3,e4",
+        "disagreeing_pairs": [],
+        "improvement_vs_empty": "62067.2400000000000000000000",
+        "improvement_vs_empty_display": "62067.240000",
+        "label": "e2,e3,e4",
+        "members": [
+          "e2",
+          "e3",
+          "e4"
+        ],
+        "order_used": [
+          "e2",
+          "e3",
+          "e4"
+        ],
+        "size": 3,
+        "valid": true,
+        "value": "62067.2400000000000000000000",
+        "value_display": "62067.240000",
+        "verdict": "PASS"
+      }
+    ],
+    "total_coalitions": 8,
+    "valid_coalitions": 8
+  },
+  "evidence_artifact": {
+    "attribution": {
+      "attribution_allowed": true,
+      "blocked_reason_codes": [],
+      "classification": "PASS",
+      "efficiency": {
+        "holds": true,
+        "sum_display": "62067.240000",
+        "sum_exact": {
+          "denominator": "25",
+          "numerator": "1551681",
+          "ratio": "1551681/25"
+        },
+        "target_display": "62067.240000",
+        "target_exact": {
+          "denominator": "25",
+          "numerator": "1551681",
+          "ratio": "1551681/25"
+        }
+      },
+      "empty_coalition_value": "0",
+      "grand_coalition_value": "62067.24",
+      "marginals": {
+        "e2": [
+          {
+            "marginal": "28997.04",
+            "marginal_exact": {
+              "denominator": "25",
+              "numerator": "724926",
+              "ratio": "724926/25"
+            },
+            "subset": [],
+            "subset_key": "",
+            "v_with": "28997.04",
+            "v_with_exact": {
+              "denominator": "25",
+              "numerator": "724926",
+              "ratio": "724926/25"
+            },
+            "v_without": "0",
+            "v_without_exact": {
+              "denominator": "1",
+              "numerator": "0",
+              "ratio": "0/1"
+            },
+            "weight_denominator": 3,
+            "weight_numerator": 1,
+            "weight_ratio": "1/3",
+            "weighted_contribution": "9665.68",
+            "weighted_contribution_display": "9665.680000",
+            "weighted_contribution_exact": {
+              "denominator": "25",
+              "numerator": "241642",
+              "ratio": "241642/25"
+            }
+          },
+          {
+            "marginal": "28997.04",
+            "marginal_exact": {
+              "denominator": "25",
+              "numerator": "724926",
+              "ratio": "724926/25"
+            },
+            "subset": [
+              "e3"
+            ],
+            "subset_key": "e3",
+            "v_with": "51788.12",
+            "v_with_exact": {
+              "denominator": "25",
+              "numerator": "1294703",
+              "ratio": "1294703/25"
+            },
+            "v_without": "22791.08",
+            "v_without_exact": {
+              "denominator": "25",
+              "numerator": "569777",
+              "ratio": "569777/25"
+            },
+            "weight_denominator": 6,
+            "weight_numerator": 1,
+            "weight_ratio": "1/6",
+            "weighted_contribution": "4832.84",
+            "weighted_contribution_display": "4832.840000",
+            "weighted_contribution_exact": {
+              "denominator": "25",
+              "numerator": "120821",
+              "ratio": "120821/25"
+            }
+          },
+          {
+            "marginal": "28997.04",
+            "marginal_exact": {
+              "denominator": "25",
+              "numerator": "724926",
+              "ratio": "724926/25"
+            },
+            "subset": [
+              "e4"
+            ],
+            "subset_key": "e4",
+            "v_with": "39276.16",
+            "v_with_exact": {
+              "denominator": "25",
+              "numerator": "981904",
+              "ratio": "981904/25"
+            },
+            "v_without": "10279.12",
+            "v_without_exact": {
+              "denominator": "25",
+              "numerator": "256978",
+              "ratio": "256978/25"
+            },
+            "weight_denominator": 6,
+            "weight_numerator": 1,
+            "weight_ratio": "1/6",
+            "weighted_contribution": "4832.84",
+            "weighted_contribution_display": "4832.840000",
+            "weighted_contribution_exact": {
+              "denominator": "25",
+              "numerator": "120821",
+              "ratio": "120821/25"
+            }
+          },
+          {
+            "marginal": "28997.04",
+            "marginal_exact": {
+              "denominator": "25",
+              "numerator": "724926",
+              "ratio": "724926/25"
+            },
+            "subset": [
+              "e3",
+              "e4"
+            ],
+            "subset_key": "e3,e4",
+            "v_with": "62067.24",
+            "v_with_exact": {
+              "denominator": "25",
+              "numerator": "1551681",
+              "ratio": "1551681/25"
+            },
+            "v_without": "33070.2",
+            "v_without_exact": {
+              "denominator": "5",
+              "numerator": "165351",
+              "ratio": "165351/5"
+            },
+            "weight_denominator": 3,
+            "weight_numerator": 1,
+            "weight_ratio": "1/3",
+            "weighted_contribution": "9665.68",
+            "weighted_contribution_display": "9665.680000",
+            "weighted_contribution_exact": {
+              "denominator": "25",
+              "numerator": "241642",
+              "ratio": "241642/25"
+            }
+          }
+        ],
+        "e3": [
+          {
+            "marginal": "22791.08",
+            "marginal_exact": {
+              "denominator": "25",
+              "numerator": "569777",
+              "ratio": "569777/25"
+            },
+            "subset": [],
+            "subset_key": "",
+            "v_with": "22791.08",
+            "v_with_exact": {
+              "denominator": "25",
+              "numerator": "569777",
+              "ratio": "569777/25"
+            },
+            "v_without": "0",
+            "v_without_exact": {
+              "denominator": "1",
+              "numerator": "0",
+              "ratio": "0/1"
+            },
+            "weight_denominator": 3,
+            "weight_numerator": 1,
+            "weight_ratio": "1/3",
+            "weighted_contribution": "7597.026666666666666666666667",
+            "weighted_contribution_display": "7597.026667",
+            "weighted_contribution_exact": {
+              "denominator": "75",
+              "numerator": "569777",
+              "ratio": "569777/75"
+            }
+          },
+          {
+            "marginal": "22791.08",
+            "marginal_exact": {
+              "denominator": "25",
+              "numerator": "569777",
+              "ratio": "569777/25"
+            },
+            "subset": [
+              "e2"
+            ],
+            "subset_key": "e2",
+            "v_with": "51788.12",
+            "v_with_exact": {
+              "denominator": "25",
+              "numerator": "1294703",
+              "ratio": "1294703/25"
+            },
+            "v_without": "28997.04",
+            "v_without_exact": {
+              "denominator": "25",
+              "numerator": "724926",
+              "ratio": "724926/25"
+            },
+            "weight_denominator": 6,
+            "weight_numerator": 1,
+            "weight_ratio": "1/6",
+            "weighted_contribution": "3798.513333333333333333333333",
+            "weighted_contribution_display": "3798.513333",
+            "weighted_contribution_exact": {
+              "denominator": "150",
+              "numerator": "569777",
+              "ratio": "569777/150"
+            }
+          },
+          {
+            "marginal": "22791.08",
+            "marginal_exact": {
+              "denominator": "25",
+              "numerator": "569777",
+              "ratio": "569777/25"
+            },
+            "subset": [
+              "e4"
+            ],
+            "subset_key": "e4",
+            "v_with": "33070.2",
+            "v_with_exact": {
+              "denominator": "5",
+              "numerator": "165351",
+              "ratio": "165351/5"
+            },
+            "v_without": "10279.12",
+            "v_without_exact": {
+              "denominator": "25",
+              "numerator": "256978",
+              "ratio": "256978/25"
+            },
+            "weight_denominator": 6,
+            "weight_numerator": 1,
+            "weight_ratio": "1/6",
+            "weighted_contribution": "3798.513333333333333333333333",
+            "weighted_contribution_display": "3798.513333",
+            "weighted_contribution_exact": {
+              "denominator": "150",
+              "numerator": "569777",
+              "ratio": "569777/150"
+            }
+          },
+          {
+            "marginal": "22791.08",
+            "marginal_exact": {
+              "denominator": "25",
+              "numerator": "569777",
+              "ratio": "569777/25"
+            },
+            "subset": [
+              "e2",
+              "e4"
+            ],
+            "subset_key": "e2,e4",
+            "v_with": "62067.24",
+            "v_with_exact": {
+              "denominator": "25",
+              "numerator": "1551681",
+              "ratio": "1551681/25"
+            },
+            "v_without": "39276.16",
+            "v_without_exact": {
+              "denominator": "25",
+              "numerator": "981904",
+              "ratio": "981904/25"
+            },
+            "weight_denominator": 3,
+            "weight_numerator": 1,
+            "weight_ratio": "1/3",
+            "weighted_contribution": "7597.026666666666666666666667",
+            "weighted_contribution_display": "7597.026667",
+            "weighted_contribution_exact": {
+              "denominator": "75",
+              "numerator": "569777",
+              "ratio": "569777/75"
+            }
+          }
+        ],
+        "e4": [
+          {
+            "marginal": "10279.12",
+            "marginal_exact": {
+              "denominator": "25",
+              "numerator": "256978",
+              "ratio": "256978/25"
+            },
+            "subset": [],
+            "subset_key": "",
+            "v_with": "10279.12",
+            "v_with_exact": {
+              "denominator": "25",
+              "numerator": "256978",
+              "ratio": "256978/25"
+            },
+            "v_without": "0",
+            "v_without_exact": {
+              "denominator": "1",
+              "numerator": "0",
+              "ratio": "0/1"
+            },
+            "weight_denominator": 3,
+            "weight_numerator": 1,
+            "weight_ratio": "1/3",
+            "weighted_contribution": "3426.373333333333333333333333",
+            "weighted_contribution_display": "3426.373333",
+            "weighted_contribution_exact": {
+              "denominator": "75",
+              "numerator": "256978",
+              "ratio": "256978/75"
+            }
+          },
+          {
+            "marginal": "10279.12",
+            "marginal_exact": {
+              "denominator": "25",
+              "numerator": "256978",
+              "ratio": "256978/25"
+            },
+            "subset": [
+              "e2"
+            ],
+            "subset_key": "e2",
+            "v_with": "39276.16",
+            "v_with_exact": {
+              "denominator": "25",
+              "numerator": "981904",
+              "ratio": "981904/25"
+            },
+            "v_without": "28997.04",
+            "v_without_exact": {
+              "denominator": "25",
+              "numerator": "724926",
+              "ratio": "724926/25"
+            },
+            "weight_denominator": 6,
+            "weight_numerator": 1,
+            "weight_ratio": "1/6",
+            "weighted_contribution": "1713.186666666666666666666667",
+            "weighted_contribution_display": "1713.186667",
+            "weighted_contribution_exact": {
+              "denominator": "75",
+              "numerator": "128489",
+              "ratio": "128489/75"
+            }
+          },
+          {
+            "marginal": "10279.12",
+            "marginal_exact": {
+              "denominator": "25",
+              "numerator": "256978",
+              "ratio": "256978/25"
+            },
+            "subset": [
+              "e3"
+            ],
+            "subset_key": "e3",
+            "v_with": "33070.2",
+            "v_with_exact": {
+              "denominator": "5",
+              "numerator": "165351",
+              "ratio": "165351/5"
+            },
+            "v_without": "22791.08",
+            "v_without_exact": {
+              "denominator": "25",
+              "numerator": "569777",
+              "ratio": "569777/25"
+            },
+            "weight_denominator": 6,
+            "weight_numerator": 1,
+            "weight_ratio": "1/6",
+            "weighted_contribution": "1713.186666666666666666666667",
+            "weighted_contribution_display": "1713.186667",
+            "weighted_contribution_exact": {
+              "denominator": "75",
+              "numerator": "128489",
+              "ratio": "128489/75"
+            }
+          },
+          {
+            "marginal": "10279.12",
+            "marginal_exact": {
+              "denominator": "25",
+              "numerator": "256978",
+              "ratio": "256978/25"
+            },
+            "subset": [
+              "e2",
+              "e3"
+            ],
+            "subset_key": "e2,e3",
+            "v_with": "62067.24",
+            "v_with_exact": {
+              "denominator": "25",
+              "numerator": "1551681",
+              "ratio": "1551681/25"
+            },
+            "v_without": "51788.12",
+            "v_without_exact": {
+              "denominator": "25",
+              "numerator": "1294703",
+              "ratio": "1294703/25"
+            },
+            "weight_denominator": 3,
+            "weight_numerator": 1,
+            "weight_ratio": "1/3",
+            "weighted_contribution": "3426.373333333333333333333333",
+            "weighted_contribution_display": "3426.373333",
+            "weighted_contribution_exact": {
+              "denominator": "75",
+              "numerator": "256978",
+              "ratio": "256978/75"
+            }
+          }
+        ]
+      },
+      "players": [
+        "e2",
+        "e3",
+        "e4"
+      ],
+      "precision": {
+        "computation": "exact_fraction",
+        "display_decimals": 6,
+        "money_type": "Decimal"
+      },
+      "reason": null,
+      "status": "valid",
+      "values": {
+        "e2": "28997.04",
+        "e3": "22791.08",
+        "e4": "10279.12"
+      },
+      "values_display": {
+        "e2": "28997.040000",
+        "e3": "22791.080000",
+        "e4": "10279.120000"
+      },
+      "values_exact": {
+        "e2": {
+          "decimal_is_exact": true,
+          "denominator": "25",
+          "numerator": "724926",
+          "ratio": "724926/25"
+        },
+        "e3": {
+          "decimal_is_exact": true,
+          "denominator": "25",
+          "numerator": "569777",
+          "ratio": "569777/25"
+        },
+        "e4": {
+          "decimal_is_exact": true,
+          "denominator": "25",
+          "numerator": "256978",
+          "ratio": "256978/25"
+        }
+      }
+    },
+    "attribution_eligibility": {
+      "blocked_reason_codes": [],
+      "eligible": true,
+      "reason": null,
+      "status": "valid"
+    },
+    "benchmark": {
+      "design": "matrix",
+      "generator_version": "2.0.0",
+      "hidden_truth_sha256": "2b3b5c49c683063bd7669e8b1926c62a7cc680c784d77eaa030632b0de90c071",
+      "num_cases": 60,
+      "oracle_version": null,
+      "oracle_version_note": "reference_sim.py has no separate version constant; manifest generator_version and hidden_truth_sha256 identify the benchmark snapshot.",
+      "seed": 7
+    },
+    "calculation_metadata": {
+      "checker_stats": {
+        "corrections_applied": 12,
+        "pairs_order_sensitive": 0,
+        "pairs_skipped_locked": 0,
+        "pairs_tested": 6,
+        "states_explored": 8,
+        "subsets": 8,
+        "subsets_checked": 8
+      },
+      "complete": true,
+      "computation_arithmetic": "exact_fraction",
+      "display_decimals": 6,
+      "limits": {
+        "max_events": null,
+        "max_hops": 2,
+        "min_events": 3
+      },
+      "money_type": "Decimal",
+      "partial_reasons": []
+    },
+    "candidate_events": [
+      {
+        "activity": "Approve Order",
+        "correction_id": null,
+        "event_id": "e1",
+        "exempt": false,
+        "hop": 1,
+        "is_player": false,
+        "node_type": "context",
+        "role": "context"
+      },
+      {
+        "activity": "Post Manual Adjustment",
+        "correction_id": "adjustment_correction",
+        "event_id": "e2",
+        "exempt": false,
+        "hop": 2,
+        "is_player": true,
+        "node_type": "adjustment",
+        "role": "effective"
+      },
+      {
+        "activity": "Post Manual Adjustment",
+        "correction_id": "adjustment_correction",
+        "event_id": "e3",
+        "exempt": false,
+        "hop": 1,
+        "is_player": true,
+        "node_type": "adjustment",
+        "role": "effective"
+      },
+      {
+        "activity": "Post Manual Adjustment",
+        "correction_id": "adjustment_correction",
+        "event_id": "e4",
+        "exempt": false,
+        "hop": 2,
+        "is_player": true,
+        "node_type": "adjustment",
+        "role": "effective"
+      }
+    ],
+    "case_id": "RSC-2026-00010",
+    "coalition_table": {
+      "attribution_allowed": true,
+      "blocked_coalitions": 0,
+      "case_id": "RSC-2026-00010",
+      "classification": "PASS",
+      "empty_value": "0",
+      "full_value": "62067.2400000000000000000000",
+      "players": [
+        "e2",
+        "e3",
+        "e4"
+      ],
+      "rows": [
+        {
+          "agree": true,
+          "applied_rules": [],
+          "blocked_reason": null,
+          "blocked_reason_code": null,
+          "coalition_id": "",
+          "disagreeing_pairs": [],
+          "improvement_vs_empty": "0",
+          "improvement_vs_empty_display": "0.000000",
+          "label": "∅",
+          "members": [],
+          "order_used": [],
+          "size": 0,
+          "valid": true,
+          "value": "0",
+          "value_display": "0.000000",
+          "verdict": "PASS"
+        },
+        {
+          "agree": true,
+          "applied_rules": [],
+          "blocked_reason": null,
+          "blocked_reason_code": null,
+          "coalition_id": "e2",
+          "disagreeing_pairs": [],
+          "improvement_vs_empty": "28997.0400000000000000000000",
+          "improvement_vs_empty_display": "28997.040000",
+          "label": "e2",
+          "members": [
+            "e2"
+          ],
+          "order_used": [
+            "e2"
+          ],
+          "size": 1,
+          "valid": true,
+          "value": "28997.0400000000000000000000",
+          "value_display": "28997.040000",
+          "verdict": "PASS"
+        },
+        {
+          "agree": true,
+          "applied_rules": [],
+          "blocked_reason": null,
+          "blocked_reason_code": null,
+          "coalition_id": "e3",
+          "disagreeing_pairs": [],
+          "improvement_vs_empty": "22791.0800000000000000000000",
+          "improvement_vs_empty_display": "22791.080000",
+          "label": "e3",
+          "members": [
+            "e3"
+          ],
+          "order_used": [
+            "e3"
+          ],
+          "size": 1,
+          "valid": true,
+          "value": "22791.0800000000000000000000",
+          "value_display": "22791.080000",
+          "verdict": "PASS"
+        },
+        {
+          "agree": true,
+          "applied_rules": [],
+          "blocked_reason": null,
+          "blocked_reason_code": null,
+          "coalition_id": "e4",
+          "disagreeing_pairs": [],
+          "improvement_vs_empty": "10279.1200000000000000000000",
+          "improvement_vs_empty_display": "10279.120000",
+          "label": "e4",
+          "members": [
+            "e4"
+          ],
+          "order_used": [
+            "e4"
+          ],
+          "size": 1,
+          "valid": true,
+          "value": "10279.1200000000000000000000",
+          "value_display": "10279.120000",
+          "verdict": "PASS"
+        },
+        {
+          "agree": true,
+          "applied_rules": [],
+          "blocked_reason": null,
+          "blocked_reason_code": null,
+          "coalition_id": "e2,e3",
+          "disagreeing_pairs": [],
+          "improvement_vs_empty": "51788.1200000000000000000000",
+          "improvement_vs_empty_display": "51788.120000",
+          "label": "e2,e3",
+          "members": [
+            "e2",
+            "e3"
+          ],
+          "order_used": [
+            "e2",
+            "e3"
+          ],
+          "size": 2,
+          "valid": true,
+          "value": "51788.1200000000000000000000",
+          "value_display": "51788.120000",
+          "verdict": "PASS"
+        },
+        {
+          "agree": true,
+          "applied_rules": [],
+          "blocked_reason": null,
+          "blocked_reason_code": null,
+          "coalition_id": "e2,e4",
+          "disagreeing_pairs": [],
+          "improvement_vs_empty": "39276.1600000000000000000000",
+          "improvement_vs_empty_display": "39276.160000",
+          "label": "e2,e4",
+          "members": [
+            "e2",
+            "e4"
+          ],
+          "order_used": [
+            "e2",
+            "e4"
+          ],
+          "size": 2,
+          "valid": true,
+          "value": "39276.1600000000000000000000",
+          "value_display": "39276.160000",
+          "verdict": "PASS"
+        },
+        {
+          "agree": true,
+          "applied_rules": [],
+          "blocked_reason": null,
+          "blocked_reason_code": null,
+          "coalition_id": "e3,e4",
+          "disagreeing_pairs": [],
+          "improvement_vs_empty": "33070.2000000000000000000000",
+          "improvement_vs_empty_display": "33070.200000",
+          "label": "e3,e4",
+          "members": [
+            "e3",
+            "e4"
+          ],
+          "order_used": [
+            "e3",
+            "e4"
+          ],
+          "size": 2,
+          "valid": true,
+          "value": "33070.2000000000000000000000",
+          "value_display": "33070.200000",
+          "verdict": "PASS"
+        },
+        {
+          "agree": true,
+          "applied_rules": [],
+          "blocked_reason": null,
+          "blocked_reason_code": null,
+          "coalition_id": "e2,e3,e4",
+          "disagreeing_pairs": [],
+          "improvement_vs_empty": "62067.2400000000000000000000",
+          "improvement_vs_empty_display": "62067.240000",
+          "label": "e2,e3,e4",
+          "members": [
+            "e2",
+            "e3",
+            "e4"
+          ],
+          "order_used": [
+            "e2",
+            "e3",
+            "e4"
+          ],
+          "size": 3,
+          "valid": true,
+          "value": "62067.2400000000000000000000",
+          "value_display": "62067.240000",
+          "verdict": "PASS"
+        }
+      ],
+      "total_coalitions": 8,
+      "valid_coalitions": 8
+    },
+    "evidence_sha256": "bb86479d2a4a54c3e3346afe037754389e1b4c1b9cb80b358167ea7fdb53c8d2",
+    "evidence_status": "valid",
+    "financial_result": {
+      "compliant_net": "979520.0900000000000000000000",
+      "currency_note": "Synthetic benchmark units (not EUR).",
+      "full_coalition_authoritative": true,
+      "full_coalition_key": "e2,e3,e4",
+      "full_coalition_order": [
+        "e2",
+        "e3",
+        "e4"
+      ],
+      "full_coalition_value": "62067.2400000000000000000000",
+      "observed_breakdown": {
+        "adjustment": "68835.18",
+        "discount": "0",
+        "fx_rate": "83.125000",
+        "gross": "9115.120000000000",
+        "net": "917452.8500000000000000000000",
+        "rounding_adj": "-0.0020000000000000000000",
+        "tax": "1093.814400000000000000"
+      },
+      "observed_net": "917452.8500000000000000000000",
+      "realized_loss": "62067.2400000000000000000000"
+    },
+    "policy_resolution": {
+      "applied_rules": [],
+      "blocked_subsets": [],
+      "case_policy_fingerprint": "281ad936cccff9174b1d19fd950f02fdd80e9aa77df4df2d00415c145a29a735",
+      "overridden_rules": [],
+      "policy_fingerprint": "99745971c2af8fee4c22dcec645307f9fba385ecef1a87ad4706b022e040957b",
+      "policy_version": "P-2026-Q3-001"
+    },
+    "schema_version": "1.0.0",
+    "source": "benchmark (synthetic)",
+    "status": "valid",
+    "target_event_id": "e5",
+    "validation": {
+      "all_passed": true,
+      "checks": [
+        {
+          "name": "coalition_table_complete",
+          "passed": true
+        },
+        {
+          "name": "policy_fingerprint_present",
+          "passed": true
+        },
+        {
+          "name": "no_numeric_shares_when_blocked",
+          "passed": true
+        },
+        {
+          "name": "shapley_efficiency_exact",
+          "passed": true
+        }
+      ],
+      "coalition_table_complete": true,
+      "no_numeric_shares_when_blocked": true,
+      "policy_fingerprint_present": true,
+      "shapley_efficiency_exact": true
+    },
+    "verdict": {
+      "attribution_allowed": true,
+      "blocked_subset_count": 0,
+      "classification": "PASS",
+      "counts": {
+        "BLOCKED": 0,
+        "PASS": 8,
+        "POLICY_ORDERED": 0
+      }
+    }
+  },
+  "evidence_schema_version": "1.0.0",
+  "hash_chain": {
+    "algorithm": "SHA-256",
+    "genesis_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "head_hash": "46619dcdac64def1b88950b3c25fb3ae7d22682587bff16ec964327f4a92f998",
+    "length": 7,
+    "records": [
+      {
+        "index": 0,
+        "payload_sha256": "a4eebc8fd61a11def70fb2423ddc92692c90c734f975115879b6854389feaa95",
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "record_hash": "c1092721abceb3e562d4b31643a96d9485b594dfc7a06914d1ccd0e426375853",
+        "record_type": "coalition_table"
+      },
+      {
+        "index": 1,
+        "payload_sha256": "f972738cdf4a6f645cd8133e90b88b09fa39dfda75f3d9798e32a8cd97c67a9e",
+        "prev_hash": "c1092721abceb3e562d4b31643a96d9485b594dfc7a06914d1ccd0e426375853",
+        "record_hash": "bfa70d24d75c6308d1622dd8b8b2812c3cbd0545bd3d62c2ef6ff50e6871b4e4",
+        "record_type": "attribution"
+      },
+      {
+        "index": 2,
+        "payload_sha256": "b385fac70a95c32a443276611ec410977a6016395b35bfddf7cfa3c656340614",
+        "prev_hash": "bfa70d24d75c6308d1622dd8b8b2812c3cbd0545bd3d62c2ef6ff50e6871b4e4",
+        "record_hash": "57dc7e4c4e1011f427c30b04eedfe9110289a5a898847ff430420c5d8fa20ddf",
+        "record_type": "evidence_artifact"
+      },
+      {
+        "index": 3,
+        "payload_sha256": "a5cdfd07f10b22c2b87337f794f0adbdb03706beedaec80bfee48e7a2374123e",
+        "prev_hash": "57dc7e4c4e1011f427c30b04eedfe9110289a5a898847ff430420c5d8fa20ddf",
+        "record_hash": "f8c4b4118365b666dd9a1a702eb2372bb35fe2dfdbc1b12a3407f07abc8aa653",
+        "record_type": "best_coalition"
+      },
+      {
+        "index": 4,
+        "payload_sha256": "65bf1043b0b9601108d5f17cdac3c1bc025316a2b6b4294fc238c61802a09659",
+        "prev_hash": "f8c4b4118365b666dd9a1a702eb2372bb35fe2dfdbc1b12a3407f07abc8aa653",
+        "record_hash": "36902a77eeaca1a82f1e667bffc2d161e63025272dee55d17796127cd64de61f",
+        "record_type": "supporting_calculations"
+      },
+      {
+        "index": 5,
+        "payload_sha256": "e271ad32e17f520720da05e1d4e32dfa3814601f3eb0fe845dbfb1c7286d1b01",
+        "prev_hash": "36902a77eeaca1a82f1e667bffc2d161e63025272dee55d17796127cd64de61f",
+        "record_hash": "d4e86f8309c435b9c951883677b4265a1640ac26d65ee72e3589829a5f2121ad",
+        "record_type": "policy_information"
+      },
+      {
+        "index": 6,
+        "payload_sha256": "7cb539ce9e3b8da5a709aecd205673588e96fcab22c716f99b16ed4ce3ce69c7",
+        "prev_hash": "d4e86f8309c435b9c951883677b4265a1640ac26d65ee72e3589829a5f2121ad",
+        "record_hash": "46619dcdac64def1b88950b3c25fb3ae7d22682587bff16ec964327f4a92f998",
+        "record_type": "validation"
+      }
+    ]
+  },
+  "packet_schema_version": "1.0.0",
+  "packet_sha256": "f282cd69f06037431f563cdc493901182daa92242d30e0f30ac2576742e5f447",
+  "packet_status": "valid",
+  "policy_information": {
+    "applied_rules": [],
+    "blocked_subsets": [],
+    "case_policy_fingerprint": "281ad936cccff9174b1d19fd950f02fdd80e9aa77df4df2d00415c145a29a735",
+    "overridden_rules": [],
+    "policy_fingerprint": "99745971c2af8fee4c22dcec645307f9fba385ecef1a87ad4706b022e040957b",
+    "policy_version": "P-2026-Q3-001"
+  },
+  "source": "benchmark (synthetic)",
+  "supporting_calculations": {
+    "checker_stats": {
+      "corrections_applied": 12,
+      "pairs_order_sensitive": 0,
+      "pairs_skipped_locked": 0,
+      "pairs_tested": 6,
+      "states_explored": 8,
+      "subsets": 8,
+      "subsets_checked": 8
+    },
+    "compliant_net": "979520.0900000000000000000000",
+    "full_coalition_order": [
+      "e2",
+      "e3",
+      "e4"
+    ],
+    "full_coalition_value": "62067.2400000000000000000000",
+    "marginal_term_count": 12,
+    "observed_breakdown": {
+      "adjustment": "68835.18",
+      "discount": "0",
+      "fx_rate": "83.125000",
+      "gross": "9115.120000000000",
+      "net": "917452.8500000000000000000000",
+      "rounding_adj": "-0.0020000000000000000000",
+      "tax": "1093.814400000000000000"
+    },
+    "observed_net": "917452.8500000000000000000000",
+    "realized_loss": "62067.2400000000000000000000"
+  },
+  "validation": {
+    "all_passed": true,
+    "checks": [
+      {
+        "name": "coalition_table_complete",
+        "passed": true
+      },
+      {
+        "name": "policy_fingerprint_present",
+        "passed": true
+      },
+      {
+        "name": "no_numeric_shares_when_blocked",
+        "passed": true
+      },
+      {
+        "name": "shapley_efficiency_exact",
+        "passed": true
+      }
+    ],
+    "coalition_table_complete": true,
+    "no_numeric_shares_when_blocked": true,
+    "policy_fingerprint_present": true,
+    "shapley_efficiency_exact": true
+  },
+  "verdict": {
+    "attribution_allowed": true,
+    "blocked_subset_count": 0,
+    "classification": "PASS",
+    "counts": {
+      "BLOCKED": 0,
+      "PASS": 8,
+      "POLICY_ORDERED": 0
+    }
+  }
+}

@@ -1,0 +1,5 @@
+case_id,coalition_id,members,size,verdict,valid,value,value_display,improvement_vs_empty,agree,order_used,disagreeing_pairs,applied_rules,blocked_reason_code,blocked_reason
+RSC-2026-00008,,,0,PASS,true,0,0.000000,0,true,,,,,
+RSC-2026-00008,e2,e2,1,PASS,true,29311.437750000000000000000,29311.437750,29311.437750000000000000000,true,e2,,,,
+RSC-2026-00008,e3,e3,1,PASS,true,0.880000000000000000000,0.880000,0.880000000000000000000,true,e3,,,,
+RSC-2026-00008,"e2,e3",e2|e3,2,BLOCKED,false,,,,false,,e2/e3,,ORDERS_DISAGREE_NO_POLICY_ORDER,Orders disagree on pair(s) e2/e3 and policy provides no authoritative order (ORDERS_DISAGREE_NO_POLICY_ORDER).

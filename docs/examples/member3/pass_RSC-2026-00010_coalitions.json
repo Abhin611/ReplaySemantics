@@ -1,0 +1,199 @@
+{
+  "attribution_allowed": true,
+  "blocked_coalitions": 0,
+  "case_id": "RSC-2026-00010",
+  "classification": "PASS",
+  "empty_value": "0",
+  "full_value": "62067.2400000000000000000000",
+  "players": [
+    "e2",
+    "e3",
+    "e4"
+  ],
+  "rows": [
+    {
+      "agree": true,
+      "applied_rules": [],
+      "blocked_reason": null,
+      "blocked_reason_code": null,
+      "coalition_id": "",
+      "disagreeing_pairs": [],
+      "improvement_vs_empty": "0",
+      "improvement_vs_empty_display": "0.000000",
+      "label": "∅",
+      "members": [],
+      "order_used": [],
+      "size": 0,
+      "valid": true,
+      "value": "0",
+      "value_display": "0.000000",
+      "verdict": "PASS"
+    },
+    {
+      "agree": true,
+      "applied_rules": [],
+      "blocked_reason": null,
+      "blocked_reason_code": null,
+      "coalition_id": "e2",
+      "disagreeing_pairs": [],
+      "improvement_vs_empty": "28997.0400000000000000000000",
+      "improvement_vs_empty_display": "28997.040000",
+      "label": "e2",
+      "members": [
+        "e2"
+      ],
+      "order_used": [
+        "e2"
+      ],
+      "size": 1,
+      "valid": true,
+      "value": "28997.0400000000000000000000",
+      "value_display": "28997.040000",
+      "verdict": "PASS"
+    },
+    {
+      "agree": true,
+      "applied_rules": [],
+      "blocked_reason": null,
+      "blocked_reason_code": null,
+      "coalition_id": "e3",
+      "disagreeing_pairs": [],
+      "improvement_vs_empty": "22791.0800000000000000000000",
+      "improvement_vs_empty_display": "22791.080000",
+      "label": "e3",
+      "members": [
+        "e3"
+      ],
+      "order_used": [
+        "e3"
+      ],
+      "size": 1,
+      "valid": true,
+      "value": "22791.0800000000000000000000",
+      "value_display": "22791.080000",
+      "verdict": "PASS"
+    },
+    {
+      "agree": true,
+      "applied_rules": [],
+      "blocked_reason": null,
+      "blocked_reason_code": null,
+      "coalition_id": "e4",
+      "disagreeing_pairs": [],
+      "improvement_vs_empty": "10279.1200000000000000000000",
+      "improvement_vs_empty_display": "10279.120000",
+      "label": "e4",
+      "members": [
+        "e4"
+      ],
+      "order_used": [
+        "e4"
+      ],
+      "size": 1,
+      "valid": true,
+      "value": "10279.1200000000000000000000",
+      "value_display": "10279.120000",
+      "verdict": "PASS"
+    },
+    {
+      "agree": true,
+      "applied_rules": [],
+      "blocked_reason": null,
+      "blocked_reason_code": null,
+      "coalition_id": "e2,e3",
+      "disagreeing_pairs": [],
+      "improvement_vs_empty": "51788.1200000000000000000000",
+      "improvement_vs_empty_display": "51788.120000",
+      "label": "e2,e3",
+      "members": [
+        "e2",
+        "e3"
+      ],
+      "order_used": [
+        "e2",
+        "e3"
+      ],
+      "size": 2,
+      "valid": true,
+      "value": "51788.1200000000000000000000",
+      "value_display": "51788.120000",
+      "verdict": "PASS"
+    },
+    {
+      "agree": true,
+      "applied_rules": [],
+      "blocked_reason": null,
+      "blocked_reason_code": null,
+      "coalition_id": "e2,e4",
+      "disagreeing_pairs": [],
+      "improvement_vs_empty": "39276.1600000000000000000000",
+      "improvement_vs_empty_display": "39276.160000",
+      "label": "e2,e4",
+      "members": [
+        "e2",
+        "e4"
+      ],
+      "order_used": [
+        "e2",
+        "e4"
+      ],
+      "size": 2,
+      "valid": true,
+      "value": "39276.1600000000000000000000",
+      "value_display": "39276.160000",
+      "verdict": "PASS"
+    },
+    {
+      "agree": true,
+      "applied_rules": [],
+      "blocked_reason": null,
+      "blocked_reason_code": null,
+      "coalition_id": "e3,e4",
+      "disagreeing_pairs": [],
+      "improvement_vs_empty": "33070.2000000000000000000000",
+      "improvement_vs_empty_display": "33070.200000",
+      "label": "e3,e4",
+      "members": [
+        "e3",
+        "e4"
+      ],
+      "order_used": [
+        "e3",
+        "e4"
+      ],
+      "size": 2,
+      "valid": true,
+      "value": "33070.2000000000000000000000",
+      "value_display": "33070.200000",
+      "verdict": "PASS"
+    },
+    {
+      "agree": true,
+      "applied_rules": [],
+      "blocked_reason": null,
+      "blocked_reason_code": null,
+      "coalition_id": "e2,e3,e4",
+      "disagreeing_pairs": [],
+      "improvement_vs_empty": "62067.2400000000000000000000",
+      "improvement_vs_empty_display": "62067.240000",
+      "label": "e2,e3,e4",
+      "members": [
+        "e2",
+        "e3",
+        "e4"
+      ],
+      "order_used": [
+        "e2",
+        "e3",
+        "e4"
+      ],
+      "size": 3,
+      "valid": true,
+      "value": "62067.2400000000000000000000",
+      "value_display": "62067.240000",
+      "verdict": "PASS"
+    }
+  ],
+  "total_coalitions": 8,
+  "valid_coalitions": 8
+}

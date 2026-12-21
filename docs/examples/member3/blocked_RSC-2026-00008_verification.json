@@ -1,0 +1,42 @@
+{
+  "case_id": "RSC-2026-00008",
+  "classification": "BLOCKED",
+  "evidence_verification": {
+    "checks": {
+      "digest_valid": true,
+      "eligibility_consistent": true,
+      "is_dict": true,
+      "no_authoritative_full_value": true,
+      "no_numeric_shares_when_blocked": true,
+      "required_fields": true,
+      "schema_version": true,
+      "status_discriminator": true,
+      "structure_types": true
+    },
+    "errors": [],
+    "valid": true
+  },
+  "hash_chain_verification": {
+    "algorithm": "SHA-256",
+    "errors": [],
+    "first_bad_index": null,
+    "head_hash": "67cbc013d32d98a757e7fb56cf232f6f4962c96b941022c40f65862219bd18bc",
+    "length": 7,
+    "valid": true
+  },
+  "packet_verification": {
+    "checks": {
+      "blocked_best_coalition_safe": true,
+      "cross_section_consistent": true,
+      "evidence_artifact_valid": true,
+      "hash_chain_valid": true,
+      "is_dict": true,
+      "packet_digest_valid": true,
+      "required_sections": true,
+      "schema_version": true,
+      "supporting_calculations_consistent": true
+    },
+    "errors": [],
+    "valid": true
+  }
+}

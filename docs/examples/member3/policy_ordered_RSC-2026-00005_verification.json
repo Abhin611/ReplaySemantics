@@ -1,0 +1,42 @@
+{
+  "case_id": "RSC-2026-00005",
+  "classification": "POLICY_ORDERED",
+  "evidence_verification": {
+    "checks": {
+      "coalition_complete": true,
+      "digest_valid": true,
+      "efficiency_reverified": true,
+      "is_dict": true,
+      "required_fields": true,
+      "schema_version": true,
+      "shapley_reverified": true,
+      "status_discriminator": true,
+      "structure_types": true,
+      "verdict_allows_attribution": true
+    },
+    "errors": [],
+    "valid": true
+  },
+  "hash_chain_verification": {
+    "algorithm": "SHA-256",
+    "errors": [],
+    "first_bad_index": null,
+    "head_hash": "c6fcc71e379896ec80f618554db177285d6eaa3cd1d1f2b262321b5454753291",
+    "length": 7,
+    "valid": true
+  },
+  "packet_verification": {
+    "checks": {
+      "cross_section_consistent": true,
+      "evidence_artifact_valid": true,
+      "hash_chain_valid": true,
+      "is_dict": true,
+      "packet_digest_valid": true,
+      "required_sections": true,
+      "schema_version": true,
+      "supporting_calculations_consistent": true
+    },
+    "errors": [],
+    "valid": true
+  }
+}

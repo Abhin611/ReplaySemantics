@@ -1,0 +1,616 @@
+{
+  "attribution": {
+    "attribution_allowed": false,
+    "blocked_reason_codes": [
+      "ORDERS_DISAGREE_NO_POLICY_ORDER"
+    ],
+    "classification": "BLOCKED",
+    "efficiency": null,
+    "empty_coalition_value": null,
+    "grand_coalition_value": null,
+    "marginals": null,
+    "players": [
+      "e2",
+      "e3"
+    ],
+    "precision": {
+      "computation": "exact_fraction",
+      "display_decimals": 6,
+      "money_type": "Decimal"
+    },
+    "reason": "1 of 4 subset(s) are BLOCKED (ORDERS_DISAGREE_NO_POLICY_ORDER): orders disagree and policy does not resolve them; attribution is withheld.",
+    "status": "withheld",
+    "values": null,
+    "values_display": null,
+    "values_exact": null
+  },
+  "benchmark": {
+    "design": "matrix",
+    "generator_version": "2.0.0",
+    "hidden_truth_sha256": "2b3b5c49c683063bd7669e8b1926c62a7cc680c784d77eaa030632b0de90c071",
+    "num_cases": 60,
+    "oracle_version": null,
+    "oracle_version_note": "reference_sim.py has no separate version constant; manifest generator_version and hidden_truth_sha256 identify the benchmark snapshot.",
+    "seed": 7
+  },
+  "best_coalition": {
+    "alternatives": [],
+    "best": null,
+    "budget": "2",
+    "case_id": "RSC-2026-00008",
+    "cost_source": "policy (using placeholder uniform costs: all corrections = 1)",
+    "cost_warning": "Using placeholder uniform costs (all policy corrections currently have remediation_cost = 1). Waiting for Member 2 to supply realistic remediation costs.",
+    "counts": {
+      "feasible_coalitions": 0,
+      "skipped_blocked_coalitions": 1,
+      "total_coalitions": 4
+    },
+    "explanation": "Best-coalition optimization is withheld for RSC-2026-00008: the case is BLOCKED because legal correction orders disagree without policy resolution.",
+    "note": "Coalition selection chooses WHICH corrections to fund under a budget; it is NOT an execution order or a swap scenario.",
+    "player_costs": {
+      "e2": "1",
+      "e3": "1"
+    },
+    "runner_up": null,
+    "status": "withheld",
+    "tie_broken": false,
+    "tied_coalition_ids": [],
+    "using_placeholder_uniform_costs": true
+  },
+  "case_id": "RSC-2026-00008",
+  "coalition_table": {
+    "attribution_allowed": false,
+    "blocked_coalitions": 1,
+    "case_id": "RSC-2026-00008",
+    "classification": "BLOCKED",
+    "empty_value": "0",
+    "full_value": null,
+    "players": [
+      "e2",
+      "e3"
+    ],
+    "rows": [
+      {
+        "agree": true,
+        "applied_rules": [],
+        "blocked_reason": null,
+        "blocked_reason_code": null,
+        "coalition_id": "",
+        "disagreeing_pairs": [],
+        "improvement_vs_empty": "0",
+        "improvement_vs_empty_display": "0.000000",
+        "label": "∅",
+        "members": [],
+        "order_used": [],
+        "size": 0,
+        "valid": true,
+        "value": "0",
+        "value_display": "0.000000",
+        "verdict": "PASS"
+      },
+      {
+        "agree": true,
+        "applied_rules": [],
+        "blocked_reason": null,
+        "blocked_reason_code": null,
+        "coalition_id": "e2",
+        "disagreeing_pairs": [],
+        "improvement_vs_empty": "29311.437750000000000000000",
+        "improvement_vs_empty_display": "29311.437750",
+        "label": "e2",
+        "members": [
+          "e2"
+        ],
+        "order_used": [
+          "e2"
+        ],
+        "size": 1,
+        "valid": true,
+        "value": "29311.437750000000000000000",
+        "value_display": "29311.437750",
+        "verdict": "PASS"
+      },
+      {
+        "agree": true,
+        "applied_rules": [],
+        "blocked_reason": null,
+        "blocked_reason_code": null,
+        "coalition_id": "e3",
+        "disagreeing_pairs": [],
+        "improvement_vs_empty": "0.880000000000000000000",
+        "improvement_vs_empty_display": "0.880000",
+        "label": "e3",
+        "members": [
+          "e3"
+        ],
+        "order_used": [
+          "e3"
+        ],
+        "size": 1,
+        "valid": true,
+        "value": "0.880000000000000000000",
+        "value_display": "0.880000",
+        "verdict": "PASS"
+      },
+      {
+        "agree": false,
+        "applied_rules": [],
+        "blocked_reason": "Orders disagree on pair(s) e2/e3 and policy provides no authoritative order (ORDERS_DISAGREE_NO_POLICY_ORDER).",
+        "blocked_reason_code": "ORDERS_DISAGREE_NO_POLICY_ORDER",
+        "coalition_id": "e2,e3",
+        "disagreeing_pairs": [
+          [
+            "e2",
+            "e3"
+          ]
+        ],
+        "improvement_vs_empty": null,
+        "improvement_vs_empty_display": null,
+        "label": "e2,e3",
+        "members": [
+          "e2",
+          "e3"
+        ],
+        "order_used": null,
+        "size": 2,
+        "valid": false,
+        "value": null,
+        "value_display": null,
+        "verdict": "BLOCKED"
+      }
+    ],
+    "total_coalitions": 4,
+    "valid_coalitions": 3
+  },
+  "evidence_artifact": {
+    "attribution": {
+      "attribution_allowed": false,
+      "blocked_reason_codes": [
+        "ORDERS_DISAGREE_NO_POLICY_ORDER"
+      ],
+      "classification": "BLOCKED",
+      "efficiency": null,
+      "empty_coalition_value": null,
+      "grand_coalition_value": null,
+      "marginals": null,
+      "players": [
+        "e2",
+        "e3"
+      ],
+      "precision": {
+        "computation": "exact_fraction",
+        "display_decimals": 6,
+        "money_type": "Decimal"
+      },
+      "reason": "1 of 4 subset(s) are BLOCKED (ORDERS_DISAGREE_NO_POLICY_ORDER): orders disagree and policy does not resolve them; attribution is withheld.",
+      "status": "withheld",
+      "values": null,
+      "values_display": null,
+      "values_exact": null
+    },
+    "attribution_eligibility": {
+      "blocked_reason_codes": [
+        "ORDERS_DISAGREE_NO_POLICY_ORDER"
+      ],
+      "eligible": false,
+      "reason": "1 of 4 subset(s) are BLOCKED (ORDERS_DISAGREE_NO_POLICY_ORDER): orders disagree and policy does not resolve them; attribution is withheld.",
+      "status": "withheld"
+    },
+    "benchmark": {
+      "design": "matrix",
+      "generator_version": "2.0.0",
+      "hidden_truth_sha256": "2b3b5c49c683063bd7669e8b1926c62a7cc680c784d77eaa030632b0de90c071",
+      "num_cases": 60,
+      "oracle_version": null,
+      "oracle_version_note": "reference_sim.py has no separate version constant; manifest generator_version and hidden_truth_sha256 identify the benchmark snapshot.",
+      "seed": 7
+    },
+    "calculation_metadata": {
+      "checker_stats": {
+        "corrections_applied": 4,
+        "pairs_order_sensitive": 1,
+        "pairs_skipped_locked": 0,
+        "pairs_tested": 1,
+        "states_explored": 5,
+        "subsets": 4,
+        "subsets_checked": 4
+      },
+      "complete": true,
+      "computation_arithmetic": "exact_fraction",
+      "display_decimals": 6,
+      "limits": {
+        "max_events": null,
+        "max_hops": 2,
+        "min_events": 3
+      },
+      "money_type": "Decimal",
+      "partial_reasons": []
+    },
+    "candidate_events": [
+      {
+        "activity": "Create Purchase Order",
+        "correction_id": null,
+        "event_id": "e1",
+        "exempt": false,
+        "hop": 1,
+        "is_player": false,
+        "node_type": "context",
+        "role": "context"
+      },
+      {
+        "activity": "Apply Tax Code",
+        "correction_id": "tax_correction",
+        "event_id": "e2",
+        "exempt": false,
+        "hop": 2,
+        "is_player": true,
+        "node_type": "tax",
+        "role": "effective"
+      },
+      {
+        "activity": "Apply Rounding",
+        "correction_id": "rounding_correction",
+        "event_id": "e3",
+        "exempt": false,
+        "hop": 2,
+        "is_player": true,
+        "node_type": "rounding",
+        "role": "effective"
+      }
+    ],
+    "case_id": "RSC-2026-00008",
+    "coalition_table": {
+      "attribution_allowed": false,
+      "blocked_coalitions": 1,
+      "case_id": "RSC-2026-00008",
+      "classification": "BLOCKED",
+      "empty_value": "0",
+      "full_value": null,
+      "players": [
+        "e2",
+        "e3"
+      ],
+      "rows": [
+        {
+          "agree": true,
+          "applied_rules": [],
+          "blocked_reason": null,
+          "blocked_reason_code": null,
+          "coalition_id": "",
+          "disagreeing_pairs": [],
+          "improvement_vs_empty": "0",
+          "improvement_vs_empty_display": "0.000000",
+          "label": "∅",
+          "members": [],
+          "order_used": [],
+          "size": 0,
+          "valid": true,
+          "value": "0",
+          "value_display": "0.000000",
+          "verdict": "PASS"
+        },
+        {
+          "agree": true,
+          "applied_rules": [],
+          "blocked_reason": null,
+          "blocked_reason_code": null,
+          "coalition_id": "e2",
+          "disagreeing_pairs": [],
+          "improvement_vs_empty": "29311.437750000000000000000",
+          "improvement_vs_empty_display": "29311.437750",
+          "label": "e2",
+          "members": [
+            "e2"
+          ],
+          "order_used": [
+            "e2"
+          ],
+          "size": 1,
+          "valid": true,
+          "value": "29311.437750000000000000000",
+          "value_display": "29311.437750",
+          "verdict": "PASS"
+        },
+        {
+          "agree": true,
+          "applied_rules": [],
+          "blocked_reason": null,
+          "blocked_reason_code": null,
+          "coalition_id": "e3",
+          "disagreeing_pairs": [],
+          "improvement_vs_empty": "0.880000000000000000000",
+          "improvement_vs_empty_display": "0.880000",
+          "label": "e3",
+          "members": [
+            "e3"
+          ],
+          "order_used": [
+            "e3"
+          ],
+          "size": 1,
+          "valid": true,
+          "value": "0.880000000000000000000",
+          "value_display": "0.880000",
+          "verdict": "PASS"
+        },
+        {
+          "agree": false,
+          "applied_rules": [],
+          "blocked_reason": "Orders disagree on pair(s) e2/e3 and policy provides no authoritative order (ORDERS_DISAGREE_NO_POLICY_ORDER).",
+          "blocked_reason_code": "ORDERS_DISAGREE_NO_POLICY_ORDER",
+          "coalition_id": "e2,e3",
+          "disagreeing_pairs": [
+            [
+              "e2",
+              "e3"
+            ]
+          ],
+          "improvement_vs_empty": null,
+          "improvement_vs_empty_display": null,
+          "label": "e2,e3",
+          "members": [
+            "e2",
+            "e3"
+          ],
+          "order_used": null,
+          "size": 2,
+          "valid": false,
+          "value": null,
+          "value_display": null,
+          "verdict": "BLOCKED"
+        }
+      ],
+      "total_coalitions": 4,
+      "valid_coalitions": 3
+    },
+    "evidence_sha256": "8f139f08185d8fe311ddbf03cb9805ad308b0b2f163cfbdcb0de783c311932a0",
+    "evidence_status": "unavailable",
+    "financial_result": {
+      "compliant_net": "1025900.320000000000000000000",
+      "currency_note": "Synthetic benchmark units (not EUR).",
+      "full_coalition_authoritative": false,
+      "full_coalition_key": "e2,e3",
+      "full_coalition_order": null,
+      "full_coalition_value": null,
+      "observed_breakdown": {
+        "adjustment": "0",
+        "discount": "0",
+        "fx_rate": "83.125000",
+        "gross": "11753.960000000000",
+        "net": "996588.00000000000000000000",
+        "rounding_adj": "-0.88350000000000000000",
+        "tax": "235.07920000000000"
+      },
+      "observed_net": "996588.00000000000000000000",
+      "realized_loss": "29312.320000000000000000000"
+    },
+    "policy_resolution": {
+      "applied_rules": [],
+      "blocked_subsets": [
+        {
+          "coalition_id": "e2,e3",
+          "disagreeing_pairs": [
+            [
+              "e2",
+              "e3"
+            ]
+          ],
+          "members": [
+            "e2",
+            "e3"
+          ],
+          "reason_code": "ORDERS_DISAGREE_NO_POLICY_ORDER",
+          "unresolved_fields": [
+            "rounding_correction",
+            "tax_correction"
+          ],
+          "unresolved_pairs": [
+            [
+              "e2",
+              "e3"
+            ]
+          ]
+        }
+      ],
+      "case_policy_fingerprint": "4a1952299eca5dfbcba2112ef7916197931a208d84ba8c713097f7ba018614a8",
+      "overridden_rules": [],
+      "policy_fingerprint": "16eb78df3ff83fe9239032742adc4e568387ac147434a2bdf9abe6f10857c496",
+      "policy_version": "P-2026-Q3-003"
+    },
+    "schema_version": "1.0.0",
+    "source": "benchmark (synthetic)",
+    "status": "unavailable",
+    "target_event_id": "e4",
+    "validation": {
+      "all_passed": true,
+      "checks": [
+        {
+          "name": "coalition_table_complete",
+          "passed": true
+        },
+        {
+          "name": "policy_fingerprint_present",
+          "passed": true
+        },
+        {
+          "name": "no_numeric_shares_when_blocked",
+          "passed": true
+        },
+        {
+          "name": "attribution_withheld_for_blocked",
+          "passed": true
+        }
+      ],
+      "coalition_table_complete": true,
+      "no_numeric_shares_when_blocked": true,
+      "policy_fingerprint_present": true,
+      "shapley_efficiency_exact": null
+    },
+    "verdict": {
+      "attribution_allowed": false,
+      "blocked_subset_count": 1,
+      "classification": "BLOCKED",
+      "counts": {
+        "BLOCKED": 1,
+        "PASS": 3,
+        "POLICY_ORDERED": 0
+      }
+    }
+  },
+  "evidence_schema_version": "1.0.0",
+  "hash_chain": {
+    "algorithm": "SHA-256",
+    "genesis_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "head_hash": "67cbc013d32d98a757e7fb56cf232f6f4962c96b941022c40f65862219bd18bc",
+    "length": 7,
+    "records": [
+      {
+        "index": 0,
+        "payload_sha256": "39fac8efbaaa2d51cc192c97d09c8486a11126e982d48975772516f639e981f8",
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "record_hash": "58507241ac21b071d1b7b4b133724c90863307557c8c9b15ec29d9a490238f1a",
+        "record_type": "coalition_table"
+      },
+      {
+        "index": 1,
+        "payload_sha256": "695251957c22c671914ad083a5e5371ff1365eb2e070811075f1669b94fefba4",
+        "prev_hash": "58507241ac21b071d1b7b4b133724c90863307557c8c9b15ec29d9a490238f1a",
+        "record_hash": "8303a1bf67afbef8d969c4bd15af04ed53a8a2c37201f2a4b88eb24cb9c31cab",
+        "record_type": "attribution"
+      },
+      {
+        "index": 2,
+        "payload_sha256": "5f297fd38ffa317c50b8c55a3a6e6271b2708c56eac604b63d9b1859f43e0d69",
+        "prev_hash": "8303a1bf67afbef8d969c4bd15af04ed53a8a2c37201f2a4b88eb24cb9c31cab",
+        "record_hash": "aec9703e4922ee185aeede242b0fbda290455622e97fb7d9bd078265a94b48fb",
+        "record_type": "evidence_artifact"
+      },
+      {
+        "index": 3,
+        "payload_sha256": "5c71b4f966b3541468774f826f6dc931136988ae9f4468e8424aa03e0052464c",
+        "prev_hash": "aec9703e4922ee185aeede242b0fbda290455622e97fb7d9bd078265a94b48fb",
+        "record_hash": "ffa3085a4b8f465a6fc8ecf3e7b1db15fda87b4760284faabf528ad7ddd4f3d5",
+        "record_type": "best_coalition"
+      },
+      {
+        "index": 4,
+        "payload_sha256": "c95d25bb3924f7135094c52b5cf2efee09ac972f8fd8400b6536d000e0c852d3",
+        "prev_hash": "ffa3085a4b8f465a6fc8ecf3e7b1db15fda87b4760284faabf528ad7ddd4f3d5",
+        "record_hash": "b982d13f0f57a92e0a4d31cf274bbab4e81d0e991e872a908dbe2c09885dbc17",
+        "record_type": "supporting_calculations"
+      },
+      {
+        "index": 5,
+        "payload_sha256": "cdde6135bc031e7b94bf331087d64415d549ce4f47b62bdf324e8f68d3832a0e",
+        "prev_hash": "b982d13f0f57a92e0a4d31cf274bbab4e81d0e991e872a908dbe2c09885dbc17",
+        "record_hash": "7838f765a5a930ad70251c03994903dcb147f64dc725552a5211ee3eaf3d79e8",
+        "record_type": "policy_information"
+      },
+      {
+        "index": 6,
+        "payload_sha256": "7112ab16e6cc47f788a38b950e48bf834c180ee776fc6756b9a49174ee3ce862",
+        "prev_hash": "7838f765a5a930ad70251c03994903dcb147f64dc725552a5211ee3eaf3d79e8",
+        "record_hash": "67cbc013d32d98a757e7fb56cf232f6f4962c96b941022c40f65862219bd18bc",
+        "record_type": "validation"
+      }
+    ]
+  },
+  "packet_schema_version": "1.0.0",
+  "packet_sha256": "806a6443ba923e32c6a404adf6b9493eca13cccba3af2bb38cc25c6968e74cf1",
+  "packet_status": "unavailable",
+  "policy_information": {
+    "applied_rules": [],
+    "blocked_subsets": [
+      {
+        "coalition_id": "e2,e3",
+        "disagreeing_pairs": [
+          [
+            "e2",
+            "e3"
+          ]
+        ],
+        "members": [
+          "e2",
+          "e3"
+        ],
+        "reason_code": "ORDERS_DISAGREE_NO_POLICY_ORDER",
+        "unresolved_fields": [
+          "rounding_correction",
+          "tax_correction"
+        ],
+        "unresolved_pairs": [
+          [
+            "e2",
+            "e3"
+          ]
+        ]
+      }
+    ],
+    "case_policy_fingerprint": "4a1952299eca5dfbcba2112ef7916197931a208d84ba8c713097f7ba018614a8",
+    "overridden_rules": [],
+    "policy_fingerprint": "16eb78df3ff83fe9239032742adc4e568387ac147434a2bdf9abe6f10857c496",
+    "policy_version": "P-2026-Q3-003"
+  },
+  "source": "benchmark (synthetic)",
+  "supporting_calculations": {
+    "checker_stats": {
+      "corrections_applied": 4,
+      "pairs_order_sensitive": 1,
+      "pairs_skipped_locked": 0,
+      "pairs_tested": 1,
+      "states_explored": 5,
+      "subsets": 4,
+      "subsets_checked": 4
+    },
+    "compliant_net": "1025900.320000000000000000000",
+    "full_coalition_order": null,
+    "full_coalition_value": null,
+    "marginal_term_count": 0,
+    "observed_breakdown": {
+      "adjustment": "0",
+      "discount": "0",
+      "fx_rate": "83.125000",
+      "gross": "11753.960000000000",
+      "net": "996588.00000000000000000000",
+      "rounding_adj": "-0.88350000000000000000",
+      "tax": "235.07920000000000"
+    },
+    "observed_net": "996588.00000000000000000000",
+    "realized_loss": "29312.320000000000000000000"
+  },
+  "validation": {
+    "all_passed": true,
+    "checks": [
+      {
+        "name": "coalition_table_complete",
+        "passed": true
+      },
+      {
+        "name": "policy_fingerprint_present",
+        "passed": true
+      },
+      {
+        "name": "no_numeric_shares_when_blocked",
+        "passed": true
+      },
+      {
+        "name": "attribution_withheld_for_blocked",
+        "passed": true
+      }
+    ],
+    "coalition_table_complete": true,
+    "no_numeric_shares_when_blocked": true,
+    "policy_fingerprint_present": true,
+    "shapley_efficiency_exact": null
+  },
+  "verdict": {
+    "attribution_allowed": false,
+    "blocked_subset_count": 1,
+    "classification": "BLOCKED",
+    "counts": {
+      "BLOCKED": 1,
+      "PASS": 3,
+      "POLICY_ORDERED": 0
+    }
+  }
+}

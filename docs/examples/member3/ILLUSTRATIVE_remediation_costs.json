@@ -1,0 +1,22 @@
+{
+  "_notice": "ILLUSTRATIVE ONLY - NEVER read by production code. Proposed starting point for Member 2 review.",
+  "currency_note": "Relative remediation effort units (not EUR/INR).",
+  "proposed_remediation_costs": {
+    "rounding_correction": 1,
+    "discount_correction": 2,
+    "tax_correction": 3,
+    "quantity_correction": 3,
+    "currency_correction": 4,
+    "price_correction": 5,
+    "adjustment_correction": 6
+  },
+  "rationale": {
+    "rounding_correction": "Automated re-rounding of posting difference.",
+    "discount_correction": "Sales-ops / pricing table check.",
+    "tax_correction": "Tax-code review with finance compliance.",
+    "quantity_correction": "Warehouse / goods-receipt reconciliation.",
+    "currency_correction": "Treasury FX rate verification.",
+    "price_correction": "Contract-pricing dispute and vendor sign-off.",
+    "adjustment_correction": "Manual journal reversal requiring senior approval."
+  }
+}

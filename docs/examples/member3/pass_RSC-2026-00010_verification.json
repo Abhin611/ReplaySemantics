@@ -1,0 +1,42 @@
+{
+  "case_id": "RSC-2026-00010",
+  "classification": "PASS",
+  "evidence_verification": {
+    "checks": {
+      "coalition_complete": true,
+      "digest_valid": true,
+      "efficiency_reverified": true,
+      "is_dict": true,
+      "required_fields": true,
+      "schema_version": true,
+      "shapley_reverified": true,
+      "status_discriminator": true,
+      "structure_types": true,
+      "verdict_allows_attribution": true
+    },
+    "errors": [],
+    "valid": true
+  },
+  "hash_chain_verification": {
+    "algorithm": "SHA-256",
+    "errors": [],
+    "first_bad_index": null,
+    "head_hash": "46619dcdac64def1b88950b3c25fb3ae7d22682587bff16ec964327f4a92f998",
+    "length": 7,
+    "valid": true
+  },
+  "packet_verification": {
+    "checks": {
+      "cross_section_consistent": true,
+      "evidence_artifact_valid": true,
+      "hash_chain_valid": true,
+      "is_dict": true,
+      "packet_digest_valid": true,
+      "required_sections": true,
+      "schema_version": true,
+      "supporting_calculations_consistent": true
+    },
+    "errors": [],
+    "valid": true
+  }
+}

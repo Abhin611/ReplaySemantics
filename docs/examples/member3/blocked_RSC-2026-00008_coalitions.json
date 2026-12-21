@@ -1,0 +1,104 @@
+{
+  "attribution_allowed": false,
+  "blocked_coalitions": 1,
+  "case_id": "RSC-2026-00008",
+  "classification": "BLOCKED",
+  "empty_value": "0",
+  "full_value": null,
+  "players": [
+    "e2",
+    "e3"
+  ],
+  "rows": [
+    {
+      "agree": true,
+      "applied_rules": [],
+      "blocked_reason": null,
+      "blocked_reason_code": null,
+      "coalition_id": "",
+      "disagreeing_pairs": [],
+      "improvement_vs_empty": "0",
+      "improvement_vs_empty_display": "0.000000",
+      "label": "∅",
+      "members": [],
+      "order_used": [],
+      "size": 0,
+      "valid": true,
+      "value": "0",
+      "value_display": "0.000000",
+      "verdict": "PASS"
+    },
+    {
+      "agree": true,
+      "applied_rules": [],
+      "blocked_reason": null,
+      "blocked_reason_code": null,
+      "coalition_id": "e2",
+      "disagreeing_pairs": [],
+      "improvement_vs_empty": "29311.437750000000000000000",
+      "improvement_vs_empty_display": "29311.437750",
+      "label": "e2",
+      "members": [
+        "e2"
+      ],
+      "order_used": [
+        "e2"
+      ],
+      "size": 1,
+      "valid": true,
+      "value": "29311.437750000000000000000",
+      "value_display": "29311.437750",
+      "verdict": "PASS"
+    },
+    {
+      "agree": true,
+      "applied_rules": [],
+      "blocked_reason": null,
+      "blocked_reason_code": null,
+      "coalition_id": "e3",
+      "disagreeing_pairs": [],
+      "improvement_vs_empty": "0.880000000000000000000",
+      "improvement_vs_empty_display": "0.880000",
+      "label": "e3",
+      "members": [
+        "e3"
+      ],
+      "order_used": [
+        "e3"
+      ],
+      "size": 1,
+      "valid": true,
+      "value": "0.880000000000000000000",
+      "value_display": "0.880000",
+      "verdict": "PASS"
+    },
+    {
+      "agree": false,
+      "applied_rules": [],
+      "blocked_reason": "Orders disagree on pair(s) e2/e3 and policy provides no authoritative order (ORDERS_DISAGREE_NO_POLICY_ORDER).",
+      "blocked_reason_code": "ORDERS_DISAGREE_NO_POLICY_ORDER",
+      "coalition_id": "e2,e3",
+      "disagreeing_pairs": [
+        [
+          "e2",
+          "e3"
+        ]
+      ],
+      "improvement_vs_empty": null,
+      "improvement_vs_empty_display": null,
+      "label": "e2,e3",
+      "members": [
+        "e2",
+        "e3"
+      ],
+      "order_used": null,
+      "size": 2,
+      "valid": false,
+      "value": null,
+      "value_display": null,
+      "verdict": "BLOCKED"
+    }
+  ],
+  "total_coalitions": 4,
+  "valid_coalitions": 3
+}

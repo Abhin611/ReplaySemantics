@@ -1,0 +1,44 @@
+{
+  "examples": {
+    "BLOCKED": {
+      "all_verifications_passed": true,
+      "case_id": "RSC-2026-00008",
+      "chain_head_hash": "67cbc013d32d98a757e7fb56cf232f6f4962c96b941022c40f65862219bd18bc",
+      "evidence_sha256": "8f139f08185d8fe311ddbf03cb9805ad308b0b2f163cfbdcb0de783c311932a0",
+      "evidence_status": "unavailable",
+      "num_coalitions": 4,
+      "packet_sha256": "806a6443ba923e32c6a404adf6b9493eca13cccba3af2bb38cc25c6968e74cf1",
+      "players": [
+        "e2",
+        "e3"
+      ]
+    },
+    "PASS": {
+      "all_verifications_passed": true,
+      "case_id": "RSC-2026-00010",
+      "chain_head_hash": "46619dcdac64def1b88950b3c25fb3ae7d22682587bff16ec964327f4a92f998",
+      "evidence_sha256": "bb86479d2a4a54c3e3346afe037754389e1b4c1b9cb80b358167ea7fdb53c8d2",
+      "evidence_status": "valid",
+      "num_coalitions": 8,
+      "packet_sha256": "f282cd69f06037431f563cdc493901182daa92242d30e0f30ac2576742e5f447",
+      "players": [
+        "e2",
+        "e3",
+        "e4"
+      ]
+    },
+    "POLICY_ORDERED": {
+      "all_verifications_passed": true,
+      "case_id": "RSC-2026-00005",
+      "chain_head_hash": "c6fcc71e379896ec80f618554db177285d6eaa3cd1d1f2b262321b5454753291",
+      "evidence_sha256": "9e9ec804b5235cc6b697a7a4a3f9bde6351d01068bb5f47e28d70bd51955117a",
+      "evidence_status": "valid",
+      "num_coalitions": 4,
+      "packet_sha256": "ba4957768dee37f95c0904b853a6bf06389d22d60300f9879b812bd0a997c474",
+      "players": [
+        "e2",
+        "e3"
+      ]
+    }
+  }
+}
