@@ -39,14 +39,19 @@ def _to_dec(x: Decimal | int | str, label: str) -> Decimal:
     if isinstance(x, float):
         raise TypeError(f"floats are not allowed for {label}; pass Decimal, int, or str")
     if isinstance(x, Decimal):
+        if not x.is_finite():
+            raise OptimizerError(f"non-finite value not allowed for {label}: {x!r}")
         return x
     if isinstance(x, int):
         return Decimal(x)
     if isinstance(x, str):
         try:
-            return Decimal(x)
+            d = Decimal(x)
         except InvalidOperation as exc:
             raise OptimizerError(f"invalid decimal string for {label}: {x!r}") from exc
+        if not d.is_finite():
+            raise OptimizerError(f"non-finite value not allowed for {label}: {x!r}")
+        return d
     raise TypeError(f"unsupported type {type(x).__name__} for {label}")
 
 
@@ -153,6 +158,7 @@ class BestCoalitionResult:
             },
             "tie_broken": self.tie_broken,
             "tied_coalition_ids": list(self.tied_coalition_ids),
+            "runner_up": self.alternatives[1] if len(self.alternatives) > 1 else None,
             "alternatives": list(self.alternatives),
             "explanation": self.explanation,
             "note": (
@@ -268,6 +274,11 @@ def find_best_coalition(
         explanation_parts.append(
             f"Tied at maximum improvement with {len(tied)} coalition(s); resolved deterministically "
             "by lowest cost, then fewest members, then lexicographic ID order."
+        )
+    if len(alternatives) > 1:
+        ru = alternatives[1]
+        explanation_parts.append(
+            f"Runner-up: {ru['label']} (cost {ru['total_cost']}, improvement {ru['improvement_vs_empty']})."
         )
     if using_placeholder:
         explanation_parts.append(

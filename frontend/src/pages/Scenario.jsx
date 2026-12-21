@@ -94,16 +94,17 @@ export default function Scenario() {
     useCallback(() => (caseId && subset.length && limits ? runReplay(caseId, limits) : Promise.resolve(null)), [caseId, subsetKey, limKey]), // eslint-disable-line react-hooks/exhaustive-deps
     [caseId, subsetKey, limKey]
   )
+  const isBlockedScenario = !!s?.exploratory
   const bestApi = useApi(
     useCallback(
-      () => (showBestCoalition && caseId && limits ? getBestCoalition(caseId, coalitionBudget, limits) : Promise.resolve(null)),
-      [showBestCoalition, caseId, coalitionBudget, limKey] // eslint-disable-line react-hooks/exhaustive-deps
+      () => (showBestCoalition && !isBlockedScenario && caseId && limits ? getBestCoalition(caseId, coalitionBudget, limits) : Promise.resolve(null)),
+      [showBestCoalition, isBlockedScenario, caseId, coalitionBudget, limKey] // eslint-disable-line react-hooks/exhaustive-deps
     ),
-    [showBestCoalition, caseId, coalitionBudget, limKey]
+    [showBestCoalition, isBlockedScenario, caseId, coalitionBudget, limKey]
   )
   const bestCoalitionIds = useMemo(
-    () => (showBestCoalition && bestApi.data?.status === 'optimal' ? bestApi.data.best?.members ?? null : null),
-    [showBestCoalition, bestApi.data]
+    () => (showBestCoalition && !isBlockedScenario && bestApi.data?.status === 'optimal' ? bestApi.data.best?.members ?? null : null),
+    [showBestCoalition, isBlockedScenario, bestApi.data]
   )
 
   const s = scenarioApi.data
@@ -311,46 +312,59 @@ export default function Scenario() {
                 {bestCoalitionIds && (
                   <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#4f46e5]">
                     <span className="h-2.5 w-2.5 rounded-sm border-2 border-dashed border-[#4f46e5]" />
-                    in best coalition (selection ≠ order/swap)
+                    selected corrections (not an execution order, not a swap)
                   </div>
                 )}
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eef1f4] bg-[#f8fafc] px-5 py-2 text-[11.5px]">
-              <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-[#344054]">
+              <label className={`inline-flex items-center gap-2 font-semibold ${s.exploratory ? 'cursor-not-allowed text-[#94a3b8]' : 'cursor-pointer text-[#344054]'}`}>
                 <input
                   type="checkbox"
-                  checked={showBestCoalition}
+                  disabled={!!s.exploratory}
+                  checked={!s.exploratory && showBestCoalition}
                   onChange={(e) => setShowBestCoalition(e.target.checked)}
                 />
                 Highlight cost-constrained best coalition
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                {showBestCoalition && (
+                {s.exploratory ? (
+                  <span className="font-semibold text-status-blocked">Unavailable for BLOCKED cases (attribution withheld).</span>
+                ) : (
                   <>
-                    <span className="text-[#5c6b7a]">Budget</span>
-                    <input
-                      type="text"
-                      value={coalitionBudget}
-                      onChange={(e) => setCoalitionBudget(e.target.value)}
-                      className="rs-input w-16 !py-0.5 font-mono text-[11.5px]"
-                    />
-                    {bestApi.data?.using_placeholder_uniform_costs && (
-                      <span className="rounded bg-status-orderedBg px-2 py-0.5 text-[10.5px] font-semibold text-status-ordered">
-                        placeholder uniform costs
-                      </span>
+                    {showBestCoalition && (
+                      <>
+                        <span className="text-[#5c6b7a]">Budget</span>
+                        <input
+                          type="text"
+                          aria-label="Best coalition budget"
+                          value={coalitionBudget}
+                          onChange={(e) => setCoalitionBudget(e.target.value)}
+                          className="rs-input w-16 !py-0.5 font-mono text-[11.5px]"
+                        />
+                        {bestApi.error && (
+                          <span className="text-status-blocked" title={bestApi.error.message}>
+                            best-coalition unavailable
+                          </span>
+                        )}
+                        {!bestApi.error && bestApi.data?.using_placeholder_uniform_costs && (
+                          <span className="rounded bg-status-orderedBg px-2 py-0.5 text-[10.5px] font-semibold text-status-ordered">
+                            placeholder uniform costs
+                          </span>
+                        )}
+                        {!bestApi.error && bestApi.data?.status === 'withheld' && (
+                          <span className="text-status-blocked">withheld (BLOCKED)</span>
+                        )}
+                        {!bestApi.error && bestApi.data?.status === 'optimal' && (
+                          <span className="font-mono text-[#4f46e5]">
+                            selected: {bestApi.data.best?.label || '∅'}
+                          </span>
+                        )}
+                      </>
                     )}
-                    {bestApi.data?.status === 'withheld' && (
-                      <span className="text-status-blocked">withheld (BLOCKED)</span>
-                    )}
-                    {bestApi.data?.status === 'optimal' && (
-                      <span className="font-mono text-[#4f46e5]">
-                        selected: {bestApi.data.best?.label || '∅'}
-                      </span>
-                    )}
+                    <span className="text-[#667585]">Selected corrections (not an execution order, not a swap).</span>
                   </>
                 )}
-                <span className="text-[#667585]">Coalition selection ≠ execution order or swap.</span>
               </div>
             </div>
             <div ref={graph.wrapRef} className={`rs-stage relative !rounded-none ${graph.building ? 'is-building' : ''}`} style={{ height: 'clamp(380px, calc(100vh - 330px), 620px)' }}>

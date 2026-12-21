@@ -19,8 +19,10 @@ import {
 } from '../src/lib/ledger.js'
 import {
   verdictDisplayLabel, isAttributionWithheld, formatAttributionAmount, formatSignedAttribution,
-  contributionBarWidth, buildAttributionRows, isNonBenchmarkError,
+  contributionBarWidth, buildAttributionRows, isNonBenchmarkError, parseBudgetInput,
+  friendlyApiError, isBestCoalitionMember, buildDownloadFilename, blockedPairsSummary,
 } from '../src/lib/attributionHelpers.js'
+import { layoutGraph } from '../src/lib/graphLayout.js'
 
 let checks = 0
 const ok = (cond, msg) => { assert.ok(cond, msg); checks++ }
@@ -277,6 +279,112 @@ eq(hopProfileText({ rows: [{ hop: 1, events: 2, active: 1 }, { hop: 2, events: 0
   eq(buildAttributionRows({ verdict: { attribution_allowed: false }, attribution: { status: 'withheld' } }).rows, [], 'blocked returns empty rows')
   ok(isNonBenchmarkError({ status: 422, message: 'VBFA has no financial fields' }))
   ok(!isNonBenchmarkError({ status: 404, message: 'Not found' }))
+
+  // Phase 4 hardening: budget validation, bar scaling extremes, sorting stability, friendly errors, downloads, pairs
+  ok(!parseBudgetInput('').ok, 'empty budget rejected')
+  ok(!parseBudgetInput('   ').ok, 'whitespace budget rejected')
+  ok(!parseBudgetInput('-5').ok, 'negative budget rejected')
+  ok(!parseBudgetInput('NaN').ok, 'NaN budget rejected')
+  ok(!parseBudgetInput('Infinity').ok, 'Infinity budget rejected')
+  ok(!parseBudgetInput('abc').ok, 'non-numeric budget rejected')
+  eq(parseBudgetInput('0'), { ok: true, value: '0', error: null })
+  eq(parseBudgetInput('25.50'), { ok: true, value: '25.50', error: null })
+  eq(parseBudgetInput('1000000000000'), { ok: true, value: '1000000000000', error: null })
+
+  // All-zero, all-negative, single player, huge/tiny scaling
+  const zeroPayload = {
+    verdict: { attribution_allowed: true, classification: 'PASS' },
+    attribution: {
+      status: 'valid', players: ['e1', 'e2'],
+      values: { e1: '0', e2: '0' }, values_display: { e1: '0.000000', e2: '0.000000' },
+      efficiency: { holds: true, sum_display: '0.000000' },
+    },
+  }
+  const zb = buildAttributionRows(zeroPayload)
+  eq(zb.maxAbs, 0)
+  eq(zb.rows.map((r) => r.barWidthPct), [0, 0], 'all-zero bars stay 0')
+
+  const negPayload = {
+    verdict: { attribution_allowed: true, classification: 'PASS' },
+    attribution: {
+      status: 'valid', players: ['e2', 'e1'],
+      values: { e1: '-10', e2: '-40' }, values_display: { e1: '-10.000000', e2: '-40.000000' },
+      efficiency: { holds: true, sum_display: '-50.000000' },
+    },
+  }
+  const nb = buildAttributionRows(negPayload)
+  eq(nb.maxAbs, 40)
+  eq(nb.rows.map((r) => r.event_id), ['e2', 'e1'])
+  eq(nb.rows[0].barWidthPct, 100)
+  eq(nb.rows[1].barWidthPct, 25)
+
+  const singlePayload = {
+    verdict: { attribution_allowed: true, classification: 'PASS' },
+    attribution: {
+      status: 'valid', players: ['e1'],
+      values: { e1: '1000000000000' }, values_display: { e1: '1000000000000.000000' },
+      efficiency: { holds: true, sum_display: '1000000000000.000000' },
+    },
+  }
+  eq(buildAttributionRows(singlePayload).rows[0].barWidthPct, 100, 'huge single value scales to 100%')
+
+  const tinyPayload = {
+    verdict: { attribution_allowed: true, classification: 'PASS' },
+    attribution: {
+      status: 'valid', players: ['e1', 'e2'],
+      values: { e1: '0.000001', e2: '1000000' }, values_display: { e1: '0.000001', e2: '1000000.000000' },
+      efficiency: { holds: true, sum_display: '1000000.000001' },
+    },
+  }
+  eq(buildAttributionRows(tinyPayload).rows[1].barWidthPct, 2, 'tiny non-zero bar clamped to visible min 2%')
+
+  // Sorting stability on ties
+  const tiePayload = {
+    verdict: { attribution_allowed: true, classification: 'PASS' },
+    attribution: {
+      status: 'valid', players: ['e3', 'e1', 'e2'],
+      values: { e1: '10', e2: '-10', e3: '10' },
+      values_display: { e1: '10.000000', e2: '-10.000000', e3: '10.000000' },
+      efficiency: { holds: true, sum_display: '10.000000' },
+    },
+  }
+  eq(buildAttributionRows(tiePayload).rows.map((r) => r.event_id), ['e1', 'e2', 'e3'], 'tie-break sorted by event_id')
+
+  // Helpers: best coalition membership, filename sanitization, friendly errors, blocked pairs summary
+  ok(isBestCoalitionMember({ status: 'optimal', best: { members: ['e1', 'e3'] } }, 'e1'))
+  ok(!isBestCoalitionMember({ status: 'optimal', best: { members: ['e1', 'e3'] } }, 'e2'))
+  ok(!isBestCoalitionMember({ status: 'withheld', best: null }, 'e1'))
+  eq(buildDownloadFilename('evidence packet', 'RSC-2026/00001', '.json'), 'evidence-packet-RSC-2026_00001.json')
+  ok(friendlyApiError({ status: 401, message: 'bad' }).includes('401'))
+  ok(friendlyApiError({ status: 403, message: 'verify' }).includes('403'))
+  ok(friendlyApiError({ status: 409, message: 'no log' }).includes('409'))
+  ok(friendlyApiError({ status: 404, message: 'missing' }).includes('404'))
+  ok(friendlyApiError({ status: 0, message: 'down' }).includes('Could not reach'))
+  eq(
+    blockedPairsSummary([
+      { reason_code: 'ORDERS_DISAGREE_NO_POLICY_ORDER', unresolved_pairs: [['e2', 'e1']] },
+      { reason_code: 'ORDERS_DISAGREE_NO_POLICY_ORDER', disagreeing_pairs: [['e1', 'e2'], ['e3', 'e4']] },
+      { reason_code: 'ORDERS_DISAGREE_NO_POLICY_ORDER', unresolved_pairs: [], disagreeing_pairs: [['e5', 'e6']] },
+    ]),
+    { pairs: ['e1 / e2', 'e3 / e4', 'e5 / e6'], reasonCodes: ['ORDERS_DISAGREE_NO_POLICY_ORDER'] },
+    'blockedPairsSummary deduplicates and falls back when unresolved_pairs is empty'
+  )
+
+  // layoutGraph 5-arg vs 6-arg strict no-op when bestCoalitionIds absent
+  const sampleGraph = {
+    nodes: [
+      { id: 'e1', hop: 1, is_target: false },
+      { id: 'e2', hop: 0, is_target: true },
+    ],
+    edges: [{ source: 'e2', target: 'e1' }],
+  }
+  const lg5 = layoutGraph(sampleGraph, null, null, null, null)
+  eq(layoutGraph(sampleGraph, null, null, null, null, null), lg5, 'layoutGraph null bestCoalitionIds is strict no-op')
+  eq(layoutGraph(sampleGraph, null, null, null, null, undefined), lg5, 'layoutGraph undefined bestCoalitionIds is strict no-op')
+  const lgBest = layoutGraph(sampleGraph, null, null, null, null, ['e1'])
+  ok(lgBest.nodes[0].data.node.inBestCoalition === true, 'best coalition member marked')
+  ok(!lgBest.nodes[1].data.node.inBestCoalition, 'non-member not marked')
+  ok(!lg5.nodes[0].style, 'no outline style when bestCoalitionIds absent')
 }
 
 console.log(`lib checks passed (${checks} assertions)`)

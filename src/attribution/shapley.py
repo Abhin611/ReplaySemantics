@@ -56,33 +56,19 @@ def _to_exact_fraction(x: Decimal | Fraction | int | str, label: str = "value") 
     if isinstance(x, Fraction):
         return x
     if isinstance(x, Decimal):
+        if not x.is_finite():
+            raise AttributionError(f"non-finite Decimal value not allowed ({label}): {x!r}")
         return Fraction(x)
     if isinstance(x, int):
         return Fraction(x)
     if isinstance(x, str):
         try:
-            return Fraction(Decimal(x))
+            d = Decimal(x)
         except InvalidOperation as exc:
             raise AttributionError(f"invalid decimal string for {label}: {x!r}") from exc
-    raise TypeError(f"unsupported type {type(x).__name__} for {label}")
-
-
-def _to_exact_decimal(x: Decimal | Fraction | int | str, label: str = "value") -> Decimal:
-    if isinstance(x, bool):
-        raise TypeError(f"booleans are not valid financial values ({label})")
-    if isinstance(x, float):
-        raise TypeError(f"floats are not allowed in financial attribution ({label}); pass Decimal or str")
-    if isinstance(x, Decimal):
-        return x
-    if isinstance(x, int):
-        return Decimal(x)
-    if isinstance(x, str):
-        try:
-            return Decimal(x)
-        except InvalidOperation as exc:
-            raise AttributionError(f"invalid decimal string for {label}: {x!r}") from exc
-    if isinstance(x, Fraction):
-        return fraction_to_decimal(x, quant=None)
+        if not d.is_finite():
+            raise AttributionError(f"non-finite decimal string not allowed ({label}): {x!r}")
+        return Fraction(d)
     raise TypeError(f"unsupported type {type(x).__name__} for {label}")
 
 
@@ -310,9 +296,11 @@ def compute_shapley(
     reason_codes = tuple(sorted(set(blocked_reason_codes)))
 
     # Normalize keys once so callers with unsorted comma keys still fail cleanly if invalid
-    normalized: dict[str, Decimal | Fraction | int | str | None] = {}
+    normalized: dict[str, Fraction | None] = {}
     player_set = set(ordered_players)
     for k, val in coalition_values.items():
+        if not isinstance(k, str):
+            raise AttributionError(f"coalition key must be a string, got {type(k).__name__}")
         if k == "":
             canon = ""
         else:
@@ -321,20 +309,14 @@ def compute_shapley(
                 raise AttributionError(f"duplicate event id in coalition key {k!r}")
             unknown = sorted(set(parts) - player_set)
             if unknown:
-                # Ignore keys outside players? Better to reject explicitly if invalid key passed.
                 raise AttributionError(f"coalition key {k!r} contains unknown players: {unknown}")
             canon = subset_key(parts)
-        if canon in normalized and normalized[canon] != val:
+        parsed_val = None if val is None else _to_exact_fraction(val, label=f"coalition[{canon!r}]")
+        if canon in normalized and normalized[canon] != parsed_val:
             raise AttributionError(f"conflicting entries for coalition key {canon!r}")
-        normalized[canon] = val
+        normalized[canon] = parsed_val
 
-    empty_raw = normalized.get("")
-    empty_frac = None if empty_raw is None else _to_exact_fraction(empty_raw, label="coalition['']")
-    full_key = subset_key(ordered_players)
-    full_raw = normalized.get(full_key)
-    full_frac = None if full_raw is None else _to_exact_fraction(full_raw, label=f"coalition[{full_key!r}]")
-
-    # 1. Explicit validity gate
+    # 1. Explicit validity gate (never leak financial totals or shares when withheld)
     if not attribution_allowed or classification == "BLOCKED":
         reason = blocked_reason or (
             "Case is BLOCKED: legal correction orders disagree and policy does not resolve them; "
@@ -345,8 +327,8 @@ def compute_shapley(
             reason=reason,
             classification=classification or "BLOCKED",
             blocked_reason_codes=reason_codes,
-            empty_value=empty_frac,
-            grand_value=full_frac,
+            empty_value=None,
+            grand_value=None,
         )
 
     # 2. Check completeness and absence of None across all 2^n subsets
@@ -363,7 +345,7 @@ def compute_shapley(
             if raw_v is None:
                 blocked_keys.append(k or "<empty>")
                 continue
-            v_map[frozenset(s)] = _to_exact_fraction(raw_v, label=f"coalition[{k!r}]")
+            v_map[frozenset(s)] = raw_v
 
     if blocked_keys:
         return _withheld(
@@ -375,8 +357,8 @@ def compute_shapley(
             ),
             classification=classification or "BLOCKED",
             blocked_reason_codes=reason_codes,
-            empty_value=empty_frac,
-            grand_value=full_frac,
+            empty_value=None,
+            grand_value=None,
         )
 
     if missing:

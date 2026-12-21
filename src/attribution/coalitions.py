@@ -43,6 +43,8 @@ CSV_COLUMNS = (
 def _dec_str(d: Decimal | None) -> str | None:
     if d is None:
         return None
+    if not d.is_finite():
+        raise ValueError(f"non-finite Decimal value in coalition table: {d!r}")
     if d == 0:
         return "0"
     s = format(d, "f")
@@ -52,6 +54,8 @@ def _dec_str(d: Decimal | None) -> str | None:
 def _display_str(d: Decimal | None) -> str | None:
     if d is None:
         return None
+    if not d.is_finite():
+        raise ValueError(f"non-finite Decimal value in coalition table: {d!r}")
     return str(d.quantize(DISPLAY_QUANT, rounding=ROUND_HALF_UP))
 
 

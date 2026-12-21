@@ -1,5 +1,7 @@
-import { CheckCircle2, Download, ShieldAlert } from 'lucide-react'
+import { useState } from 'react'
+import { Check, CheckCircle2, Copy, Download, ShieldAlert } from 'lucide-react'
 import Card from './Card'
+import { buildDownloadFilename } from '../lib/attributionHelpers'
 
 function downloadJson(obj, filename) {
   const text = JSON.stringify(obj, null, 2)
@@ -13,11 +15,22 @@ function downloadJson(obj, filename) {
 }
 
 export default function EvidenceViewer({ evidence, packet = null, onDownloadPacket = null }) {
+  const [copied, setCopied] = useState(false)
   if (!evidence) return null
   const isValid = evidence.evidence_status === 'valid'
   const checks = evidence.validation?.checks || []
   const bm = evidence.benchmark || {}
   const pr = evidence.policy_resolution || {}
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard?.writeText(JSON.stringify(evidence, null, 2))
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1800)
+    } catch {
+      setCopied(false)
+    }
+  }
 
   return (
     <Card>
@@ -42,7 +55,17 @@ export default function EvidenceViewer({ evidence, packet = null, onDownloadPack
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => downloadJson(evidence, `evidence-${evidence.case_id}.json`)}
+            onClick={handleCopy}
+            aria-label="Copy evidence JSON"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2e6ea] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#101828] hover:bg-[#e6ebf0]"
+          >
+            {copied ? <Check size={13} className="text-status-pass" /> : <Copy size={13} />}
+            {copied ? 'Copied' : 'Copy JSON'}
+          </button>
+          <button
+            type="button"
+            onClick={() => downloadJson(evidence, buildDownloadFilename('evidence', evidence.case_id, 'json'))}
+            aria-label="Download evidence JSON"
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2e6ea] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#101828] hover:bg-[#e6ebf0]"
           >
             <Download size={13} /> Download JSON
@@ -50,7 +73,8 @@ export default function EvidenceViewer({ evidence, packet = null, onDownloadPack
           {(packet || onDownloadPacket) && (
             <button
               type="button"
-              onClick={() => (onDownloadPacket ? onDownloadPacket(downloadJson) : downloadJson(packet, `evidence-packet-${evidence.case_id}.json`))}
+              aria-label="Download consolidated evidence packet"
+              onClick={() => (onDownloadPacket ? onDownloadPacket(downloadJson) : downloadJson(packet, buildDownloadFilename('evidence-packet', evidence.case_id, 'json')))}
               className="inline-flex items-center gap-1.5 rounded-lg bg-navy-900 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-navy-800"
             >
               <Download size={13} /> Download Packet

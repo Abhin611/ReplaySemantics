@@ -101,3 +101,63 @@ export function isNonBenchmarkError(err) {
   const msg = String(err.message || err).toLowerCase()
   return err.status === 422 && (msg.includes('vbfa') || msg.includes('benchmark') || msg.includes('financial fields'))
 }
+
+// Validate a budget string before calling /best-coalition.
+// Accepts non-negative plain decimals (e.g. "0", "3", "25.5", "1000000000000").
+// Rejects empty, negative, NaN, Infinity, scientific garbage, and non-numeric input.
+export function parseBudgetInput(raw) {
+  const s = String(raw ?? '').trim()
+  if (!s) return { ok: false, value: null, error: 'Enter a non-negative budget number.' }
+  if (/^(nan|inf(inity)?|[+-]inf(inity)?)$/i.test(s)) {
+    return { ok: false, value: null, error: 'Budget must be a finite number.' }
+  }
+  if (s.startsWith('-')) {
+    return { ok: false, value: null, error: 'Budget cannot be negative.' }
+  }
+  if (!/^\d+(\.\d+)?$/.test(s)) {
+    return { ok: false, value: null, error: 'Budget must be a plain non-negative decimal (digits and optional decimal point).' }
+  }
+  return { ok: true, value: s, error: null }
+}
+
+export function friendlyApiError(err) {
+  if (!err) return 'Unknown error.'
+  const msg = typeof err.message === 'string' && err.message ? err.message : String(err)
+  const status = err.status
+  if (status === 0) return `Could not reach the backend server. ${msg}`
+  if (status === 401) return `Authentication required (401): please sign in again. (${msg})`
+  if (status === 403) return `Email verification required (403): verify your email before accessing attribution. (${msg})`
+  if (status === 409) return `No event log open (409): open an event log from Load Log or Dashboard first.`
+  if (status === 404) return `Not found (404): ${msg}`
+  return msg
+}
+
+export function isBestCoalitionMember(bestResult, eventId) {
+  if (!bestResult || bestResult.status !== 'optimal' || !bestResult.best?.members) return false
+  return bestResult.best.members.includes(eventId)
+}
+
+export function buildDownloadFilename(prefix, caseId, ext) {
+  const safePrefix = String(prefix || 'export').replace(/[^a-zA-Z0-9_-]+/g, '-')
+  const safeCase = String(caseId || 'case').replace(/[^a-zA-Z0-9_-]+/g, '_')
+  const safeExt = String(ext || 'json').replace(/[^a-zA-Z0-9]+/g, '')
+  return `${safePrefix}-${safeCase}.${safeExt}`
+}
+
+export function blockedPairsSummary(blockedDetails) {
+  const pairs = new Set()
+  const codes = new Set()
+  for (const item of blockedDetails || []) {
+    if (item?.reason_code) codes.add(item.reason_code)
+    const srcPairs = (item?.unresolved_pairs?.length ? item.unresolved_pairs : item?.disagreeing_pairs) || []
+    for (const pair of srcPairs) {
+      if (Array.isArray(pair) && pair.length === 2) {
+        pairs.add([...pair].sort().join(' / '))
+      }
+    }
+  }
+  return {
+    pairs: [...pairs].sort(),
+    reasonCodes: [...codes].sort(),
+  }
+}

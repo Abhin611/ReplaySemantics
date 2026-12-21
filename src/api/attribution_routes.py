@@ -78,12 +78,30 @@ def _player_metadata(lc, cv) -> list[dict[str, Any]]:
     ]
 
 
+def _blocked_details(cv) -> list[dict[str, Any]]:
+    return [
+        {
+            "coalition_id": sv.key,
+            "members": list(sorted(sv.subset)),
+            "reason_code": sv.resolution.reason_code if sv.resolution is not None else "BLOCKED",
+            "disagreeing_pairs": [list(p) for p in sorted(tuple(sorted(pair)) for pair in sv.disagreeing_pairs)],
+            "unresolved_pairs": [list(p) for p in sorted(sv.resolution.unresolved_pairs)]
+            if sv.resolution is not None
+            else [],
+            "unresolved_fields": list(sorted(sv.resolution.unresolved_fields))
+            if sv.resolution is not None
+            else [],
+        }
+        for sv in sorted(cv.blocked_subsets, key=lambda s: (len(s.subset), tuple(sorted(s.subset))))
+    ]
+
+
 @router.get("/cases/{case_id}/attribution")
 def get_attribution(
     case_id: str,
-    max_events: int | None = None,
-    min_events: int = 3,
-    max_hops: int = 3,
+    max_events: int | None = Query(None, ge=1, le=500),
+    min_events: int = Query(3, ge=0, le=500),
+    max_hops: int = Query(3, ge=1, le=20),
 ):
     """Exact Shapley attribution over the full-case confluence verdict."""
     core, lc, cv, lim = _load_full_checked(case_id, max_events, min_events, max_hops)
@@ -93,17 +111,22 @@ def get_attribution(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     table = _cached_table(lc, cv, lim)
     op = lc.operator()
+    applied_rules = sorted(
+        {r for sv in cv.subsets.values() if sv.resolution is not None for r in sv.resolution.applied_rules}
+    )
     return {
         "source": core.BENCHMARK_SOURCE,
         "case_id": lc.case_id,
         "policy_version": lc.policy.policy.policy_version,
         "policy_fingerprint": lc.policy.policy.fingerprint(),
+        "applied_rules": applied_rules,
         "limits": lc.limits,
         "verdict": {
             "classification": cv.classification,
             "attribution_allowed": cv.attribution_allowed,
             "counts": cv.to_dict(include_subsets=False)["counts"],
         },
+        "blocked_details": _blocked_details(cv),
         "financial_summary": {
             "currency_note": "Synthetic benchmark units (not EUR).",
             "observed_net": str(op.observed_net),
@@ -126,9 +149,9 @@ def get_attribution(
 def get_coalitions(
     case_id: str,
     format: str = Query("json", pattern="^(json|csv)$"),
-    max_events: int | None = None,
-    min_events: int = 3,
-    max_hops: int = 3,
+    max_events: int | None = Query(None, ge=1, le=500),
+    min_events: int = Query(3, ge=0, le=500),
+    max_hops: int = Query(3, ge=1, le=20),
 ):
     """Deterministic coalition table in JSON or CSV."""
     core, lc, cv, lim = _load_full_checked(case_id, max_events, min_events, max_hops)
@@ -150,9 +173,9 @@ def get_coalitions(
 @router.get("/cases/{case_id}/evidence")
 def get_evidence(
     case_id: str,
-    max_events: int | None = None,
-    min_events: int = 3,
-    max_hops: int = 3,
+    max_events: int | None = Query(None, ge=1, le=500),
+    min_events: int = Query(3, ge=0, le=500),
+    max_hops: int = Query(3, ge=1, le=20),
 ):
     """Deterministic canonical evidence artifact (valid or unavailable)."""
     core, lc, cv, lim = _load_full_checked(case_id, max_events, min_events, max_hops)
@@ -175,9 +198,9 @@ def get_evidence(
 def get_best_coalition(
     case_id: str,
     budget: str = Query("3", description="Non-negative remediation budget (exact decimal string)"),
-    max_events: int | None = None,
-    min_events: int = 3,
-    max_hops: int = 3,
+    max_events: int | None = Query(None, ge=1, le=500),
+    min_events: int = Query(3, ge=0, le=500),
+    max_hops: int = Query(3, ge=1, le=20),
 ):
     """Budget-feasible best coalition using policy remediation costs.
     Clearly labels results as using placeholder uniform costs while all policy costs equal 1."""
@@ -203,9 +226,9 @@ def get_best_coalition(
 def get_evidence_packet(
     case_id: str,
     budget: str | None = Query(None, description="Optional non-negative remediation budget"),
-    max_events: int | None = None,
-    min_events: int = 3,
-    max_hops: int = 3,
+    max_events: int | None = Query(None, ge=1, le=500),
+    min_events: int = Query(3, ge=0, le=500),
+    max_hops: int = Query(3, ge=1, le=20),
 ):
     """Consolidated, deterministic, hash-chained downloadable evidence packet."""
     core, lc, cv, lim = _load_full_checked(case_id, max_events, min_events, max_hops)

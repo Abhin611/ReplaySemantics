@@ -62,6 +62,7 @@ class ChainVerificationResult:
     algorithm: str
     length: int
     head_hash: str | None
+    first_bad_index: int | None
     errors: tuple[dict[str, Any], ...]
 
     def to_dict(self) -> dict[str, Any]:
@@ -70,6 +71,7 @@ class ChainVerificationResult:
             "algorithm": self.algorithm,
             "length": self.length,
             "head_hash": self.head_hash,
+            "first_bad_index": self.first_bad_index,
             "errors": list(self.errors),
         }
 
@@ -122,8 +124,12 @@ def build_chain(items: Iterable[tuple[str, Any]]) -> HashChain:
     return chain
 
 
+def _is_real_int(x: Any) -> bool:
+    return isinstance(x, int) and not isinstance(x, bool)
+
+
 def verify_chain(
-    records: Iterable[Mapping[str, Any]],
+    records: Any,
     *,
     payloads: Mapping[str, Any] | None = None,
 ) -> ChainVerificationResult:
@@ -135,26 +141,70 @@ def verify_chain(
       * broken prev_hash link
       * wrong genesis prev_hash
       * deleted, inserted, or reordered records
+      * malformed non-iterable / non-mapping / non-serializable inputs
+
+    Never raises on malformed input; reports `first_bad_index` and structured `errors`.
     """
-    rec_list = list(records)
+    if records is None or isinstance(records, (str, bytes, Mapping)):
+        return ChainVerificationResult(
+            False,
+            HASH_ALGORITHM,
+            0,
+            None,
+            0,
+            ({"position": 0, "code": "MALFORMED_CHAIN", "detail": "records must be a sequence of mappings"},),
+        )
+    try:
+        rec_list = list(records)
+    except TypeError:
+        return ChainVerificationResult(
+            False,
+            HASH_ALGORITHM,
+            0,
+            None,
+            0,
+            ({"position": 0, "code": "MALFORMED_CHAIN", "detail": "records is not iterable"},),
+        )
+
     if not rec_list:
-        return ChainVerificationResult(True, HASH_ALGORITHM, 0, None, ())
+        return ChainVerificationResult(True, HASH_ALGORITHM, 0, None, None, ())
+
+    if payloads is not None and not isinstance(payloads, Mapping):
+        return ChainVerificationResult(
+            False,
+            HASH_ALGORITHM,
+            len(rec_list),
+            None,
+            0,
+            ({"position": 0, "code": "MALFORMED_PAYLOADS", "detail": "payloads must be a mapping"},),
+        )
 
     errors: list[dict[str, Any]] = []
     expected_prev = GENESIS_HASH
 
     for pos, rec in enumerate(rec_list):
+        if not isinstance(rec, Mapping):
+            errors.append(
+                {
+                    "position": pos,
+                    "code": "MALFORMED_RECORD",
+                    "detail": f"record at position {pos} is not a mapping ({type(rec).__name__})",
+                }
+            )
+            expected_prev = ""
+            continue
+
         idx = rec.get("index")
         rtype = rec.get("record_type")
         prev = rec.get("prev_hash")
         claimed_payload_hash = rec.get("payload_sha256")
         claimed_record_hash = rec.get("record_hash")
 
-        if idx != pos:
+        if not _is_real_int(idx) or idx != pos:
             errors.append(
                 {"position": pos, "code": "INDEX_MISMATCH", "detail": f"expected index {pos}, got {idx!r}"}
             )
-        if prev != expected_prev:
+        if not isinstance(prev, str) or prev != expected_prev:
             errors.append(
                 {
                     "position": pos,
@@ -163,27 +213,53 @@ def verify_chain(
                 }
             )
         if "payload" in rec:
-            actual_payload_hash = sha256_canonical(rec["payload"])
-            if actual_payload_hash != claimed_payload_hash:
+            try:
+                actual_payload_hash = sha256_canonical(rec["payload"])
+            except (TypeError, ValueError) as exc:
                 errors.append(
                     {
                         "position": pos,
-                        "code": "PAYLOAD_TAMPERED",
-                        "detail": f"record {rtype!r} payload digest mismatch",
+                        "code": "PAYLOAD_UNSERIALIZABLE",
+                        "detail": f"record {rtype!r} payload cannot be canonically serialized: {exc}",
                     }
                 )
-        elif payloads is not None and rtype in payloads:
-            actual_payload_hash = sha256_canonical(payloads[rtype])
-            if actual_payload_hash != claimed_payload_hash:
+            else:
+                if actual_payload_hash != claimed_payload_hash:
+                    errors.append(
+                        {
+                            "position": pos,
+                            "code": "PAYLOAD_TAMPERED",
+                            "detail": f"record {rtype!r} payload digest mismatch",
+                        }
+                    )
+        elif payloads is not None and isinstance(rtype, str) and rtype in payloads:
+            try:
+                actual_payload_hash = sha256_canonical(payloads[rtype])
+            except (TypeError, ValueError) as exc:
                 errors.append(
                     {
                         "position": pos,
-                        "code": "PAYLOAD_TAMPERED",
-                        "detail": f"external payload for {rtype!r} does not match payload_sha256",
+                        "code": "PAYLOAD_UNSERIALIZABLE",
+                        "detail": f"external payload for {rtype!r} cannot be canonically serialized: {exc}",
                     }
                 )
+            else:
+                if actual_payload_hash != claimed_payload_hash:
+                    errors.append(
+                        {
+                            "position": pos,
+                            "code": "PAYLOAD_TAMPERED",
+                            "detail": f"external payload for {rtype!r} does not match payload_sha256",
+                        }
+                    )
 
-        if isinstance(idx, int) and isinstance(rtype, str) and isinstance(prev, str) and isinstance(claimed_payload_hash, str):
+        if (
+            _is_real_int(idx)
+            and isinstance(rtype, str)
+            and isinstance(prev, str)
+            and isinstance(claimed_payload_hash, str)
+            and isinstance(claimed_record_hash, str)
+        ):
             recomputed = _compute_record_hash(idx, rtype, prev, claimed_payload_hash)
             if recomputed != claimed_record_hash:
                 errors.append(
@@ -200,5 +276,7 @@ def verify_chain(
 
         expected_prev = claimed_record_hash if isinstance(claimed_record_hash, str) else ""
 
-    head = rec_list[-1].get("record_hash") if isinstance(rec_list[-1].get("record_hash"), str) else None
-    return ChainVerificationResult(len(errors) == 0, HASH_ALGORITHM, len(rec_list), head, tuple(errors))
+    last = rec_list[-1]
+    head = last.get("record_hash") if isinstance(last, Mapping) and isinstance(last.get("record_hash"), str) else None
+    first_bad = min((e["position"] for e in errors), default=None)
+    return ChainVerificationResult(len(errors) == 0, HASH_ALGORITHM, len(rec_list), head, first_bad, tuple(errors))

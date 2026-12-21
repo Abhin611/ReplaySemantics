@@ -13,11 +13,15 @@ import {
 } from '../lib/attributionApi'
 import { fullGraphLimits } from '../lib/flow'
 import {
+  blockedPairsSummary,
   buildAttributionRows,
+  buildDownloadFilename,
   formatAttributionAmount,
   formatSignedAttribution,
+  friendlyApiError,
   isAttributionWithheld,
   isNonBenchmarkError,
+  parseBudgetInput,
   verdictDisplayLabel,
 } from '../lib/attributionHelpers'
 import { useSelectedCase } from '../lib/SelectedCaseContext'
@@ -61,6 +65,7 @@ export default function Attribution() {
   const [actionError, setActionError] = useState(null)
   const [budget, setBudget] = useState('3')
   const [appliedBudget, setAppliedBudget] = useState('3')
+  const [budgetError, setBudgetError] = useState(null)
 
   const casesApi = useApi(useCallback(() => getCases(), []), [refreshTick])
   const cases = casesApi.data?.cases || []
@@ -117,9 +122,9 @@ export default function Attribution() {
     setActionError(null)
     try {
       const csv = await getCoalitionsCsv(selectedCaseId, limits)
-      downloadFn(csv, `coalitions-${selectedCaseId}.csv`)
+      downloadFn(csv, buildDownloadFilename('coalitions', selectedCaseId, 'csv'))
     } catch (err) {
-      setActionError(err.message || 'Could not export CSV.')
+      setActionError(friendlyApiError(err))
     } finally {
       setCsvBusy(false)
     }
@@ -129,23 +134,39 @@ export default function Attribution() {
     if (!selectedCaseId || !limits) return
     setActionError(null)
     try {
-      const pkt = await getEvidencePacket(selectedCaseId, null, limits)
-      downloadJsonFn(pkt, `evidence-packet-${selectedCaseId}.json`)
+      const budgetArg = withheld ? null : appliedBudget
+      const pkt = await getEvidencePacket(selectedCaseId, budgetArg, limits)
+      downloadJsonFn(pkt, buildDownloadFilename('evidence-packet', selectedCaseId, 'json'))
     } catch (err) {
-      setActionError(err.message || 'Evidence packet endpoint is not available yet.')
+      setActionError(friendlyApiError(err))
     }
+  }
+
+  const handleApplyBudget = () => {
+    const parsed = parseBudgetInput(budget)
+    if (!parsed.ok) {
+      setBudgetError(parsed.error)
+      return
+    }
+    setBudgetError(null)
+    setAppliedBudget(parsed.value)
   }
 
   const attrData = attrApi.data
   const { rows } = useMemo(() => buildAttributionRows(attrData), [attrData])
   const withheld = isAttributionWithheld(attrData)
+  const blockedInfo = useMemo(() => blockedPairsSummary(attrData?.blocked_details), [attrData])
 
-  if (casesApi.loading) return <LoadingState label="Loading cases…" />
-  if (casesApi.error) return <ErrorState error={casesApi.error} onRetry={handleRefresh} />
+  if (casesApi.loading && !cases.length) return <LoadingState label="Loading cases…" />
+  if (casesApi.error && !cases.length) {
+    return <ErrorState error={{ message: friendlyApiError(casesApi.error) }} onRetry={handleRefresh} />
+  }
   if (!cases.length) return <EmptyState label="No cases found in the active event log." />
 
   const isLoadingCase = hopsApi.loading || (limits && (attrApi.loading || coalApi.loading || evApi.loading))
   const notApplicable = isNonBenchmarkError(attrApi.error)
+  const caseError = !notApplicable ? (hopsApi.error || attrApi.error) : null
+  const isPolicyOrdered = attrData?.verdict?.classification === 'POLICY_ORDERED'
 
   return (
     <div className="rs-stagger flex flex-col gap-4">
@@ -228,8 +249,8 @@ export default function Attribution() {
         </Card>
       )}
 
-      {!isLoadingCase && !notApplicable && (hopsApi.error || attrApi.error) && (
-        <ErrorState error={hopsApi.error || attrApi.error} onRetry={handleRefresh} />
+      {!isLoadingCase && caseError && (
+        <ErrorState error={{ message: friendlyApiError(caseError) }} onRetry={handleRefresh} />
       )}
 
       {!isLoadingCase && attrData && withheld && (
@@ -242,9 +263,15 @@ export default function Attribution() {
                 {attrData.attribution?.reason ||
                   'Legal correction orders disagree and the business policy does not settle which order is authoritative. Numeric Shapley values are refused so misleading attribution is never shown.'}
               </p>
-              {attrData.attribution?.blocked_reason_codes?.length > 0 && (
+              {blockedInfo.pairs.length > 0 && (
+                <div className="mt-2 text-[12px] text-[#344054]">
+                  <span className="font-semibold">Disagreeing / unresolved pairs:</span>{' '}
+                  <span className="font-mono">{blockedInfo.pairs.join(', ')}</span>
+                </div>
+              )}
+              {(attrData.attribution?.blocked_reason_codes?.length > 0 || blockedInfo.reasonCodes.length > 0) && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {attrData.attribution.blocked_reason_codes.map((code) => (
+                  {[...new Set([...(attrData.attribution?.blocked_reason_codes || []), ...blockedInfo.reasonCodes])].map((code) => (
                     <span key={code} className="rounded bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-status-blocked ring-1 ring-status-blocked/20">
                       {code}
                     </span>
@@ -258,6 +285,16 @@ export default function Attribution() {
 
       {!isLoadingCase && attrData && !withheld && (
         <>
+          {isPolicyOrdered && (
+            <div className="flex items-start gap-2 rounded-xl border border-status-ordered/25 bg-status-orderedBg/60 px-4 py-2.5 text-[12px] text-status-ordered">
+              <Info size={15} className="mt-0.5 shrink-0" />
+              <span>
+                <b>POLICY-ORDERED:</b> orders differed on interacting corrections, and policy{' '}
+                <span className="font-mono font-semibold">{attrData.policy_version}</span> resolved the order
+                {attrData.applied_rules?.length ? ` via rule(s) ${attrData.applied_rules.join(', ')}` : ''}.
+              </span>
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <Card>
               <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
@@ -353,16 +390,35 @@ export default function Attribution() {
 
       {!isLoadingCase && attrData && (
         <BestCoalitionCard
-          result={bestApi.data}
+          result={withheld ? null : bestApi.data}
           budget={budget}
-          onBudgetChange={setBudget}
-          onApplyBudget={() => setAppliedBudget(budget)}
+          onBudgetChange={(v) => {
+            setBudget(v)
+            if (budgetError) setBudgetError(null)
+          }}
+          onApplyBudget={handleApplyBudget}
           loading={bestApi.loading}
+          error={!withheld ? bestApi.error : null}
+          validationError={budgetError}
+          disabled={withheld}
+          disabledReason={withheld ? 'Best-coalition selection is withheld because this case is BLOCKED (orders disagree without policy resolution).' : null}
         />
+      )}
+
+      {!isLoadingCase && coalApi.error && !notApplicable && (
+        <div role="alert" className="rounded-xl border border-status-blocked/20 bg-status-blockedBg px-4 py-3 text-[12.5px] text-status-blocked">
+          Could not load coalition table: {friendlyApiError(coalApi.error)}
+        </div>
       )}
 
       {!isLoadingCase && coalApi.data && (
         <CoalitionTable table={coalApi.data} onDownloadCsv={handleDownloadCsv} downloading={csvBusy} />
+      )}
+
+      {!isLoadingCase && evApi.error && !notApplicable && (
+        <div role="alert" className="rounded-xl border border-status-blocked/20 bg-status-blockedBg px-4 py-3 text-[12.5px] text-status-blocked">
+          Could not load evidence artifact: {friendlyApiError(evApi.error)}
+        </div>
       )}
 
       {!isLoadingCase && evApi.data && (
