@@ -87,7 +87,7 @@
       "invalid_cases": 11,
       "invalid_rejection": 0.0,
       "max_abs_coalition_error": "5.000000000000000E-7",
-      "max_abs_shapley_error": "0.000001",
+      "max_abs_shapley_error": "0.000000",
       "valid_acceptance": 0.3265,
       "valid_cases": 49
     },
@@ -249,13 +249,13 @@
       "invalid_cases": 11,
       "invalid_rejection": 1.0,
       "max_abs_coalition_error": "5.000000000000000E-7",
-      "max_abs_shapley_error": "0.000001",
+      "max_abs_shapley_error": "0.000000",
       "valid_acceptance": 1.0,
       "valid_cases": 49
     }
   },
   "n_cases": 60,
-  "report_sha256": "cce34baf4be7d88717d74ce11d03d529b9a00558c7295e6e0ec04384a95e77f7",
+  "report_sha256": "243df3d3840c22d77ef3032ae39750ea182096347034735b05b9bd90ec057a53",
   "rows": {
     "naive_sequential": [
       {
@@ -972,7 +972,7 @@
         "false_attribution": false,
         "family": "swap_only/swap_only",
         "max_abs_coalition_error": "0E-21",
-        "max_abs_shapley_error": "0.000001",
+        "max_abs_shapley_error": "0.000000",
         "predicted_classification": "PASS",
         "shapley_status": "issued",
         "system": "naive_sequential",
@@ -2634,7 +2634,7 @@
         "false_attribution": false,
         "family": "swap_only/swap_only",
         "max_abs_coalition_error": "0E-21",
-        "max_abs_shapley_error": "0.000001",
+        "max_abs_shapley_error": "0.000000",
         "predicted_classification": "POLICY_ORDERED",
         "shapley_status": "valid",
         "system": "replaysemantics",

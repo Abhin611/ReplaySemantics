@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
+from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation, localcontext
 from fractions import Fraction
 from itertools import combinations
 from math import factorial
@@ -474,7 +474,7 @@ def verify_evidence_artifact(artifact: Any) -> dict[str, Any]:
                     errors.append(f"values_exact mismatch for {p!r}: claimed {entry.get('ratio')}, expected {phi.numerator}/{phi.denominator}")
                 with localcontext() as ctx:
                     ctx.prec = max(28, len(str(abs(phi.numerator))) + len(str(abs(phi.denominator))) + 8)
-                    expected_disp = str((Decimal(phi.numerator) / Decimal(phi.denominator)).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP))
+                    expected_disp = str((Decimal(phi.numerator) / Decimal(phi.denominator)).quantize(Decimal("0.000001"), rounding=ROUND_HALF_EVEN))
                 if claimed_disp.get(p) != expected_disp:
                     shap_ok = False
                     errors.append(f"values_display mismatch for {p!r}: claimed {claimed_disp.get(p)!r}, expected {expected_disp!r}")

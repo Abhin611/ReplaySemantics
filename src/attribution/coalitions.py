@@ -13,7 +13,7 @@ import csv
 import io
 import json
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_EVEN, Decimal
 from typing import Any
 
 from replay_core.confluence import CaseVerdict, SubsetVerdict
@@ -56,7 +56,7 @@ def _display_str(d: Decimal | None) -> str | None:
         return None
     if not d.is_finite():
         raise ValueError(f"non-finite Decimal value in coalition table: {d!r}")
-    return str(d.quantize(DISPLAY_QUANT, rounding=ROUND_HALF_UP))
+    return str(d.quantize(DISPLAY_QUANT, rounding=ROUND_HALF_EVEN))
 
 
 def _blocked_reason(sv: SubsetVerdict) -> tuple[str | None, str | None]:

@@ -55,4 +55,4 @@ cd frontend; npm.cmd run build; cd ..
 
 - **Ledger vs full-case verdict mismatch:** Mitigated by using `_checked_case_cached` exclusively on all 5 Member 3 routes (verified against sealed truth in `test_attribution_api.py`).
 - **BLOCKED data leakage:** Mitigated by explicit refusal in `shapley.py`, `evidence.py`, `optimizer.py`, `packet.py`, and recursive leak-scanning across all 60 cases in `test_attribution_sweep.py`.
-- **Rounding tie difference (`0.000001`):** Exact `Fraction` values are preserved; display rounds `ROUND_HALF_UP` while sealed truth uses `ROUND_HALF_EVEN` (1,000× smaller than `TOL = 0.001`).
+- **Display rounding:** Exact `Fraction` values are preserved; 6-dp display values use `ROUND_HALF_EVEN` (banker's rounding) to match `provisional_shapley` and the sealed truth (`max_abs_shapley_error = 0.000000`).

@@ -20,7 +20,7 @@ Design rules:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
+from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation, localcontext
 from fractions import Fraction
 from itertools import combinations
 from math import factorial
@@ -78,7 +78,7 @@ def fraction_to_decimal(f: Fraction, quant: Decimal | None = DISPLAY_QUANT) -> D
         ctx.prec = max(EXACT_DECIMAL_PREC, len(str(abs(f.numerator))) + len(str(abs(f.denominator))) + 8)
         d = Decimal(f.numerator) / Decimal(f.denominator)
     if quant is not None:
-        return d.quantize(quant, rounding=ROUND_HALF_UP)
+        return d.quantize(quant, rounding=ROUND_HALF_EVEN)
     # Normalize trailing zeros only if it stays strictly equal in Fraction
     norm = d.normalize()
     if Fraction(norm) == f:
