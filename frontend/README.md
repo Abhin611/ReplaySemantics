@@ -20,7 +20,7 @@ Settings go in `.env.local` (copy `.env.example`): the Firebase web app config, 
 | `npm run dev` | Start the dev server |
 | `npm run build` | Build for production into `dist/` |
 | `npm run preview` | Serve the production build |
-| `npm run check:lib` | Run the 90 assertions on the page logic in `src/lib/` |
+| `npm run check:lib` | Run the 146 assertions on the page logic in `src/lib/` |
 
 ## What's real and what's preview
 
@@ -35,7 +35,7 @@ Every page calls the real backend unless the table says otherwise. Sample data i
 | Replay Analysis | Real (`/analysis`, `/pair`, `/change`) |
 | Swap Scenario | Real (`/scenario`) |
 | Policies | Real (`/api/policies`) |
-| Attribution | Preview. The Shapley layer (Member 3) isn't wired in. |
+| Attribution | Real. Shapley values, coalition table, best coalition and evidence downloads from the Member 3 endpoints. |
 | Audit Log, Settings | Preview |
 
 ## Structure
@@ -66,9 +66,10 @@ src/
     ├── Landing.jsx, Login.jsx, Profile.jsx, History.jsx
     ├── Dashboard.jsx, Cases.jsx
     ├── ReplayConsole.jsx, ReplayGraph.jsx, Ledger.jsx, Scenario.jsx, Policies.jsx
-    └── Attribution.jsx, AuditLog.jsx, Settings.jsx      preview pages
+    ├── Attribution.jsx        Shapley, coalitions, best coalition, evidence (Member 3)
+    └── AuditLog.jsx, Settings.jsx      preview pages
 ```
 
 ## Replacing the preview data
 
-When a real endpoint exists, add a function for it in `src/lib/api.js`, then swap the page's `mockData.js` import for that call. For Attribution, keep the `{event, activity, phi, inCoalition, loss}` row shape so the chart and table don't need to change.
+When a real endpoint exists, add a function for it in `src/lib/api.js`, then swap the page's `mockData.js` import for that call. Attribution already uses real data, through `src/lib/attributionApi.js`.

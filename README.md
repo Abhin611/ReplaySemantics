@@ -15,7 +15,7 @@ ReplaySemantics takes a financial loss found in an ERP event log (OCEL 2.0), fin
 |---|---|---|
 | Abhin Anoop (Member 1) | Graph, replay core, confluence checker, web app | `src/replay_core/`, `src/api/`, `frontend/` |
 | Ashwathy J Ajith (Member 2) | Policies, correction functions, benchmark | `src/policy_engine/` |
-| Rohit Ajoy (Member 3) | Shapley attribution, evidence artifact | Not in this repo yet |
+| Rohit Ajoy (Member 3) | Shapley attribution, evidence artifact, best coalition, hash-chain | `src/attribution/`, `src/api/attribution_routes.py`, `frontend/src/pages/Attribution.jsx` |
 
 ## Project status
 
@@ -26,13 +26,17 @@ ReplaySemantics takes a financial loss found in an ERP event log (OCEL 2.0), fin
 - 60-case benchmark, scored against the two naive baselines
 - Replay Console, Replay Graph, Replay Analysis, Swap Scenario and Policies pages
 - Landing page, Firebase login, profile, saved event logs, History and Compare
+- Exact Shapley attribution (Member 3): exact fractions, money in `Decimal`, refused for BLOCKED cases
+- Coalition tables with JSON and CSV export, the evidence artifact and an independent verifier
+- Cost-constrained best coalition, the downloadable evidence packet and its SHA-256 hash-chain
+- Attribution page on live data, and the best coalition highlighted on the Swap Scenario graph
 
 **Not finished**
 
 | Item | Where it stands |
 |---|---|
-| Shapley attribution (Member 3) | The Attribution page shows sample data. `provisional_shapley` in `run_case.py` is an exact stand-in, used only for scoring. |
-| Evidence artifact (Member 3) | Not started in this repo. |
+| Shapley in `run_case.py` | The production Shapley is merged, but `run_case.py` still uses `provisional_shapley` by default. Switching it is one function argument. |
+| Remediation costs | All 21 policy costs are still 1, so the best coalition only counts corrections. Its results say so on screen. |
 | Audit Log and Settings pages | Sample data, marked `PREVIEW` on screen. |
 | Dashboard "Pending Review" and "Blocked Attributions" cards | Fixed numbers, marked `PREVIEW` on screen. |
 | Real-data verdicts | Logs other than the benchmark stop at stage 2b, because they have no pricing fields ([decision](docs/real_data_scope_decision.md)). |
@@ -263,7 +267,7 @@ npm run dev
 | Swap Scenario | `/scenario` | Run chosen events in another order and see what moves | Real |
 | History | `/history` | Numbered list of your runs. Tick any two or more to compare them. | Real |
 | Policies | `/policies` | The policy files and the pairs each one leaves unordered | Real |
-| Attribution | `/attribution` | Shape of the future Shapley result | Preview |
+| Attribution | `/attribution` | Shapley values, coalition table, best coalition within a budget, evidence artifact and packet downloads | Real (benchmark cases) |
 | Audit Log, Settings | `/audit-log`, `/settings` | Placeholders | Preview |
 
 ### Event logs
@@ -338,6 +342,8 @@ Deepest correctable event: 4 cases at 1 hop, 20 at 2, 24 at 3, 9 at 4 and 3 at 5
 
 These are graded by the team's own oracle (`reference_sim.py`), so 1.00 means agreement with that model, not real-world truth. Full results are in [docs/benchmark_results.json](docs/benchmark_results.json).
 
+Member 3's evaluation harness repeats the scoring with the production Shapley and gets the same figures (largest Shapley error 0). Its report is in [docs/attribution_evaluation_summary.md](docs/attribution_evaluation_summary.md).
+
 To regenerate the benchmark or score it again (PowerShell, after `$env:PYTHONPATH="src"`):
 
 ```powershell
@@ -381,6 +387,11 @@ All endpoints except `/api/health` need a Firebase token (`Authorization: Bearer
 | `GET /api/cases/{id}/scenario?subset=&order=` | A swap scenario |
 | `POST /api/cases/{id}/change` | Edits and swaps in the sequence you choose |
 | `GET /api/cases/{id}/state`, `POST /api/cases/{id}/edit` | Editable fields and a multi-node edit (benchmark cases only) |
+| `GET /api/cases/{id}/attribution` | Exact Shapley values, marginals, and the BLOCKED details when attribution is refused |
+| `GET /api/cases/{id}/coalitions?format=json\|csv` | The coalition table (2^n rows) |
+| `GET /api/cases/{id}/evidence` | The evidence artifact (`valid` or `unavailable`) and its SHA-256 digest |
+| `GET /api/cases/{id}/best-coalition?budget=` | The best coalition within a budget |
+| `GET /api/cases/{id}/evidence-packet?budget=` | Everything above in one hash-chained packet to download |
 
 `replay`, `state`, `edit`, `scenario`, `analysis`, `pair` and `change` accept the three limits as query parameters. FastAPI's interactive docs are at `http://localhost:8000/docs`.
 
@@ -402,7 +413,7 @@ All endpoints except `/api/health` need a Firebase token (`Authorization: Bearer
 
 ## Tests and command-line tools
 
-There are 289 Python tests and 90 frontend logic assertions.
+There are 355 Python tests and 146 frontend logic assertions.
 
 ```powershell
 $env:PYTHONPATH="src"; .venv\Scripts\python -m pytest
@@ -423,6 +434,12 @@ python -m replay_core.candidate_extraction data/raw/vbfa_o2c_2019_2021_eur.jsono
 
 # Run one benchmark case through the full pipeline
 python -m replay_core.run_case --root data/benchmark --case RSC-2026-00043
+
+# Score all 60 cases with the production Shapley (Member 3's harness)
+python -m attribution.harness --root data/benchmark --out docs/attribution_evaluation_report.json
+
+# Write example evidence artifacts and packets
+python -m attribution.generate_examples --root data/benchmark --out docs/examples/member3
 ```
 
 ```python
@@ -447,11 +464,12 @@ ReplaySemantics/
 │   ├── processed/            # flat CSV exports of the example log
 │   ├── processed_vbfa/       # flat CSV exports of the VBFA log
 │   └── benchmark/            # public/ case logs, hidden/ sealed truth, manifest.json
-├── docs/                     # benchmark design and results, handoffs, screenshots
+├── docs/                     # benchmark design and results, Member 3 reports and examples, handoffs, screenshots
 ├── frontend/                 # the site (React + Vite), see frontend/README.md
 ├── src/
 │   ├── api/
 │   │   ├── app.py            # FastAPI app: cases, replay, analysis, scenario, policies
+│   │   ├── attribution_routes.py   # Shapley, coalitions, evidence, best coalition, packet
 │   │   ├── account.py        # profile, saved logs, history endpoints
 │   │   ├── auth.py           # Firebase token check
 │   │   ├── store.py          # SQLite store for users, logs and actions
@@ -465,6 +483,11 @@ ReplaySemantics/
 │   │   ├── swap.py           # swaps: recorded inputs only
 │   │   ├── scenario.py, influence.py, ledger.py, limits.py, explain.py   # page data
 │   │   └── benchmark_io.py, benchmark_run.py, baselines.py, run_case.py  # benchmark
+│   ├── attribution/          # Member 3
+│   │   ├── shapley.py, coalitions.py   # exact Shapley and the coalition table
+│   │   ├── evidence.py, packet.py, hash_chain.py   # evidence artifact, packet, hash-chain
+│   │   ├── optimizer.py      # cost-constrained best coalition
+│   │   └── harness.py, generate_examples.py   # evaluation and example files
 │   └── policy_engine/
 │       ├── domain.py, corrections.py, loss.py, ordering.py   # money and policy rules
 │       ├── schema.py, case_builder.py, policy.schema.json, policies/
@@ -487,3 +510,5 @@ ReplaySemantics/
 | Swaps | Swaps separated from corrections, `discount_after_tax` added |
 | Accounts | Landing page, Firebase login, profile, saved logs, History, Compare, the old `webapp/` page removed |
 | Larger cases | 6 cases of up to 15 candidate events, taking the benchmark to 60 |
+| Redesign | New look and animations on every page, History delete, beginner run guide |
+| Attribution (Member 3) | Exact Shapley, coalition tables, evidence artifact and packet, best coalition, hash-chain, live Attribution page |
