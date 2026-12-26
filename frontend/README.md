@@ -29,14 +29,31 @@ Every page calls the real backend unless the table says otherwise. Sample data i
 | Page | Data |
 |---|---|
 | Landing, Login, Profile, Load log, History | Real (Firebase and `/api/me`, `/api/logs`, `/api/history`) |
-| Dashboard | Real, except the "Pending Review" and "Blocked Attributions" cards, which show fixed numbers |
+| Dashboard | Real. On logs without blocked-case data the "Blocked Attributions" card keeps a fixed, `PREVIEW`-tagged number. |
 | Cases | Real (`/api/cases`). Benchmark cases show their verdict; other logs show "stages 1–2b only". |
 | Replay Console, Replay Graph | Real (`/api/cases/{id}/replay`) |
-| Replay Analysis | Real (`/analysis`, `/pair`, `/change`) |
-| Swap Scenario | Real (`/scenario`) |
+| Analysis | Real (`/situations`): Situation 1 is the original case, each later one is a swap or change from your history |
+| Swap Scenario | Real (`/scenario`), with Show attribution and Edit available buttons |
+| Edit Scenario | Real (`/analysis`, `/replay`, `/change`) |
 | Policies | Real (`/api/policies`) |
-| Attribution | Real. Shapley values, coalition table, best coalition and evidence downloads from the Member 3 endpoints. |
+| Attribution | Real. Shapley values, coalition table, best coalition (by count or by money), what-if attribution for a chosen order (`/attribution/what-if`), evidence downloads. |
 | Audit Log, Settings | Preview |
+
+## Themes
+
+The palette button in the top bar offers four themes, remembered in this browser (`localStorage` key `rs:theme`) and applied
+as classes on `<html>` by `src/lib/theme.js` (and by a small script in `index.html` before the first paint):
+
+| Theme | Classes | Look |
+|---|---|---|
+| Light | none | The default |
+| Dim | `dark dim` | Between light and dark: soft slate surfaces, light text |
+| Dark | `dark` | Dark surfaces, light text |
+| Ledger | `ledger` | The project theme: warm ledger paper, ink-navy text, ledger-green bar and buttons |
+
+`src/theme-dark.css`, `src/theme-dim.css` and `src/theme-ledger.css` map the light colour classes the pages use to each
+theme. They are generated: after adding new colour classes, run `python scripts/gen-dark-theme.py`. Shared surfaces
+(page background, cards, inputs, buttons, the navigation bar) are set by hand at the end of `src/index.css`.
 
 ## Structure
 
@@ -52,20 +69,25 @@ src/
 │   ├── history.js             recording actions for History and Compare
 │   ├── flow.js, graphLayout.js, ledger.js, scenario.js, verdict.js, paymentRoutes.js   page logic
 │   ├── useReplaySpeed.js      replay animation speed
-│   └── format.js              currency and date formatting
+│   ├── format.js              currency and date formatting
+│   └── theme.js               the four themes (Light, Dim, Dark, Ledger), saved in this browser
 ├── data/
 │   └── mockData.js            all preview data
 ├── components/
-│   ├── AppLayout.jsx, TopNav.jsx, TopBar.jsx    page frame and navigation
+│   ├── AppLayout.jsx, TopNav.jsx, TopBar.jsx    page frame and navigation (Views and System menus)
+│   ├── SearchPalette.jsx, NotificationsMenu.jsx, ThemeMenu.jsx   search (Ctrl+K), the bell and the theme picker
+│   ├── WhatIfAttribution.jsx, BestCoalitionCard.jsx   attribution for a chosen order; best coalition by count or money
 │   ├── LoadLog.jsx            choosing an event log
 │   ├── ReplayFlow.jsx, GraphStage.jsx, ReplayStrip.jsx, PipelineTimeline.jsx   the console flow
-│   ├── ChangePanel.jsx, PropagationReport.jsx   edits and swaps
+│   ├── PropagationReport.jsx   how a swap spreads
 │   ├── graph/EventNode.jsx, NodePopover.jsx     graph nodes
 │   └── ...                    cards, tabs, status states
 └── pages/
     ├── Landing.jsx, Login.jsx, Profile.jsx, History.jsx
     ├── Dashboard.jsx, Cases.jsx
-    ├── ReplayConsole.jsx, ReplayGraph.jsx, Ledger.jsx, Scenario.jsx, Policies.jsx
+    ├── ReplayConsole.jsx, ReplayGraph.jsx, Scenario.jsx, Policies.jsx
+    ├── Ledger.jsx             Analysis: situations and their comparison
+    ├── EditScenario.jsx       edit any node and run it
     ├── Attribution.jsx        Shapley, coalitions, best coalition, evidence (Member 3)
     └── AuditLog.jsx, Settings.jsx      preview pages
 ```

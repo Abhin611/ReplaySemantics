@@ -7,7 +7,7 @@ import { limitsBody } from '../lib/history'
 import { useSelectedCase, usePersistentState } from '../lib/SelectedCaseContext'
 import { useReplaySpeed } from '../lib/useReplaySpeed'
 import { STAGES, fullGraphLimits, pipelineItems, stageHighlight } from '../lib/flow'
-import { scenarioPath, togglePair, unionEvents } from '../lib/scenario'
+import { editPath, scenarioPath, togglePair, unionEvents } from '../lib/scenario'
 import { isApplicable, pairDetails, buildNodeStatus } from '../lib/verdict'
 import Card from './Card'
 import GraphStage from './GraphStage'
@@ -243,7 +243,7 @@ export default function ReplayFlow({ fixed = null, highlightIds = null, onEdit, 
       <div ref={stageRef}>
         {result ? (
           <GraphStage result={result} highlight={highlight} building={phase === 'build'} delay={delay} skipKey={skipKey}
-            onBuilt={onBuilt} onEdit={onEdit} title={caseId} hopRange={hopRange} />
+            onBuilt={onBuilt} onEdit={onEdit || ((node) => navigate(editPath(caseId, { node, limits })))} title={caseId} hopRange={hopRange} />
         ) : (
           <HowItWorks />
         )}

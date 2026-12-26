@@ -560,3 +560,135 @@ tr[tabindex]:focus-visible { outline-offset: -2px; }
 /* History: a deleted action dissolves to the left before the list closes up */
 @keyframes rs-action-out { to { opacity: 0; transform: translateX(-28px) scale(0.98); filter: blur(4px); } }
 .rs-action-leave { animation: rs-action-out 0.38s var(--ease-in-out) forwards; pointer-events: none; }
+
+/* ---------- Dark mode (html.dark, set by lib/theme.js) ---------- */
+/* The colour classes themselves are remapped in theme-dark.css (generated); these are the shared surfaces. */
+html.dark { color-scheme: dark; }
+html.dark body { background: #0b1420; color: #e6edf3; }
+html.dark .rs-app {
+  background:
+    radial-gradient(900px 520px at 4% -8%, rgba(42, 157, 143, 0.16), transparent 62%),
+    radial-gradient(1000px 560px at 104% 4%, rgba(59, 100, 150, 0.18), transparent 60%),
+    #0b1420;
+}
+html.dark .bg-white, html.dark .rs-app .bg-white { background-color: #132131; }
+html.dark .rs-app .border-\[\#e3e7ec\], html.dark .rs-app .border-\[\#e2e6ea\], html.dark .border-\[\#e3e7ec\], html.dark .border-\[\#e2e6ea\] { border-color: #24364a; }
+html.dark .shadow-card { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 24px -14px rgba(0, 0, 0, 0.6); }
+html.dark .rs-input { background: #0f1b29; border-color: #2a3d52; color: #e6edf3; }
+html.dark .rs-input:hover { border-color: #3a526b; }
+html.dark .rs-input:focus, html.dark .rs-input:focus-visible { background: #0f1b29; border-color: #2a9d8f; }
+html.dark .rs-input::placeholder { color: #7d8fa0; }
+html.dark .rs-btn-primary { background: #2a9d8f; color: #04221e; }
+html.dark .rs-btn-primary:hover:not(:disabled) { background: #45b3a5; }
+html.dark .rs-btn-quiet { background: #172636; color: #e6edf3; border-color: #2a3d52; }
+html.dark .rs-btn-quiet:hover:not(:disabled) { background: #1f3246; border-color: #3a526b; }
+html.dark .rs-tile { background: #182839; border-color: #26384c; }
+html.dark .rs-notice { background: #2e2410; border-color: rgba(251, 191, 36, 0.35); color: #fcd34d; }
+html.dark .rs-skeleton { background: linear-gradient(100deg, #1a2a3b 30%, #23364a 50%, #1a2a3b 70%); background-size: 200% 100%; }
+html.dark .rs-glass-light { background: rgba(15, 27, 41, 0.85); }
+html.dark .rs-stage { background:
+  radial-gradient(1200px 500px at 10% -10%, rgba(42,157,143,.18), transparent 60%),
+  radial-gradient(900px 500px at 100% 110%, rgba(59,100,150,.2), transparent 60%), #0e1a28; }
+html.dark .rs-stage::before, html.dark .rs-stage::after { opacity: .12; }
+html.dark .rs-app-grid { opacity: 0.35; }
+html.dark .react-flow__controls-button { background: #172636; border-color: #2a3d52; fill: #cfd8e1; color: #cfd8e1; }
+html.dark .react-flow__edge-text { fill: #cfd8e1; }
+html.dark .react-flow__edge-textbg { fill: #132131; }
+html.dark .react-flow__attribution { background: transparent; }
+html.dark .recharts-cartesian-axis-tick-value { fill: #94a3b2; }
+html.dark .recharts-cartesian-grid line { stroke: #24364a; }
+/* Tailwind palette shades used for status and tints */
+html.dark .bg-status-passBg { background-color: #123a26; }
+html.dark .bg-status-orderedBg { background-color: #3a2d0f; }
+html.dark .bg-status-blockedBg { background-color: #3d1a18; }
+html.dark .bg-status-idleBg { background-color: #1f2f42; }
+html.dark .text-status-pass { color: #4ade80; }
+html.dark .text-status-ordered { color: #fbbf24; }
+html.dark .text-status-blocked { color: #f87171; }
+html.dark .text-status-idle { color: #a3b1bf; }
+html.dark .bg-amber-50, html.dark .bg-amber-50\/40, html.dark .bg-amber-100 { background-color: #2e2410; }
+html.dark .text-amber-700, html.dark .text-amber-800, html.dark .text-amber-900 { color: #fcd34d; }
+html.dark .border-amber-300, html.dark .border-amber-400 { border-color: rgba(251, 191, 36, 0.4); }
+html.dark .bg-teal-50, html.dark .bg-teal-50\/50, html.dark .bg-teal-50\/60 { background-color: #10302d; }
+html.dark .text-teal-600, html.dark .text-teal-700, html.dark .text-teal-800 { color: #5eead4; }
+html.dark .bg-emerald-50 { background-color: #123a26; }
+html.dark .bg-indigo-50 { background-color: #1e1b4b; }
+html.dark .text-indigo-700, html.dark .text-indigo-600 { color: #a5b4fc; }
+html.dark .bg-red-50, html.dark .bg-rose-50 { background-color: #3d1a18; }
+html.dark .text-blue-700 { color: #93c5fd; }
+html.dark .bg-navy-900.text-white { background-color: #22405f; }
+html.dark .\!bg-amber-50 { background-color: #3a2d0f !important; color: #fde68a; }
+html.dark .\!border-amber-400 { border-color: rgba(251, 191, 36, 0.6) !important; }
+html.dark .bg-amber-50 { color: #fde68a; }
+html.dark .ring-amber-300 { --tw-ring-color: rgba(251, 191, 36, 0.4); }
+html.dark .bg-indigo-50\/40 { background-color: rgba(30, 27, 75, 0.45); }
+html.dark .border-indigo-400 { border-color: #6366f1; }
+html.dark .bg-teal-50 { color: #5eead4; }
+html.dark .hover\:bg-indigo-100:hover { background-color: #2a2670; }
+
+/* ---------- Dim mode (html.dark.dim): between light and dark ---------- */
+/* Light text on soft slate: easier on the eyes than full dark, calmer than full light. */
+html.dark.dim body { background: #2b3542; }
+html.dark.dim .rs-app {
+  background:
+    radial-gradient(900px 520px at 4% -8%, rgba(42, 157, 143, 0.14), transparent 62%),
+    radial-gradient(1000px 560px at 104% 4%, rgba(120, 150, 190, 0.14), transparent 60%),
+    #2b3542;
+}
+html.dark.dim .bg-white, html.dark.dim .rs-app .bg-white { background-color: #3a4554; }
+html.dark.dim .border-\[\#e3e7ec\], html.dark.dim .border-\[\#e2e6ea\], html.dark.dim .rs-app .border-\[\#e3e7ec\], html.dark.dim .rs-app .border-\[\#e2e6ea\] { border-color: #4f5c6c; }
+html.dark.dim .rs-input, html.dark.dim .rs-input:focus { background: #313b48; border-color: #56647a; }
+html.dark.dim .rs-btn-quiet { background: #44505f; border-color: #5a6879; }
+html.dark.dim .rs-btn-quiet:hover:not(:disabled) { background: #4d5a6a; }
+html.dark.dim .rs-tile { background: #424e5d; border-color: #536173; }
+html.dark.dim .rs-glass-dark, html.dark.dim .rs-menu-surface { background: rgba(30, 38, 49, 0.94); }
+html.dark.dim .rs-stage { background:
+  radial-gradient(1200px 500px at 10% -10%, rgba(42,157,143,.16), transparent 60%), #333e4c; }
+html.dark.dim .react-flow__controls-button { background: #44505f; border-color: #5a6879; }
+html.dark.dim .react-flow__edge-textbg { fill: #3a4554; }
+html.dark.dim .bg-status-idleBg { background-color: #4a5666; }
+html.dark.dim .text-status-idle { color: #c8d1da; }
+
+/* ---------- Ledger mode (html.ledger): the project's own theme ---------- */
+/* An accounting ledger: warm paper, faint ruled lines, ink-navy text and ledger-green accents. */
+html.ledger body { background: #ede6d4; }
+html.ledger .rs-app {
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 31px, rgba(47, 107, 85, 0.07) 31px 32px),
+    radial-gradient(900px 520px at 4% -8%, rgba(47, 107, 85, 0.12), transparent 62%),
+    #ede6d4;
+}
+html.ledger .bg-white, html.ledger .rs-app .bg-white { background-color: #fbf7ec; }
+html.ledger .border-\[\#e3e7ec\], html.ledger .border-\[\#e2e6ea\], html.ledger .rs-app .border-\[\#e3e7ec\], html.ledger .rs-app .border-\[\#e2e6ea\] { border-color: #dccfae; }
+html.ledger .rs-card { box-shadow: 0 1px 0 rgba(120, 95, 40, 0.08), 0 10px 24px -16px rgba(80, 60, 20, 0.35); }
+html.ledger .text-\[\#101828\] { color: #1b2a3a; }
+html.ledger .rs-input { background: #fffcf4; border-color: #d6c8a4; }
+html.ledger .rs-input:focus, html.ledger .rs-input:focus-visible { border-color: #2f6b55; }
+html.ledger .rs-btn-primary { background: #2f6b55; color: #fff; }
+html.ledger .rs-btn-primary:hover:not(:disabled) { background: #275b48; }
+html.ledger .rs-btn-quiet { background: #fffaf0; border-color: #d6c8a4; }
+html.ledger .rs-btn-quiet:hover:not(:disabled) { background: #f3ead4; }
+html.ledger .rs-tile { background: #f6efdf; border-color: #e1d4b4; }
+html.ledger .rs-glass-dark { background: rgba(28, 58, 48, 0.94); border-color: rgba(255, 245, 220, 0.12); }
+html.ledger .rs-menu-surface { background: rgba(28, 58, 48, 0.98); }
+html.ledger .rs-stage { background: radial-gradient(1200px 500px at 10% -10%, rgba(47,107,85,.14), transparent 60%), #f4eddc; }
+html.ledger .bg-navy-900 { background-color: #1f4a3c; }
+html.ledger .hover\:bg-navy-800:hover { background-color: #275b48; }
+html.ledger .border-navy-900 { border-color: #1f4a3c; }
+html.ledger .bg-teal-500 { background-color: #2f6b55; }
+html.ledger .hover\:bg-teal-600:hover { background-color: #275b48; }
+html.ledger .text-teal-600, html.ledger .text-teal-700 { color: #2f6b55; }
+html.ledger .react-flow__background { background: #fbf7ec; }
+html.ledger .react-flow__controls-button { background: #fffaf0; border-color: #d6c8a4; }
+html.ledger .react-flow__edge-textbg { fill: #fbf7ec; }
+
+/* Semi-transparent white panels (bg-white/NN) in the three non-light themes */
+html.dark .bg-white\/80 { background-color: rgba(19, 33, 49, 0.8); }
+html.dark.dim .bg-white\/80 { background-color: rgba(58, 69, 84, 0.8); }
+html.ledger .bg-white\/80 { background-color: rgba(251, 247, 236, 0.8); }
+html.dark .bg-white\/85 { background-color: rgba(19, 33, 49, 0.85); }
+html.dark.dim .bg-white\/85 { background-color: rgba(58, 69, 84, 0.85); }
+html.ledger .bg-white\/85 { background-color: rgba(251, 247, 236, 0.85); }
+html.dark .bg-white\/95 { background-color: rgba(19, 33, 49, 0.95); }
+html.dark.dim .bg-white\/95 { background-color: rgba(58, 69, 84, 0.95); }
+html.ledger .bg-white\/95 { background-color: rgba(251, 247, 236, 0.95); }

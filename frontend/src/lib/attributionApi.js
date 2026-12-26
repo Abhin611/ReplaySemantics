@@ -99,9 +99,18 @@ export function getEvidence(caseId, limits) {
   return fetchAuthJson(`/api/cases/${encodeURIComponent(caseId)}/evidence${buildParams(limits)}`)
 }
 
-export function getBestCoalition(caseId, budget, limits) {
+// costs: optional { e2: '5000', e3: '1200' } -- with it the budget is an amount of money
+export function getBestCoalition(caseId, budget, limits, costs = null) {
+  const c = costs ? Object.entries(costs).map(([k, v]) => `${k}:${v}`).join(',') : null
   return fetchAuthJson(
-    `/api/cases/${encodeURIComponent(caseId)}/best-coalition${buildParams(limits, { budget })}`
+    `/api/cases/${encodeURIComponent(caseId)}/best-coalition${buildParams(limits, { budget, costs: c })}`
+  )
+}
+
+// What-if attribution under an order the user picked (never the official result unless it is the policy order)
+export function getWhatIfAttribution(caseId, order, limits) {
+  return fetchAuthJson(
+    `/api/cases/${encodeURIComponent(caseId)}/attribution/what-if${buildParams(limits, { order: order.join(',') })}`
   )
 }
 

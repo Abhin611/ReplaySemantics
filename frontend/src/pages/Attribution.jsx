@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Info } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useApi } from '../lib/useApi'
@@ -29,6 +30,7 @@ import BestCoalitionCard from '../components/BestCoalitionCard'
 import Card from '../components/Card'
 import CoalitionTable from '../components/CoalitionTable'
 import EvidenceViewer from '../components/EvidenceViewer'
+import WhatIfAttribution from '../components/WhatIfAttribution'
 import RefreshButton from '../components/RefreshButton'
 import StatusBadge from '../components/StatusBadge'
 import { EmptyState, ErrorState, LoadingState } from '../components/StatusStates'
@@ -66,6 +68,21 @@ export default function Attribution() {
   const [budget, setBudget] = useState('3')
   const [appliedBudget, setAppliedBudget] = useState('3')
   const [budgetError, setBudgetError] = useState(null)
+  // Best coalition by number of corrections, or by money: each correction costs what the user types
+  const [budgetMode, setBudgetMode] = useState('count') // 'count' | 'money'
+  const [costs, setCosts] = useState({})
+  const [appliedCosts, setAppliedCosts] = useState(null)
+  // Arriving from Swap Scenario: ?case=…&order=e3,e2&max_hops=…  shows the attribution of that order next to the official one
+  const [params, setParams] = useSearchParams()
+  const urlOrder = (params.get('order') || '').split(',').filter(Boolean)
+  const urlLimits = params.get('max_hops')
+    ? { maxHops: Number(params.get('max_hops')), minEvents: Number(params.get('min_events') ?? 3), maxEvents: params.get('max_events') ? Number(params.get('max_events')) : null }
+    : null
+  const backTo = (params.get('back') || '').startsWith('/scenario') ? params.get('back') : null
+  useEffect(() => {
+    const c = params.get('case')
+    if (c && c !== selectedCaseId) setSelectedCaseId(c)
+  }, [params]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const casesApi = useApi(useCallback(() => getCases(), []), [refreshTick])
   const cases = casesApi.data?.cases || []
@@ -78,7 +95,11 @@ export default function Attribution() {
     useCallback(() => (selectedCaseId ? getHops(selectedCaseId) : Promise.resolve(null)), [selectedCaseId]),
     [selectedCaseId, refreshTick]
   )
-  const limits = useMemo(() => (hopsApi.data ? fullGraphLimits(hopsApi.data) : null), [hopsApi.data])
+  const urlLimKey = urlLimits ? `${urlLimits.maxHops}/${urlLimits.minEvents}/${urlLimits.maxEvents}` : ''
+  const limits = useMemo(
+    () => (urlLimits && params.get('case') === selectedCaseId ? urlLimits : hopsApi.data ? fullGraphLimits(hopsApi.data) : null),
+    [hopsApi.data, urlLimKey, selectedCaseId] // eslint-disable-line react-hooks/exhaustive-deps
+  )
   const limKey = limits ? `${limits.maxHops}/${limits.minEvents}/${limits.maxEvents}` : ''
 
   const attrApi = useApi(
@@ -104,10 +125,10 @@ export default function Attribution() {
   )
   const bestApi = useApi(
     useCallback(
-      () => (selectedCaseId && limits ? getBestCoalition(selectedCaseId, appliedBudget, limits) : Promise.resolve(null)),
-      [selectedCaseId, limKey, appliedBudget] // eslint-disable-line react-hooks/exhaustive-deps
+      () => (selectedCaseId && limits && !(budgetMode === 'money' && !appliedCosts) ? getBestCoalition(selectedCaseId, appliedBudget, limits, budgetMode === 'money' ? appliedCosts : null) : Promise.resolve(null)),
+      [selectedCaseId, limKey, appliedBudget, budgetMode, JSON.stringify(appliedCosts)] // eslint-disable-line react-hooks/exhaustive-deps
     ),
-    [selectedCaseId, limKey, appliedBudget, refreshTick]
+    [selectedCaseId, limKey, appliedBudget, budgetMode, JSON.stringify(appliedCosts), refreshTick]
   )
 
   const handleRefresh = () => {
@@ -148,8 +169,35 @@ export default function Attribution() {
       setBudgetError(parsed.error)
       return
     }
+    if (budgetMode === 'money') {
+      const players = (attrData?.player_metadata || []).map((p) => p.event_id)
+      const bad = players.find((p) => !parseBudgetInput(costs[p] ?? '').ok)
+      if (bad) {
+        setBudgetError(`Enter a cost (a plain number, 0 or more) for ${bad}.`)
+        return
+      }
+      setAppliedCosts(Object.fromEntries(players.map((p) => [p, String(costs[p]).trim()])))
+    }
     setBudgetError(null)
     setAppliedBudget(parsed.value)
+  }
+  const switchBudgetMode = (mode) => {
+    setBudgetMode(mode)
+    setBudgetError(null)
+    if (mode === 'count') {
+      setBudget('3')
+      setAppliedBudget('3')
+      setAppliedCosts(null)
+    } else {
+      setBudget('')
+      setAppliedCosts(null)
+    }
+  }
+  const closeWhatIf = () => {
+    const next = new URLSearchParams(params)
+    next.delete('order')
+    next.delete('back')
+    setParams(next, { replace: true })
   }
 
   const attrData = attrApi.data
@@ -225,6 +273,10 @@ export default function Attribution() {
           </div>
         </Card>
       </div>
+
+      {urlOrder.length > 0 && selectedCaseId && limits && (
+        <WhatIfAttribution caseId={selectedCaseId} order={urlOrder} limits={limits} official={attrData} backTo={backTo} onClose={closeWhatIf} />
+      )}
 
       {actionError && (
         <div className="flex items-start gap-2 rounded-xl border border-status-blocked/20 bg-status-blockedBg px-4 py-3 text-[12.5px] text-status-blocked">
@@ -400,6 +452,11 @@ export default function Attribution() {
           loading={bestApi.loading}
           error={!withheld ? bestApi.error : null}
           validationError={budgetError}
+          mode={budgetMode}
+          onModeChange={switchBudgetMode}
+          players={attrData?.player_metadata || []}
+          costs={costs}
+          onCostChange={(p, v) => { setCosts((c) => ({ ...c, [p]: v })); if (budgetError) setBudgetError(null) }}
           disabled={withheld}
           disabledReason={withheld ? 'Best-coalition selection is withheld because this case is BLOCKED (orders disagree without policy resolution).' : null}
         />

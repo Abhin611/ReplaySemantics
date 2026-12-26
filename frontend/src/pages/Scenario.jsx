@@ -2,12 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import ReactFlow, { Background, Controls } from 'reactflow'
 import 'reactflow/dist/style.css'
-import { AlertTriangle, ArrowLeft, ArrowRight, FlaskConical, TrendingDown, TrendingUp } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRight, FlaskConical, Pencil, PieChart, TrendingDown, TrendingUp } from 'lucide-react'
 import { useApi } from '../lib/useApi'
-import { clearApiCache, getAnalysis, getHops, getScenario, recordAction, runReplay } from '../lib/api'
+import { clearApiCache, getHops, getScenario, recordAction, runReplay } from '../lib/api'
 import { getBestCoalition } from '../lib/attributionApi'
 import { limitsBody } from '../lib/history'
-import ChangePanel from '../components/ChangePanel'
 import { fullGraphLimits } from '../lib/flow'
 import { useSelectedCase, usePersistentState } from '../lib/SelectedCaseContext'
 import Card from '../components/Card'
@@ -22,7 +21,7 @@ import { layoutGraph } from '../lib/graphLayout'
 import { useGraphBuild } from '../lib/useGraphBuild'
 import { buildNodeStatus, badgeStatus, correctionLabel } from '../lib/verdict'
 import {
-  buildFlow, direction, formatPrecise, formatSigned, nodeEffects, orderLabel, parseScenarioParams, scenarioPath,
+  attributionPath, buildFlow, direction, editPath, formatPrecise, formatSigned, nodeEffects, orderLabel, parseScenarioParams, scenarioPath,
 } from '../lib/scenario'
 
 const NODE_TYPES = { event: EventNode }
@@ -82,10 +81,6 @@ export default function Scenario() {
   const hopsApi = useApi(useCallback(() => (caseId && !urlLimits ? getHops(caseId) : Promise.resolve(null)), [caseId, !!urlLimits]), [caseId, !!urlLimits]) // eslint-disable-line react-hooks/exhaustive-deps
   const limits = urlLimits || (hopsApi.data ? fullGraphLimits(hopsApi.data) : null)
   const limKey = limits ? `${limits.maxHops}/${limits.minEvents}/${limits.maxEvents}` : ''
-  const analysisApi = useApi(
-    useCallback(() => (caseId && limits ? getAnalysis(caseId, limits) : Promise.resolve(null)), [caseId, limKey]), // eslint-disable-line react-hooks/exhaustive-deps
-    [caseId, limKey]
-  )
   const scenarioApi = useApi(
     useCallback(() => (caseId && subset.length && limits ? getScenario(caseId, subset, order, limits) : Promise.resolve(null)), [caseId, subsetKey, orderKey, limKey]), // eslint-disable-line react-hooks/exhaustive-deps
     [caseId, subsetKey, orderKey, limKey]
@@ -94,7 +89,7 @@ export default function Scenario() {
     useCallback(() => (caseId && subset.length && limits ? runReplay(caseId, limits) : Promise.resolve(null)), [caseId, subsetKey, limKey]), // eslint-disable-line react-hooks/exhaustive-deps
     [caseId, subsetKey, limKey]
   )
-  const isBlockedScenario = !!s?.exploratory
+  const isBlockedScenario = !!scenarioApi.data?.exploratory
   const bestApi = useApi(
     useCallback(
       () => (showBestCoalition && !isBlockedScenario && caseId && limits ? getBestCoalition(caseId, coalitionBudget, limits) : Promise.resolve(null)),
@@ -193,9 +188,8 @@ export default function Scenario() {
               {badge && <StatusBadge status={badge} />}
             </div>
             <div className="mt-1 text-[12px] text-[#667585]">
-              policy {s.policy_version} · synthetic benchmark case · {s.subset.length} events in this swap ·{' '}
-              {s.legit_order_count} legitimate order{s.legit_order_count === 1 ? '' : 's'} · the previous case is the original graph
-              (every value as recorded); only an edit or a different order can change a value
+              {s.subset.length} events · {s.legit_order_count} possible order{s.legit_order_count === 1 ? '' : 's'} · policy {s.policy_version} ·
+              compared with the case as recorded
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -236,6 +230,26 @@ export default function Scenario() {
               </button>
             )
           })}
+          {/* Attribution for whichever order is selected (official for the policy order, what-if otherwise), and the edit page */}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <Link
+              to={attributionPath(caseId, s.selected_order, limits, scenarioPath(caseId, subset, s.selected_order, limits))}
+              data-testid="show-attribution"
+              title={sel.authoritative || s.orders_agree ? 'Official attribution for this order' : 'What-if attribution for this order, next to the official one'}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-500 px-3.5 py-2 text-[12.5px] font-bold text-white shadow-[0_6px_14px_-8px_rgba(42,157,143,0.9)] hover:bg-teal-600"
+            >
+              <PieChart size={14} /> Show attribution
+              <span className="rounded bg-white/20 px-1.5 font-mono text-[10.5px]">{orderLabel(s.selected_order)}</span>
+            </Link>
+            <Link
+              to={editPath(caseId, { swap: s.selected_order, limits })}
+              data-testid="edit-available"
+              title="Edit available: change any value in this case on the Edit Scenario page"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-400/50 bg-indigo-50 px-3 py-2 text-[12.5px] font-bold text-indigo-700 hover:bg-indigo-100"
+            >
+              <Pencil size={14} /> Edit available
+            </Link>
+          </div>
         </div>
 
         {s.exploratory && (
@@ -325,7 +339,7 @@ export default function Scenario() {
                   checked={!s.exploratory && showBestCoalition}
                   onChange={(e) => setShowBestCoalition(e.target.checked)}
                 />
-                Highlight cost-constrained best coalition
+                Show which corrections to fix first (best coalition)
               </label>
               <div className="flex flex-wrap items-center gap-2">
                 {s.exploratory ? (
@@ -362,7 +376,7 @@ export default function Scenario() {
                         )}
                       </>
                     )}
-                    <span className="text-[#667585]">Selected corrections (not an execution order, not a swap).</span>
+                    <span className="text-[#667585]">Ringed: the corrections worth fixing within the budget.</span>
                   </>
                 )}
               </div>
@@ -496,7 +510,18 @@ export default function Scenario() {
       </div>
 
       <PropagationReport scenario={s} caseId={caseId} onFocusNode={setTraceNode} />
-      <ChangePanel caseId={caseId} limits={limits} analysis={analysisApi.data} defaultSwap={s.selected_order} panelId="scenario-edit" />
+      <Card className="!p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700"><Pencil size={17} /></span>
+            <div>
+              <div className="text-[14px] font-bold text-[#101828]">Want to change a value too?</div>
+              <div className="text-[12.5px] text-[#5c6b7a]">Edit any node of this case (not only the swapped ones) and see the whole graph and result on its own page.</div>
+            </div>
+          </div>
+          <Link to={editPath(caseId, { swap: s.selected_order, limits })} className="rs-btn rs-btn-primary rs-btn-sm"><Pencil size={13} /> Open Edit Scenario</Link>
+        </div>
+      </Card>
     </div>
   )
 }

@@ -173,6 +173,10 @@ export const uploadLog = (file, platform) =>
   send('POST', `/api/logs/upload?${new URLSearchParams({ filename: file.name, platform })}`, file, { raw: true })
 export const openLog = (id) => send('POST', `/api/logs/${id}/open`, {})
 
+// ---- situations: the case as recorded plus every swap or change you ran on it (Analysis page) ----
+export const getSituations = (caseId, limits) =>
+  fetchJson(`/api/cases/${encodeURIComponent(caseId)}/situations?${limitsQuery(limits)}`)
+
 // ---- history ----
 export const getHistory = () => fetchJson('/api/history')
 export const compareActions = (ids) => send('POST', '/api/history/compare', { ids })

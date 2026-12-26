@@ -4,7 +4,7 @@ import { ArrowRight, Database } from 'lucide-react'
 import AnimatedNumber from '../components/AnimatedNumber'
 import { HowItWorksStrip } from '../components/HowItWorks'
 import { useApi } from '../lib/useApi'
-import { getDashboard, getCases } from '../lib/api'
+import { getDashboard, getCases, getHistory } from '../lib/api'
 import StatCard from '../components/StatCard'
 import Card from '../components/Card'
 import PreviewTag from '../components/PreviewTag'
@@ -23,6 +23,7 @@ function LogDashboard({ log }) {
   const navigate = useNavigate()
   const dashboardApi = useApi(useCallback(() => getDashboard(), []))
   const casesApi = useApi(useCallback(() => getCases(), []))
+  const historyApi = useApi(useCallback(() => getHistory().catch(() => null), []))
 
   if (dashboardApi.loading || casesApi.loading) return <LoadingState label="Loading dashboard…" />
   if (dashboardApi.error)
@@ -30,7 +31,12 @@ function LogDashboard({ log }) {
   if (casesApi.error) return <ErrorState error={casesApi.error} onRetry={casesApi.refetch} />
 
   const dash = dashboardApi.data
-  const recentCases = (casesApi.data?.cases || []).slice(0, 5)
+  const allCases = casesApi.data?.cases || []
+  const recentCases = allCases.slice(0, 5)
+  // real counts where the log has them (the benchmark marks blocked cases); otherwise the card keeps its preview tag
+  const hasBlocked = allCases.some((c) => typeof c.blocked === 'boolean')
+  const blockedCount = allCases.filter((c) => c.blocked).length
+  const changesRun = (historyApi.data?.actions || []).filter((a) => a.kind === 'swap' || a.kind === 'change').length
 
   return (
     <div className="rs-stagger flex flex-col gap-5">
@@ -48,22 +54,14 @@ function LogDashboard({ log }) {
           sublabel={`From ${log.label}`}
         />
         <StatCard
-          label={
-            <span className="inline-flex items-center gap-1.5">
-              Pending Review <PreviewTag />
-            </span>
-          }
-          value="47"
-          sublabel="Requires action"
+          label="Changes you ran"
+          value={<AnimatedNumber value={changesRun} format={(n) => formatNum(Math.round(Number(n)))} from={0} ms={900} />}
+          sublabel={<Link to="/ledger" className="text-teal-600 hover:underline">swaps and edits · compare them in Analysis</Link>}
         />
         <StatCard
-          label={
-            <span className="inline-flex items-center gap-1.5">
-              Blocked Attributions <PreviewTag />
-            </span>
-          }
-          value="12"
-          sublabel="Manual override needed"
+          label={hasBlocked ? 'Blocked cases' : <span className="inline-flex items-center gap-1.5">Blocked Attributions <PreviewTag /></span>}
+          value={hasBlocked ? <AnimatedNumber value={blockedCount} format={(n) => formatNum(Math.round(Number(n)))} from={0} ms={900} /> : '12'}
+          sublabel={hasBlocked ? 'attribution withheld: the policy cannot order them' : 'Manual override needed'}
           tone="danger"
         />
         <StatCard

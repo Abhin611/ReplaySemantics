@@ -382,3 +382,63 @@ def test_compare_needs_at_least_two_actions(client):
     a = _swap(client, ["e3", "e4"])["action"]
     assert client.post("/api/history/compare", json={"ids": [a["id"]]}, headers=h()).status_code == 422
     assert client.post("/api/history/compare", json={"ids": [a["id"], a["id"]]}, headers=h()).status_code == 422
+
+
+# ---- what-if attribution, money budget, situations, change summary (Dec 2026 additions) ----
+CASE_5 = "RSC-2026-00005"
+LIM_5 = {"max_hops": 2, "max_events": 4, "min_events": 4}
+
+
+def test_what_if_attribution_for_the_policy_order_and_the_other_order(client):
+    _benchmark(client)
+    off = client.get(f"/api/cases/{CASE_5}/attribution/what-if", params={**LIM_5, "order": "e2,e3"}, headers=h())
+    assert off.status_code == 200, off.text
+    assert off.json()["is_official"] is True
+    official = client.get(f"/api/cases/{CASE_5}/attribution", params=LIM_5, headers=h()).json()
+    assert off.json()["attribution"]["values"] == official["attribution"]["values"]
+    other = client.get(f"/api/cases/{CASE_5}/attribution/what-if", params={**LIM_5, "order": "e3,e2"}, headers=h()).json()
+    assert other["is_official"] is False and other["chosen_order"] == ["e3", "e2"]
+    vals = {k: float(v) for k, v in other["attribution"]["values"].items()}
+    assert vals == {"e2": 162842.77, "e3": 38194.03}
+    bad = client.get(f"/api/cases/{CASE_5}/attribution/what-if", params={**LIM_5, "order": "e2,e9"}, headers=h())
+    assert bad.status_code == 422
+
+
+def test_best_coalition_with_money_costs(client):
+    _benchmark(client)
+    r = client.get(f"/api/cases/{CASE_5}/best-coalition",
+                   params={**LIM_5, "budget": "5000", "costs": "e2:4000,e3:1500"}, headers=h()).json()
+    assert r["status"] == "optimal" and r["cost_source"] == "custom"
+    assert r["best"]["members"] == ["e2"] and float(r["best"]["total_cost"]) == 4000
+    both = client.get(f"/api/cases/{CASE_5}/best-coalition",
+                      params={**LIM_5, "budget": "5500", "costs": "e2:4000,e3:1500"}, headers=h()).json()
+    assert sorted(both["best"]["members"]) == ["e2", "e3"]
+    assert client.get(f"/api/cases/{CASE_5}/best-coalition",
+                      params={**LIM_5, "budget": "10", "costs": "e2:abc"}, headers=h()).status_code == 422
+
+
+def test_situations_list_the_original_then_each_change_in_order(client):
+    _benchmark(client)
+    first = client.get(f"/api/cases/{CASE_5}/situations", params=LIM_5, headers=h()).json()["situations"]
+    assert [s["n"] for s in first] == [1] and first[0]["kind"] == "original" and first[0]["changed_values"] == []
+    client.post("/api/history", headers=h(), json={"kind": "swap", "case_id": CASE_5, "subset": ["e2", "e3"], "order": ["e3", "e2"], "limits": LIM_5})
+    client.post("/api/history", headers=h(), json={"kind": "change", "case_id": CASE_5, "edits": {"e2": {"rate": "0.20"}}, "swap": [], "sequence": "both", "limits": LIM_5})
+    sits = client.get(f"/api/cases/{CASE_5}/situations", params=LIM_5, headers=h()).json()["situations"]
+    assert [s["kind"] for s in sits] == ["original", "swap", "change"]
+    assert float(sits[2]["analysis"]["totals"]["posted_total"]) == 1480388.80
+    assert any(c["node"] == "e2" and c["field"] == "rate" for c in sits[2]["changed_values"])
+    # another user sees only the original
+    _benchmark(client, "ravi")
+    assert len(client.get(f"/api/cases/{CASE_5}/situations", params=LIM_5, headers=h("ravi")).json()["situations"]) == 1
+
+
+def test_change_without_a_swap_says_there_is_nothing_to_compare(client):
+    _benchmark(client)
+    r = client.post(f"/api/cases/{CASE_5}/change", params=LIM_5, headers=h(),
+                    json={"edits": {"e2": {"rate": "0.20"}}, "swap": [], "sequence": "both"}).json()
+    assert len(r["runs"]) == 1 and r["compared"] is False and "No swap order was chosen" in r["summary"]
+    both = client.post(f"/api/cases/{CASE_5}/change", params=LIM_5, headers=h(),
+                       json={"edits": {"e2": {"rate": "0.20"}}, "swap": ["e3", "e2"], "sequence": "both"}).json()
+    assert both["compared"] is True and both["sequences_agree"] is False
+    assert {float(x["final_net"]) for x in both["runs"]} == {1480388.80, 1421173.25}
+    assert all(x["changed"] for x in both["runs"])

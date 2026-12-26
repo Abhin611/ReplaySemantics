@@ -1,23 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Layers, PlayCircle } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { AlertTriangle, BarChart3, CheckCircle2, FlaskConical, Pencil, X } from 'lucide-react'
 import { useApi } from '../lib/useApi'
-import { clearApiCache, getAnalysis, getCases, getHops, getPairRun, recordAction } from '../lib/api'
-import { limitsBody } from '../lib/history'
-import ChangePanel from '../components/ChangePanel'
-import { useSelectedCase, usePersistentState } from '../lib/SelectedCaseContext'
+import { clearApiCache, getCases, getHops, getSituations } from '../lib/api'
+import { useSelectedCase } from '../lib/SelectedCaseContext'
 import Card from '../components/Card'
 import RefreshButton from '../components/RefreshButton'
 import StatusBadge from '../components/StatusBadge'
 import { LoadingState, ErrorState, EmptyState } from '../components/StatusStates'
-import { formatPrecise, formatSignedFine } from '../lib/scenario'
-import { hopProfileText, lossShares, pairBadge, partialNotice } from '../lib/ledger'
+import { editPath, formatPrecise, formatSigned, formatSignedFine } from '../lib/scenario'
+import { lossShares, pairBadge, partialNotice } from '../lib/ledger'
 import { fullGraphLimits } from '../lib/flow'
 
 const SYNTHETIC = 'benchmark (synthetic)'
-const STEP_MS = 420 // the flow reveals one step at a time, like the pipeline on the Replay Console
+const FIELD = { unit_price: 'unit price', quantity: 'quantity', rate: 'rate', fx_rate: 'FX rate', amount: 'amount', decimals: 'decimals', mode: 'mode' }
 
-function Section({ n, title, children, shown = true }) {
-  if (!shown) return null
+function Section({ n, title, children }) {
   return (
     <Card className="rs-fade">
       <div className="mb-4 flex items-start gap-3">
@@ -96,232 +94,280 @@ function NodeCard({ node, facts }) {
   )
 }
 
-function PairRun({ run }) {
+
+// Steps 2-6 for one situation: the same analysis whatever the situation is.
+function SituationSteps({ a, start }) {
+  if (!a.replayable) return <Card><div className="text-[13px] text-[#5c6b7a]">{a.description.text.join(' ')}</div></Card>
+  const shares = lossShares(a.totals)
   return (
-    <div className="rs-cascade grid gap-3 md:grid-cols-2" data-testid="pair-run">
-      {run.orders.map((o) => (
-        <div key={o.order.join('>')} className={`rounded-2xl border p-3.5 ${o.authoritative ? 'border-status-pass/60 bg-status-passBg/30' : 'border-[#e2e6ea]'}`}>
-          <div className="mb-2.5 flex items-center justify-between gap-2">
-            <div className="text-[13.5px] font-bold">{o.order.join(' then ')}</div>
-            <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${o.authoritative ? 'bg-status-passBg text-status-pass' : 'bg-[#eef1f4] text-[#5c6b7a]'}`}>
-              {o.authoritative ? 'authoritative' : o.exploratory ? 'exploratory' : 'not authoritative'}
-            </span>
-          </div>
-          {o.steps.map((s) => (
-            <div key={s.index} className="mb-2 rounded-xl bg-white/80 p-2.5 text-[12px] ring-1 ring-[#eef1f4]">
-              <div className="font-semibold">{s.index + 1}. {s.node_id} · {s.activity}: {s.field} {formatPrecise(s.posted_before)} → {formatPrecise(s.new_value)}</div>
-              <div className="text-[#5c6b7a]">total {formatPrecise(s.net_after)} ({formatSignedFine(s.delta_net)}) · loss {formatPrecise(s.loss_after)}</div>
-              {s.dependents.map((d) => (
-                <div key={d.node_id} className={`mt-1 flex justify-between ${d.stale ? 'text-amber-700' : 'text-[#5c6b7a]'}`}>
-                  <span>{d.node_id} {d.corrected ? '(applied earlier)' : '(not yet)'}: stored {formatPrecise(d.posted)} vs its formula now {formatPrecise(d.should_be)}</span>
-                  <span className="font-semibold">{d.stale ? formatSignedFine(d.gap) : 'ok'}</span>
-                </div>
+    <>
+      <Section n={start} title="Nodes: inputs and the amounts that were posted">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {a.reference_node && (
+            <div className="rounded-2xl border border-dashed border-[#1f3a5f]/70 bg-[#eaf0f8]/60 p-3.5 text-[12.5px]" data-node="REF">
+              <div className="font-bold text-[#1f3a5f]">REF · {a.reference_node.title}</div>
+              <div className="mt-0.5 text-[11px] uppercase tracking-wide text-[#667585]">start node · fixed values</div>
+              {a.reference_node.lines.map((l) => (
+                <div key={l.label} className="mt-1 flex justify-between gap-2"><span className="text-[#5c6b7a]">{l.label}</span><span className="font-semibold text-[#101828]">{l.text}</span></div>
               ))}
             </div>
-          ))}
-          <div className="text-[13px]">final total <b>{formatPrecise(o.final_net)}</b> · loss <b>{formatPrecise(o.final_loss)}</b>
-            {o.matches_compliant_total && <CheckCircle2 size={13} className="ml-1 inline text-status-pass" />}</div>
+          )}
+          {a.nodes.map((n) => <NodeCard key={n.node_id} node={n} facts={n.role === 'context' || n.role === 'input' || n.role === 'exempt' ? a.event_facts?.[n.node_id] : null} />)}
         </div>
-      ))}
-    </div>
+      </Section>
+
+      <Section n={start + 1} title="Totals and the loss">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Kv label="posted total" value={formatPrecise(a.totals.posted_total)} />
+          <Kv label="compliant total" value={formatPrecise(a.totals.compliant_total)} />
+          <Kv label="realised loss" value={formatPrecise(a.totals.realised_loss)} tone="text-status-blocked" />
+          <Kv label="total with inputs fixed only" value={formatPrecise(a.totals.corrected_inputs_total)} />
+        </div>
+        <LossSplit shares={shares} />
+      </Section>
+
+      <Section n={start + 2} title="Policy summary">
+        <div className="flex flex-wrap items-center gap-2.5" data-testid="policy-summary">
+          {Object.entries(a.policy_summary.counts).map(([k, v]) => (
+            <span key={k} className={`flex items-center gap-2 rounded-full border border-[#e3e7ec] bg-[#eef2f5] py-1 pl-1 pr-3 text-[13px] ${v ? '' : 'opacity-55'}`}>
+              <StatusBadge status={k.replace('_', '-')} /> <b className="text-[14px] text-[#101828]">{v}</b>
+            </span>
+          ))}
+        </div>
+        <p className="mt-3 text-[12.5px] text-[#5c6b7a]">{a.policy_summary.text} · policy <span className="font-mono font-semibold text-[#101828]">{a.policy_version}</span></p>
+      </Section>
+
+      <Section n={start + 3} title="Swappable pairs">
+        {a.pairs.length === 0 ? (
+          <div className="text-[13px] text-[#5c6b7a]">No pair can be swapped{a.locked_pairs.length ? ` (${a.locked_pairs.map((p) => p.join('/')).join(', ')} are fixed by the log)` : ''}.</div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {a.pairs.map((p) => {
+              const b = pairBadge(p)
+              const differs = Number(p.difference) !== 0
+              return (
+                <div key={p.pair.join()} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl border border-[#e2e6ea] px-4 py-2.5 text-[13px]">
+                  <div><b className="font-mono">{p.pair.join(' / ')}</b> <span className={differs ? 'font-semibold text-status-ordered' : 'text-[#5c6b7a]'}>· {differs ? `orders differ by ${formatPrecise(p.difference)}` : 'swapping changes no value'}</span></div>
+                  <div className={`text-[12px] font-semibold ${b.tone === 'blocked' ? 'text-status-blocked' : 'text-status-ordered'}`}>{b.text}</div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </Section>
+
+      <Section n={start + 4} title={`Description: ${a.description.headline}`}>
+        <div className="max-w-[110ch] space-y-2 text-[13px] leading-relaxed text-[#101828]" data-testid="description">
+          {a.description.text.map((t, i) => <p key={i}>{t}</p>)}
+        </div>
+      </Section>
+    </>
   )
 }
 
+const METRICS = [
+  { key: 'posted_total', label: 'Posted total', good: 'up' },
+  { key: 'realised_loss', label: 'Realised loss', good: 'down' },
+  { key: 'loss_from_stale_amounts', label: 'Loss from stale amounts', good: 'down' },
+  { key: 'loss_from_inputs', label: 'Loss from wrong inputs', good: 'down' },
+  { key: 'compliant_total', label: 'Compliant total', good: null },
+]
+
+// "Analyse the situations": the chosen situations side by side, each measured against situation 1.
+function CompareSituations({ situations, onClose }) {
+  const usable = situations.filter((s) => s.analysis?.replayable)
+  const [picked, setPicked] = useState(() => usable.map((s) => s.n))
+  const cols = usable.filter((s) => picked.includes(s.n))
+  const first = situations[0].analysis?.totals
+  const best = cols.length ? cols.reduce((b, s) => (Number(s.analysis.totals.realised_loss) < Number(b.analysis.totals.realised_loss) ? s : b)) : null
+  const toggle = (n) => setPicked((p) => (p.includes(n) ? p.filter((x) => x !== n) : [...p, n]))
+  return (
+    <Card className="border-2 border-teal-500/40" data-testid="compare-situations">
+      <div className="flex flex-wrap items-center gap-2">
+        <BarChart3 size={17} className="text-teal-600" />
+        <h2 className="mr-auto text-[16px] font-bold text-[#101828]">Analysing the situations</h2>
+        <button type="button" onClick={() => setPicked(usable.map((s) => s.n))} className="rs-btn rs-btn-quiet rs-btn-sm">All</button>
+        <button type="button" onClick={onClose} className="rs-btn rs-btn-quiet rs-btn-sm"><X size={13} /> Close</button>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {usable.map((s) => (
+          <label key={s.n} className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 px-3 py-1.5 text-[12.5px] font-semibold ${picked.includes(s.n) ? 'border-teal-500 bg-teal-50 text-teal-800' : 'border-[#e2e6ea] text-[#5c6b7a]'}`}>
+            <input type="checkbox" checked={picked.includes(s.n)} onChange={() => toggle(s.n)} className="accent-teal-600" /> Situation {s.n}
+          </label>
+        ))}
+      </div>
+      {cols.length < 2 ? (
+        <p className="mt-4 text-[13px] text-[#5c6b7a]">Pick at least two situations to compare.</p>
+      ) : (
+        <>
+          {best && (
+            <div className="mt-4 flex items-start gap-2 rounded-xl bg-status-passBg px-4 py-2.5 text-[13px] text-status-pass">
+              <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
+              <span><b>Situation {best.n}</b> has the lowest loss of the ones picked: <b className="font-mono">{formatPrecise(best.analysis.totals.realised_loss)}</b>
+                {best.n !== 1 && first ? <> ({formatSigned(Number(best.analysis.totals.realised_loss) - Number(first.realised_loss))} against the original)</> : ''}.</span>
+            </div>
+          )}
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left text-[13px]">
+              <thead>
+                <tr className="border-b border-[#e2e6ea] align-bottom">
+                  <th className="py-2 pr-4 text-[11px] uppercase tracking-wide text-[#667585]">Measure</th>
+                  {cols.map((s) => (
+                    <th key={s.n} className="py-2 pr-4 text-right">
+                      <div className="text-[13px] font-bold text-[#101828]">Situation {s.n}</div>
+                      <div className="max-w-[220px] truncate text-[11px] font-normal text-[#667585]" title={s.what_changed.join('; ')}>{s.n === 1 ? 'original' : s.what_changed.join('; ')}</div>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {METRICS.map((m) => (
+                  <tr key={m.key} className="border-b border-[#eef1f4]">
+                    <td className="py-2.5 pr-4 font-semibold text-[#344054]">{m.label}</td>
+                    {cols.map((s) => {
+                      const v = s.analysis.totals[m.key]
+                      const d = first ? Number(v) - Number(first[m.key]) : 0
+                      const good = !d || !m.good ? null : (d > 0) === (m.good === 'up')
+                      return (
+                        <td key={s.n} className="py-2.5 pr-4 text-right font-mono">
+                          <div className="font-bold text-[#101828]">{formatPrecise(v)}</div>
+                          {s.n !== 1 && <div className={`text-[11.5px] ${good === null ? 'text-[#667585]' : good ? 'text-status-pass' : 'text-status-blocked'}`}>{d ? formatSigned(d) : 'same'}</div>}
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))}
+                <tr className="border-b border-[#eef1f4]">
+                  <td className="py-2.5 pr-4 font-semibold text-[#344054]">Values changed</td>
+                  {cols.map((s) => <td key={s.n} className="py-2.5 pr-4 text-right font-mono font-bold">{s.changed_values.length}</td>)}
+                </tr>
+                <tr>
+                  <td className="py-2.5 pr-4 font-semibold text-[#344054]">Swappable pairs</td>
+                  {cols.map((s) => <td key={s.n} className="py-2.5 pr-4 text-right font-mono font-bold">{s.analysis.pairs.length}</td>)}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-[11.5px] text-[#667585]">Small figures are the change against situation 1 (the case as recorded). Green is better, red is worse.</p>
+        </>
+      )}
+    </Card>
+  )
+}
+
+// Analysis: every change you made to a case, as numbered situations. Situation 1 is the case as recorded; each swap
+// or edit you ran on it (from your history) is one more situation, analysed the same way. "Analyse the situations"
+// sets any of them side by side.
 export default function Ledger() {
   const { selectedCaseId, setSelectedCaseId } = useSelectedCase()
   const casesApi = useApi(useCallback(() => getCases(), []))
   const cases = (casesApi.data?.cases || []).filter((c) => c.source === SYNTHETIC)
-  // the first run of a case shows the WHOLE graph; the limits are the user's to narrow afterwards
-  const [limitsByCase, setLimitsByCase] = usePersistentState('ledger:limits2', {})
-  const limits = limitsByCase[selectedCaseId] || { minEvents: 3, maxEvents: null, maxHops: 3 }
-  const { minEvents, maxEvents, maxHops } = limits
-  const patchLimits = (p) => setLimitsByCase((m) => ({ ...m, [selectedCaseId]: { ...limits, ...p } }))
-  const setMinEvents = (v) => patchLimits({ minEvents: v })
-  const setMaxEvents = (v) => patchLimits({ maxEvents: v })
-  const setMaxHops = (v) => patchLimits({ maxHops: v })
-  const [ran, setRan] = usePersistentState('ledger:ran', null) // { caseId, limits } of the last run
-  const [step, setStep] = useState(6)
-  const [pair, setPair] = useState(null)
+  const [tick, setTick] = useState(0)
+  const [current, setCurrent] = useState(1)
+  const [comparing, setComparing] = useState(false)
 
   useEffect(() => {
-    if (!selectedCaseId && cases.length) setSelectedCaseId(cases[0].case_id)
+    if (cases.length && !cases.some((c) => c.case_id === selectedCaseId)) setSelectedCaseId(cases[0].case_id)
   }, [cases.length, selectedCaseId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const active = ran && ran.caseId === selectedCaseId ? ran : null
   const hopsApi = useApi(useCallback(() => (selectedCaseId ? getHops(selectedCaseId) : Promise.resolve(null)), [selectedCaseId]), [selectedCaseId])
-  useEffect(() => {
-    if (selectedCaseId && hopsApi.data && hopsApi.data.case_id === selectedCaseId && !limitsByCase[selectedCaseId]) setLimitsByCase((m) => ({ ...m, [selectedCaseId]: fullGraphLimits(hopsApi.data) }))
-  }, [selectedCaseId, hopsApi.data]) // eslint-disable-line react-hooks/exhaustive-deps
-  const analysisApi = useApi(
-    useCallback(() => (active ? getAnalysis(active.caseId, active.limits) : Promise.resolve(null)), [active?.caseId, JSON.stringify(active?.limits)]), // eslint-disable-line react-hooks/exhaustive-deps
-    [active?.caseId, JSON.stringify(active?.limits)]
+  const limits = hopsApi.data && hopsApi.data.case_id === selectedCaseId ? fullGraphLimits(hopsApi.data) : null
+  const limKey = limits ? `${limits.maxHops}/${limits.minEvents}/${limits.maxEvents}` : ''
+  const sitApi = useApi(
+    useCallback(() => (selectedCaseId && limits ? getSituations(selectedCaseId, limits) : Promise.resolve(null)), [selectedCaseId, limKey]), // eslint-disable-line react-hooks/exhaustive-deps
+    [selectedCaseId, limKey, tick]
   )
-  const a = analysisApi.data
-  const pairApi = useApi(
-    useCallback(() => (a && pair ? getPairRun(a.case_id, pair[0], pair[1], active.limits) : Promise.resolve(null)), [a?.case_id, pair?.join(','), JSON.stringify(active?.limits)]), // eslint-disable-line react-hooks/exhaustive-deps
-    [a?.case_id, pair?.join(','), JSON.stringify(active?.limits)]
-  )
+  const situations = sitApi.data?.case_id === selectedCaseId ? sitApi.data.situations : []
+  useEffect(() => { setCurrent(1); setComparing(false) }, [selectedCaseId])
+  const sit = situations.find((s) => s.n === current) || situations[0]
+  const notice = partialNotice(situations[0]?.analysis?.limits)
+  const refresh = () => { clearApiCache(); setTick((t) => t + 1) }
 
-  // each time a (new) analysis arrives, reveal the six steps one by one, and reset the change panel to its defaults
-  useEffect(() => {
-    if (!a?.replayable) return undefined
-    setPair(null)
-    setStep(1)
-    const t = setInterval(() => setStep((s) => { if (s >= 6) { clearInterval(t); return 6 } return s + 1 }), STEP_MS)
-    return () => clearInterval(t)
-  }, [a?.case_id, JSON.stringify(a?.limits?.limits)]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const notice = partialNotice(a?.limits)
-  const run = () => {
-    setRan({ caseId: selectedCaseId, limits: { ...limits } })
-    recordAction({ kind: 'run_case', case_id: selectedCaseId, limits: limitsBody(limits) })
-  }
-  const refresh = () => { clearApiCache(); setRan(null); setPair(null) }
   if (casesApi.loading) return <LoadingState label="Loading cases…" />
   if (casesApi.error) return <ErrorState error={casesApi.error} onRetry={casesApi.refetch} />
   if (!cases.length) return <EmptyState label="Analysis needs contract terms and financial fields, which this log does not have. Open the benchmark sample log from your profile to use it." />
-
-  const hp = hopsApi.data
-  const shares = a?.replayable ? lossShares(a.totals) : null
-  const input = 'rs-input w-20'
 
   return (
     <div className="space-y-4">
       <Card>
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-[12px] font-semibold text-[#5c6b7a]">Case
-            <select value={selectedCaseId || ''} onChange={(e) => { setSelectedCaseId(e.target.value); setRan(null) }}
-              className="rs-input mt-1 block max-w-full font-normal">
-              {cases.map((c) => (
-                <option key={c.case_id} value={c.case_id}>
-                  {c.case_id}{c.blocked ? ' · BLOCKED' : ''} · {c.hops ?? '?'} hop(s)
-                </option>
-              ))}
+            <select value={selectedCaseId || ''} onChange={(e) => setSelectedCaseId(e.target.value)} className="rs-input mt-1 block max-w-full font-mono font-bold">
+              {cases.map((c) => <option key={c.case_id} value={c.case_id}>{c.case_id}{c.blocked ? ' · BLOCKED' : ''}</option>)}
             </select>
           </label>
-          <label className="text-[12px] font-semibold text-[#5c6b7a]">min_events
-            <input className={`${input} mt-1 block`} type="number" min={1} value={minEvents} onChange={(e) => setMinEvents(Number(e.target.value))} />
-          </label>
-          <label className="text-[12px] font-semibold text-[#5c6b7a]">max_events
-            <input className={`${input} mt-1 block`} type="number" min={1} placeholder="none" value={maxEvents ?? ''}
-              onChange={(e) => setMaxEvents(e.target.value === '' ? null : Number(e.target.value))} />
-          </label>
-          <label className="text-[12px] font-semibold text-[#5c6b7a]">max_hops
-            <input className={`${input} mt-1 block`} type="number" min={1} max={8} value={maxHops} onChange={(e) => setMaxHops(Number(e.target.value))} />
-          </label>
-          <button onClick={run} disabled={!selectedCaseId} className="rs-btn rs-btn-primary">
-            <PlayCircle size={16} /> Run replay
+          <button type="button" onClick={() => setComparing((c) => !c)} disabled={situations.length < 2} data-testid="analyse-situations"
+            title={situations.length < 2 ? 'Run a swap or an edit on this case first: each one becomes a situation' : 'Compare any or all situations'}
+            className="rs-btn rs-btn-primary disabled:opacity-50">
+            <BarChart3 size={16} /> Analyse the situations
           </button>
-          <RefreshButton onClick={refresh} className="!py-[9px]" />
+          {selectedCaseId && (
+            <Link to={editPath(selectedCaseId, { limits })} className="rs-btn rs-btn-quiet"><Pencil size={14} /> Make a new change</Link>
+          )}
+          <RefreshButton onClick={refresh} className="ml-auto !py-[9px]" />
         </div>
-        {hp && (
-          <div className="mt-3 text-[12px] text-[#5c6b7a]" data-testid="hop-profile">
-            <Layers size={13} className="mr-1 inline" /> Reachable from the target: {hopProfileText(hp)}.{' '}
-            {hp.suggested_max_hops && hp.suggested_max_hops !== maxHops && (
-              <button className="font-semibold text-teal-700 underline" onClick={() => setMaxHops(hp.suggested_max_hops)}>use suggested max_hops = {hp.suggested_max_hops}</button>
-            )}
-          </div>
-        )}
       </Card>
 
-      {!active && <EmptyState label="Pick a case and press Run replay." />}
-      {active && analysisApi.loading && <LoadingState label="Replaying every subset of the posted amounts…" />}
-      {active && analysisApi.error && <ErrorState error={analysisApi.error} onRetry={analysisApi.refetch} />}
+      {(hopsApi.loading || sitApi.loading) && !situations.length && <LoadingState label="Rebuilding every situation of this case…" />}
+      {sitApi.error && <ErrorState error={sitApi.error} onRetry={refresh} />}
 
-      {notice && (
-        <div className="rs-fade rs-notice !justify-start !text-[12.5px]" data-testid="partial-banner">
-          <AlertTriangle size={15} className="shrink-0" /> <span><b>Partial result.</b> {notice.reasons.join('; ')}.</span>
-          {notice.suggestedHops > active.limits.maxHops && (
-            <button className="rounded-lg border border-amber-400 bg-white px-2.5 py-1 font-bold hover:bg-amber-100"
-              onClick={() => { setMaxHops(notice.suggestedHops); setRan({ caseId: selectedCaseId, limits: { ...limits, maxHops: notice.suggestedHops } }) }}>
-              Re-run with max_hops = {notice.suggestedHops}
-            </button>
-          )}
-        </div>
-      )}
-
-      {a && !a.replayable && <Card><div className="text-[13px] text-[#5c6b7a]">{a.description.text.join(' ')}</div></Card>}
-
-      {a?.replayable && (
+      {situations.length > 0 && (
         <>
-          <Section n={1} title="Nodes — recorded inputs and the amounts that were posted" shown={step >= 1}>
-            <div className="rs-cascade grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {a.reference_node && (
-                <div className="rounded-2xl border border-dashed border-[#1f3a5f]/70 bg-[#eaf0f8]/60 p-3.5 text-[12.5px]" data-node="REF">
-                  <div className="font-bold text-[#1f3a5f]">REF · {a.reference_node.title}</div>
-                  <div className="mt-0.5 text-[11px] uppercase tracking-wide text-[#667585]">start node · fixed values</div>
-                  {a.reference_node.lines.map((l) => (
-                    <div key={l.label} className="mt-1 flex justify-between gap-2"><span className="text-[#5c6b7a]">{l.label}</span><span className="font-semibold text-[#101828]">{l.text}</span></div>
-                  ))}
-                  <p className="mt-2 text-[11px] leading-snug text-[#5c6b7a]">{a.reference_node.meaning}</p>
-                </div>
-              )}
-              {a.nodes.map((n) => <NodeCard key={n.node_id} node={n} facts={n.role === 'context' || n.role === 'input' || n.role === 'exempt' ? a.event_facts?.[n.node_id] : null} />)}
-            </div>
-          </Section>
+          {comparing && <CompareSituations situations={situations} onClose={() => setComparing(false)} />}
 
-          <Section n={2} title="Final node — posted total, compliant total and the loss split" shown={step >= 2}>
-            <div className="rs-cascade grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <Kv label="posted total" value={formatPrecise(a.totals.posted_total)} />
-              <Kv label="compliant total" value={formatPrecise(a.totals.compliant_total)} />
-              <Kv label="realised loss" value={formatPrecise(a.totals.realised_loss)} tone="text-status-blocked" />
-              <Kv label="total with inputs fixed only" value={formatPrecise(a.totals.corrected_inputs_total)} />
-            </div>
-            <div className="mt-4 text-[12.5px] leading-relaxed text-[#5c6b7a]">Explained by stale posted amounts: <b className="text-[#101828]">{formatPrecise(a.totals.loss_from_stale_amounts)}</b> ({shares.stale}%) ·
-              remainder from price / quantity / FX / adjustment inputs: <b className="text-[#101828]">{formatPrecise(a.totals.loss_from_inputs)}</b> ({shares.inputs}%)</div>
-            <LossSplit shares={shares} />
-          </Section>
+          {/* the situations, as tabs */}
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Situations">
+            {situations.map((s) => {
+              const on = s.n === sit.n
+              const loss = s.analysis?.totals?.realised_loss
+              return (
+                <button key={s.n} type="button" role="tab" aria-selected={on} onClick={() => setCurrent(s.n)} data-testid={`situation-${s.n}`}
+                  className={`min-w-[150px] rounded-2xl border-2 px-3.5 py-2 text-left transition-colors ${on ? 'border-navy-900 bg-navy-900 text-white' : 'border-[#e2e6ea] bg-white text-[#101828] hover:border-[#cbd3da]'}`}>
+                  <div className="flex items-center gap-1.5 text-[13px] font-bold">
+                    {s.n === 1 ? null : s.kind === 'swap' ? <FlaskConical size={13} /> : <Pencil size={13} />} Situation {s.n}
+                  </div>
+                  <div className={`max-w-[200px] truncate text-[11.5px] ${on ? 'text-white/75' : 'text-[#667585]'}`}>{s.n === 1 ? 'original, as recorded' : s.what_changed.join('; ')}</div>
+                  {loss != null && <div className={`mt-0.5 font-mono text-[11.5px] ${on ? 'text-white/90' : 'text-[#344054]'}`}>loss {formatPrecise(loss)}</div>}
+                </button>
+              )
+            })}
+          </div>
+          {situations.length === 1 && (
+            <p className="text-[12.5px] text-[#5c6b7a]">Only the original so far. Each swap you open on Swap Scenario and each change you run on Edit Scenario for this case becomes the next situation here.</p>
+          )}
 
-          <Section n={3} title="Policy summary — every subset of the posted amounts, replayed" shown={step >= 3}>
-            <div className="flex flex-wrap items-center gap-2.5" data-testid="policy-summary">
-              {Object.entries(a.policy_summary.counts).map(([k, v]) => (
-                <span key={k} className={`flex items-center gap-2 rounded-full border border-[#e3e7ec] bg-[#eef2f5] py-1 pl-1 pr-3 text-[13px] ${v ? '' : 'opacity-55'}`}>
-                  <StatusBadge status={k.replace('_', '-')} /> <b className="text-[14px] text-[#101828]">{v}</b>
-                </span>
-              ))}
+          {notice && (
+            <div className="rs-notice !justify-start !text-[12.5px]" data-testid="partial-banner">
+              <AlertTriangle size={15} className="shrink-0" /> <span><b>Partial result.</b> {notice.reasons.join('; ')}.</span>
             </div>
-            <p className="mt-3 text-[12.5px] text-[#5c6b7a]">{a.policy_summary.text} · policy <span className="font-mono font-semibold text-[#101828]">{a.policy_version}</span></p>
-          </Section>
+          )}
 
-          <Section n={4} title="Swappable pairs — order-sensitive, posted amounts, not locked by the log (swapped with their recorded values)" shown={step >= 4}>
-            {a.pairs.length === 0 ? (
-              <div className="text-[13px] text-[#5c6b7a]">No pair can be swapped{a.locked_pairs.length ? ` (${a.locked_pairs.map((p) => p.join('/')).join(', ')} are fixed by the log)` : ''}.</div>
-            ) : (
-              <div className="rs-cascade flex flex-col gap-2">
-                {a.pairs.map((p) => {
-                  const b = pairBadge(p)
-                  const on = pair?.join() === p.pair.join()
-                  const differs = Number(p.difference) !== 0
-                  return (
-                    <div key={p.pair.join()} className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border px-4 py-2.5 text-[13px] transition-[border-color,background-color,box-shadow] duration-300 ${
-                      on ? 'border-teal-500/70 bg-teal-50/60 shadow-[0_0_0_3px_rgba(42,157,143,0.10)]' : 'border-[#e2e6ea] hover:border-[#cbd3da] hover:bg-[#eef2f5]'}`}>
-                      <div className="min-w-[220px] flex-1"><b>{p.pair.join(' / ')}</b> <span className={differs ? 'font-semibold text-status-ordered' : 'text-[#5c6b7a]'}>· {differs ? `orders differ by ${formatPrecise(p.difference)}` : 'swapping changes no value'}</span></div>
-                      <div className={`text-[12px] font-semibold ${b.tone === 'blocked' ? 'text-status-blocked' : 'text-status-ordered'}`}>{b.text}</div>
-                      <button onClick={() => { setPair(p.pair); recordAction({ kind: 'pair', case_id: a.case_id, a: p.pair[0], b: p.pair[1], limits: limitsBody(active.limits) }) }} className={`rs-btn rs-btn-sm ${on ? 'rs-btn-quiet' : 'rs-btn-primary'}`}>{on ? 'Shown below' : 'Run pair'}</button>
-                    </div>
-                  )
-                })}
+          <Section n={1} title={sit.n === 1 ? 'Situation 1: the case as recorded' : `Situation ${sit.n}: what you changed`}>
+            <ul className="space-y-1 text-[13.5px] text-[#101828]">
+              {sit.what_changed.map((w, i) => <li key={i} className="flex gap-2"><span className="text-teal-600">•</span>{w}</li>)}
+            </ul>
+            {sit.created_at && <div className="mt-1 text-[11.5px] text-[#667585]">run #{sit.seq} · {new Date(sit.created_at).toLocaleString()}</div>}
+            {sit.changed_values.length > 0 && (
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full text-left text-[13px]">
+                  <thead><tr className="border-b border-[#e2e6ea] text-[11px] uppercase tracking-wide text-[#667585]"><th className="py-1.5 pr-3">Node</th><th className="py-1.5 pr-3">Value</th><th className="py-1.5 pr-3 text-right">Recorded</th><th className="py-1.5 text-right">Now</th></tr></thead>
+                  <tbody>
+                    {sit.changed_values.map((c) => (
+                      <tr key={`${c.node}.${c.field}`} className="border-b border-[#eef1f4]">
+                        <td className="py-1.5 pr-3 font-mono font-bold">{c.node}</td>
+                        <td className="py-1.5 pr-3 text-[#5c6b7a]">{FIELD[c.field] || c.field}</td>
+                        <td className="py-1.5 pr-3 text-right font-mono text-[#667585]">{formatPrecise(c.before)}</td>
+                        <td className="py-1.5 text-right font-mono font-bold">{formatPrecise(c.after)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
+            {sit.error && <div className="mt-2 text-[12.5px] text-status-blocked">This change can no longer be rebuilt: {sit.error}</div>}
           </Section>
 
-          <Section n={5} title={`Description — ${a.description.headline}`} shown={step >= 5}>
-            <div className="max-w-[110ch] space-y-2 text-[13px] leading-relaxed text-[#101828]" data-testid="description">
-              {a.description.text.map((t, i) => <p key={i}>{t}</p>)}
-            </div>
-          </Section>
-
-          <Section n={6} title="Run a pair — both orders swapped, step by step" shown={step >= 6}>
-            {!pair && <div className="text-[13px] text-[#5c6b7a]">Choose “Run pair” in step 4.</div>}
-            {pair && pairApi.loading && <LoadingState label="Running both orders…" />}
-            {pair && pairApi.error && <ErrorState error={pairApi.error} />}
-            {pair && pairApi.data && (<>
-              <div className="mb-2 text-[13px] text-[#101828]">{pairApi.data.summary}</div>
-              <PairRun run={pairApi.data} />
-            </>)}
-          </Section>
-
-          <ChangePanel caseId={a.case_id} limits={active.limits} analysis={a} defaultSwap={a.swap_default || []} panelId="ledger-edit" />
+          {sit.analysis && <SituationSteps a={sit.analysis} start={2} />}
         </>
       )}
     </div>

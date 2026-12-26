@@ -241,3 +241,64 @@ def compare_actions(body: CompareRequest, user: dict = Depends(current_user)):
     if len(actions) != len(ids):
         raise HTTPException(status_code=404, detail="One of those actions is not in your history.")
     return history.compare(actions)
+
+
+# ------------------------------------------------------------------------------------------- situations
+_SITUATION_KINDS = ("swap", "change")
+_situation_cache: dict[str, dict] = {}
+
+
+def _situation_from_action(core, case_id: str, a: dict) -> dict:
+    """Rebuild the case as it stood after one recorded swap or change, and analyse it."""
+    import json
+    from replay_core.ledger import analyse_state, change_state, changed_values
+
+    p = a["params"]
+    lim = p.get("limits") or {}
+    key = json.dumps([case_id, a["kind"], p], sort_keys=True)
+    if key in _situation_cache:
+        return _situation_cache[key]
+    lc = core._benchmark_case(case_id, (lim.get("max_events"), lim.get("min_events", 3), lim.get("max_hops", 3)))
+    if a["kind"] == "swap":
+        state = change_state(lc, None, p.get("order") or p.get("subset"), "swap_first")
+        what = [f"Ran {' → '.join(p.get('order') or p.get('subset') or [])} in that order"]
+    else:
+        seq = p.get("sequence", "both")
+        state = change_state(lc, p.get("edits"), p.get("swap"), "edit_first" if seq == "edit_first" else "swap_first")
+        what = [f"Set {n}.{f} to {v}" for n, d in sorted((p.get("edits") or {}).items()) for f, v in sorted(d.items())]
+        if p.get("swap"):
+            what.append(f"Ran {' → '.join(p['swap'])} in that order")
+        if p.get("swap") and p.get("edits"):
+            what.append("Swap first, then edit" if seq != "edit_first" else "Edit first, then swap")
+    out = {"what_changed": what, "changed_values": changed_values(lc, state), "analysis": analyse_state(lc, state),
+           "limits": lim}
+    _situation_cache[key] = out
+    return out
+
+
+@router.get("/cases/{case_id}/situations")
+def get_situations(case_id: str, max_events: int | None = None, min_events: int = 3, max_hops: int = 3,
+                   user: dict = Depends(current_user)):
+    """Situation 1 is the case as recorded; every swap or change the user ran on this case (in this event log) is
+    one more situation, oldest first, each analysed the same way as situation 1."""
+    core = _core()
+    lc = core._benchmark_case(case_id, (max_events, min_events, max_hops))
+    from replay_core.ledger import analyse
+
+    active = store.active_log(user["uid"])
+    situations = [{"n": 1, "kind": "original", "title": "Original case, as recorded", "action_id": None,
+                   "created_at": None, "what_changed": ["Nothing changed: every value as recorded in the log."],
+                   "changed_values": [], "analysis": analyse(lc),
+                   "limits": {"max_events": max_events, "min_events": min_events, "max_hops": max_hops}}]
+    actions = [a for a in store.list_actions(user["uid"])
+               if a["case_id"] == case_id and a["kind"] in _SITUATION_KINDS
+               and a["log_id"] == (active and active["id"])]
+    for a in sorted(actions, key=lambda x: x["seq"]):
+        try:
+            sit = _situation_from_action(core, case_id, a)
+        except Exception as exc:  # an old action that no longer runs: show it, with the reason
+            sit = {"what_changed": [a["snapshot"].get("title", "")], "changed_values": [], "analysis": None,
+                   "error": str(exc), "limits": a["params"].get("limits")}
+        situations.append({"n": len(situations) + 1, "kind": a["kind"], "title": a["snapshot"].get("title"),
+                           "action_id": a["id"], "seq": a["seq"], "created_at": a["created_at"], **sit})
+    return {"case_id": case_id, "situations": situations}

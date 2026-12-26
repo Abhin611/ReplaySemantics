@@ -372,8 +372,16 @@ def run_change(lc: LoadedCase, edits: Mapping[str, Mapping[str, Any]] | None = N
         propagate_multi(c.model, edits) if edits else None
     except PropagationError as exc:
         raise LedgerError(str(exc)) from None
+    # Comparing the two sequences only means something when there is both a swap and an edit: with one of them
+    # missing there is a single way to run the change, so only that run is reported (and the summary says why).
+    only = None
+    if sequence == "both" and not (swap and edits):
+        only = "edit" if edits else "swap"
+        seqs = ["edit_first" if edits else "swap_first"]
+    else:
+        seqs = ["swap_first", "edit_first"] if sequence == "both" else [sequence]
     runs = []
-    for seq in (["swap_first", "edit_first"] if sequence == "both" else [sequence]):
+    for seq in seqs:
         state, steps = c.observed, []
         for kind in (["swap", "edit"] if seq == "swap_first" else ["edit", "swap"]):
             if kind == "swap" and swap:
@@ -388,11 +396,53 @@ def run_change(lc: LoadedCase, edits: Mapping[str, Mapping[str, Any]] | None = N
         net = compute_net(state, c.ctx)
         runs.append({"sequence": seq, "steps": steps, "final_net": str(net),
                      "final_loss": str(loss(state, c.observed, c.ctx)),
-                     "matches_compliant_total": net == c.op.compliant_net, "state": state_to_json(state)})
+                     "matches_compliant_total": net == c.op.compliant_net, "state": state_to_json(state),
+                     "changed": changed_values(lc, state)})
     agree = len({r["final_net"] for r in runs}) == 1
     diff = abs(Decimal(runs[0]["final_net"]) - Decimal(runs[-1]["final_net"]))
     return {"case_id": lc.case_id, "edits": {k: {f: str(v) for f, v in d.items()} for k, d in edits.items()},
             "swap": swap, "start_total": str(c.op.observed_net), "compliant_total": str(c.op.compliant_net),
-            "runs": runs, "sequences_agree": agree, "difference": str(diff),
-            "summary": ("Both sequences end at the same total." if agree or len(runs) == 1 else
+            "runs": runs, "sequences_agree": agree, "difference": str(diff), "compared": len(runs) == 2,
+            "summary": ("No swap order was chosen, so there is nothing to compare: this is the result of your edits alone."
+                        if only == "edit" else
+                        "No values were edited, so there is nothing to compare: this is the result of the swap alone."
+                        if only == "swap" else
+                        f"Only one sequence was run ({seq.replace('_', ' ')})." if len(runs) == 1 else
+                        "Both sequences end at the same total: editing first or swapping first makes no difference here."
+                        if agree else
                         f"The two sequences end {_fine(diff)} apart: the order of editing and swapping matters here.")}
+
+
+# ------------------------------------------------------------------------------------ situations (Analysis page)
+def change_state(lc: LoadedCase, edits: Mapping[str, Mapping[str, Any]] | None = None,
+                 swap: Sequence[str] | None = None, sequence: str = "swap_first") -> CaseState:
+    """The case's state after one change, built exactly as run_change builds it. For sequence 'both' the
+    swap-first run is used (the first column run_change reports)."""
+    c = _Ctx(lc)
+    swap = [n for n in (swap or []) if n in c.posted]
+    edits = {k: dict(v) for k, v in (edits or {}).items()}
+    state = c.observed
+    for kind in (["edit", "swap"] if sequence == "edit_first" else ["swap", "edit"]):
+        if kind == "swap" and swap:
+            state = swap_state(state, swap, c.ctx)
+        if kind == "edit" and edits:
+            state = propagate_multi(c.model, edits, base=state).state
+    return state
+
+
+def changed_values(lc: LoadedCase, state: CaseState) -> list[dict[str, Any]]:
+    """Every (node, field) whose value differs from the case as recorded."""
+    obs = lc.model.observed.nodes
+    out = []
+    for n, attrs in sorted(state.nodes.items()):
+        for f, v in sorted(attrs.items()):
+            before = obs.get(n, {}).get(f)
+            if not _values_equal(before, v):
+                out.append({"node": n, "field": f, "before": str(before), "after": str(v)})
+    return out
+
+
+def analyse_state(lc: LoadedCase, state: CaseState) -> dict[str, Any]:
+    """The same analysis as analyse(), run on the case as it stands after a change: the changed values are
+    treated as the values on the books, while the policy's compliant values stay the same."""
+    return analyse(replace(lc, model=replace(lc.model, observed=state)))

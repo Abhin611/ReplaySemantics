@@ -194,24 +194,99 @@ def get_evidence(
     )
 
 
-@router.get("/cases/{case_id}/best-coalition")
-def get_best_coalition(
+def _parse_costs(raw: str) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for part in raw.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if ":" not in part:
+            raise OptimizerError(f"cost entries look like 'e2:5000'; got {part!r}")
+        k, v = part.split(":", 1)
+        out[k.strip()] = v.strip()
+    return out
+
+
+@router.get("/cases/{case_id}/attribution/what-if")
+def get_what_if_attribution(
     case_id: str,
-    budget: str = Query("3", description="Non-negative remediation budget (exact decimal string)"),
+    order: str = Query(..., description="Comma-separated event order to apply, e.g. 'e3,e2'"),
     max_events: int | None = Query(None, ge=1, le=500),
     min_events: int = Query(3, ge=0, le=500),
     max_hops: int = Query(3, ge=1, le=20),
 ):
-    """Budget-feasible best coalition using policy remediation costs.
-    Clearly labels results as using placeholder uniform costs while all policy costs equal 1."""
+    """Exploratory Shapley attribution under an order the user chose. Every coalition is replayed in that order
+    (events not named keep their place in the official / canonical order). It is never the official result:
+    only the policy-ordered or PASS attribution is."""
+    core, lc, cv, lim = _load_full_checked(case_id, max_events, min_events, max_hops)
+    chosen = [x.strip() for x in order.split(",") if x.strip()]
+    players = tuple(sorted(cv.players))
+    bad = [x for x in chosen if x not in players]
+    if bad or len(set(chosen)) != len(chosen):
+        raise HTTPException(status_code=422, detail=f"order must name distinct correctable events of this case ({', '.join(players)}); got {', '.join(chosen)}")
+    op = lc.operator()
+    full_sv = cv.subsets.get(",".join(players))
+    official = list(full_sv.order_used) if full_sv is not None and full_sv.order_used else None
+    base = official or list(op.replay(players).order)
+    slots = [i for i, p in enumerate(base) if p in chosen]
+    full_order = list(base)
+    for i, p in zip(slots, chosen):
+        full_order[i] = p
+    from itertools import combinations
+    values: dict[str, str] = {}
+    try:
+        for r in range(len(players) + 1):
+            for S in combinations(players, r):
+                sub_order = [p for p in full_order if p in S]
+                values[",".join(S)] = str(op.replay(S, sub_order).value)
+    except Exception as exc:  # an order that breaks a structural lock
+        raise HTTPException(status_code=422, detail=f"This order cannot be replayed: {exc}") from exc
+    try:
+        from attribution.shapley import compute_shapley
+        shap = compute_shapley(players, values, attribution_allowed=True, classification=cv.classification)
+    except AttributionTooLarge as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    official_sub = [p for p in (official or []) if p in chosen]
+    is_official = cv.classification == "PASS" or (official is not None and official_sub == chosen)
+    return {
+        "source": core.BENCHMARK_SOURCE,
+        "case_id": lc.case_id,
+        "classification": cv.classification,
+        "attribution_allowed": cv.attribution_allowed,
+        "chosen_order": chosen,
+        "full_order": full_order,
+        "official_order": official,
+        "is_official": is_official,
+        "player_metadata": _player_metadata(lc, cv),
+        "coalition_values": values,
+        "attribution": shap.to_dict(include_marginals=True),
+        "note": ("This order is the one the policy uses, so these numbers equal the official attribution."
+                 if is_official else
+                 "What-if only: the policy does not use this order, so these numbers are not the official attribution."),
+    }
+
+
+@router.get("/cases/{case_id}/best-coalition")
+def get_best_coalition(
+    case_id: str,
+    budget: str = Query("3", description="Non-negative remediation budget (exact decimal string)"),
+    costs: str | None = Query(None, description="Money cost per correction, e.g. 'e2:5000,e3:1200'. Omit for policy costs."),
+    max_events: int | None = Query(None, ge=1, le=500),
+    min_events: int = Query(3, ge=0, le=500),
+    max_hops: int = Query(3, ge=1, le=20),
+):
+    """Budget-feasible best coalition. With `costs`, the budget is an amount of money and each correction costs
+    what the user typed; without it, the policy's remediation costs are used (placeholder 1s are labelled)."""
     core, lc, cv, lim = _load_full_checked(case_id, max_events, min_events, max_hops)
     table = _cached_table(lc, cv, lim)
     try:
+        cost_map = _parse_costs(costs) if costs else None
         result = find_best_coalition(
             table,
             budget,
-            policy=lc.policy.policy,
-            correction_ids=lc.model.correction_ids,
+            costs=cost_map,
+            policy=None if cost_map is not None else lc.policy.policy,
+            correction_ids=None if cost_map is not None else lc.model.correction_ids,
         )
     except (OptimizerError, TypeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

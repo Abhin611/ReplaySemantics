@@ -234,9 +234,10 @@ export default function GraphStage({ result, highlight, building, delay, skipKey
           anchor={{ x: sel.x, y: sel.y }} size={{ w: sel.w, h: sel.h }} onClose={() => setSel(null)} />
       )}
 
-      <button type="button" onClick={onEdit} title="Edit values"
-        className="absolute bottom-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-xl border border-[#d5dce3] bg-white/90 px-3 py-1.5 text-[12.5px] font-semibold text-[#101828] shadow backdrop-blur hover:bg-white">
-        <Pencil size={13} /> Edit
+      <button type="button" onClick={() => onEdit?.(sel?.node?.id || null)} data-testid="graph-edit"
+        title={sel ? `Edit ${sel.node.id} (and any other node) on the Edit Scenario page` : 'Edit any node of this case on the Edit Scenario page'}
+        className="absolute bottom-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-[12.5px] font-bold text-white shadow-lg hover:bg-indigo-700">
+        <Pencil size={13} /> {sel ? `Edit ${sel.node.id}` : 'Edit values'}
       </button>
     </div>
   )

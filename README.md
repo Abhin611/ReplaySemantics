@@ -24,21 +24,27 @@ ReplaySemantics takes a financial loss found in an ERP event log (OCEL 2.0), fin
 - OCEL 2.0 ingestion, the object-centric graph, candidate extraction and order constraints
 - Replay operator, multi-edit cascade, confluence checker and policy resolution
 - 60-case benchmark, scored against the two naive baselines
-- Replay Console, Replay Graph, Replay Analysis, Swap Scenario and Policies pages
+- Replay Console, Replay Graph, Analysis, Swap Scenario, Edit Scenario and Policies pages
 - Landing page, Firebase login, profile, saved event logs, History and Compare
 - Exact Shapley attribution (Member 3): exact fractions, money in `Decimal`, refused for BLOCKED cases
 - Coalition tables with JSON and CSV export, the evidence artifact and an independent verifier
 - Cost-constrained best coalition, the downloadable evidence packet and its SHA-256 hash-chain
 - Attribution page on live data, and the best coalition highlighted on the Swap Scenario graph
+- Best coalition with a money budget: you type what each correction costs and how much money you have
+- What-if attribution for any order: **Show attribution** on Swap Scenario opens the Attribution page with the chosen order next to the official result
+- Edit Scenario page: edit any node, optionally add a swap order, and see the whole graph and every value that moved
+- Analysis page as numbered situations (the original case, then each change you ran), with **Analyse the situations** to compare them
+- Four themes from the palette button in the top bar: Light, Dim (between light and dark), Dark, and Ledger (the project theme: ledger paper, ink and ledger-green)
+- A shorter navigation bar with a **Views** menu, search (Ctrl+K) and notifications
 
 **Not finished**
 
 | Item | Where it stands |
 |---|---|
 | Shapley in `run_case.py` | The production Shapley is merged, but `run_case.py` still uses `provisional_shapley` by default. Switching it is one function argument. |
-| Remediation costs | All 21 policy costs are still 1, so the best coalition only counts corrections. Its results say so on screen. |
+| Remediation costs | The 21 policy costs are still 1. Choose **Money** on the best-coalition card to type your own costs instead. |
 | Audit Log and Settings pages | Sample data, marked `PREVIEW` on screen. |
-| Dashboard "Pending Review" and "Blocked Attributions" cards | Fixed numbers, marked `PREVIEW` on screen. |
+| Dashboard "Blocked Attributions" card on non-benchmark logs | A fixed number, marked `PREVIEW`. On the benchmark it shows the real count of blocked cases. |
 | Real-data verdicts | Logs other than the benchmark stop at stage 2b, because they have no pricing fields ([decision](docs/real_data_scope_decision.md)). |
 | Final integration run (M5) | Not done yet. |
 
@@ -257,17 +263,18 @@ npm run dev
 | Page | Route | What it does | Data |
 |---|---|---|---|
 | Landing, Login | `/`, `/login` | Introduction and sign-in | Real |
-| Dashboard | `/dashboard` | Overview of the active log, or the log picker if none is open | Real, except two preview cards |
+| Dashboard | `/dashboard` | Overview of the active log, or the log picker if none is open. Shows the changes you ran and the blocked cases. | Real |
 | Load log | `/load-log` | Add an event log | Real |
 | Profile | `/profile` | Account details and saved logs | Real |
 | Cases | `/cases` | Cases in the active log, with verdicts on benchmark cases | Real |
 | Replay Console | `/replay-console` | Step through the stages and read the verdict, pairs, rules and trace | Real |
 | Replay Graph | `/replay-graph` | The event graph behind a case | Real |
-| Replay Analysis | `/ledger` | Corrected inputs, posted amounts, swappable pairs, policy summary, and a change panel for edits and swaps | Real |
-| Swap Scenario | `/scenario` | Run chosen events in another order and see what moves | Real |
+| Analysis | `/ledger` | Every change you made to a case as Situation 1, 2, 3… (1 is the original). Each shows what changed, the nodes, totals, policy summary, swappable pairs and description. **Analyse the situations** compares any or all of them. | Real |
+| Swap Scenario | `/scenario` | Run chosen events in another order and see what moves. **Show attribution** and **Edit available** sit beside the order buttons. | Real |
+| Edit Scenario | `/edit` | Change any value in a case (click a node or pick it from the list), optionally add a swap order, press Run, and see the graph, totals and every changed value. The **Edit** button on the Replay Console graph opens it. | Real |
 | History | `/history` | Numbered list of your runs. Tick any two or more to compare them. | Real |
 | Policies | `/policies` | The policy files and the pairs each one leaves unordered | Real |
-| Attribution | `/attribution` | Shapley values, coalition table, best coalition within a budget, evidence artifact and packet downloads | Real (benchmark cases) |
+| Attribution | `/attribution` | Shapley values, coalition table, best coalition within a budget (number of corrections or money), what-if attribution for any order, evidence artifact and packet downloads | Real (benchmark cases) |
 | Audit Log, Settings | `/audit-log`, `/settings` | Placeholders | Preview |
 
 ### Event logs
@@ -383,14 +390,16 @@ All endpoints except `/api/health` need a Firebase token (`Authorization: Bearer
 | `GET /api/benchmark/cases`, `/api/benchmark/verdicts` | Benchmark index and verdicts |
 | `GET /api/cases/{id}/replay` | Stages 1–5 for a case |
 | `GET /api/cases/{id}/hops` | Hop profile and the limits for the full graph |
-| `GET /api/cases/{id}/analysis`, `/pair?a=&b=` | Replay Analysis data, and one pair run both ways |
+| `GET /api/cases/{id}/analysis`, `/pair?a=&b=` | Analysis data for one case, and one pair run both ways |
 | `GET /api/cases/{id}/scenario?subset=&order=` | A swap scenario |
 | `POST /api/cases/{id}/change` | Edits and swaps in the sequence you choose |
 | `GET /api/cases/{id}/state`, `POST /api/cases/{id}/edit` | Editable fields and a multi-node edit (benchmark cases only) |
 | `GET /api/cases/{id}/attribution` | Exact Shapley values, marginals, and the BLOCKED details when attribution is refused |
 | `GET /api/cases/{id}/coalitions?format=json\|csv` | The coalition table (2^n rows) |
 | `GET /api/cases/{id}/evidence` | The evidence artifact (`valid` or `unavailable`) and its SHA-256 digest |
-| `GET /api/cases/{id}/best-coalition?budget=` | The best coalition within a budget |
+| `GET /api/cases/{id}/best-coalition?budget=&costs=e2:4000,e3:1500` | The best coalition within a budget. With `costs`, the budget is money and each correction costs what you give. |
+| `GET /api/cases/{id}/attribution/what-if?order=e3,e2` | Shapley values with every group of events replayed in the order you choose, and whether that order is the official one |
+| `GET /api/cases/{id}/situations` | The original case and every swap or change you ran on it, each analysed (Analysis page) |
 | `GET /api/cases/{id}/evidence-packet?budget=` | Everything above in one hash-chained packet to download |
 
 `replay`, `state`, `edit`, `scenario`, `analysis`, `pair` and `change` accept the three limits as query parameters. FastAPI's interactive docs are at `http://localhost:8000/docs`.
@@ -413,7 +422,7 @@ All endpoints except `/api/health` need a Firebase token (`Authorization: Bearer
 
 ## Tests and command-line tools
 
-There are 355 Python tests and 146 frontend logic assertions.
+There are 359 Python tests and 146 frontend logic assertions.
 
 ```powershell
 $env:PYTHONPATH="src"; .venv\Scripts\python -m pytest
@@ -512,3 +521,4 @@ ReplaySemantics/
 | Larger cases | 6 cases of up to 15 candidate events, taking the benchmark to 60 |
 | Redesign | New look and animations on every page, History delete, beginner run guide |
 | Attribution (Member 3) | Exact Shapley, coalition tables, evidence artifact and packet, best coalition, hash-chain, live Attribution page |
+| Situations and editing | Money budget, what-if attribution, Edit Scenario page, Analysis as situations, four themes (Light, Dim, Dark, Ledger), Views menu, search and notifications |

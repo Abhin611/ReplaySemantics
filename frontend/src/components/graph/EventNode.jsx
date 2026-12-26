@@ -160,9 +160,9 @@ export default function EventNode({ data }) {
             : `hop ${n.hop}`
           : sc
           ? sc.role === 'corrected'
-            ? `corrected · step ${sc.step}`
+            ? (sc.step != null ? `corrected · step ${sc.step}` : sc.label || 'corrected')
             : sc.role === 'cascaded'
-            ? 'cascaded'
+            ? (sc.label2 || 'cascaded')
             : `hop ${n.hop} · unchanged`
           : n.verdictKind === 'blocked' || n.verdictKind === 'ordered'
           ? `hop ${n.hop} · ⇄ ${n.partners?.length ?? 0}`

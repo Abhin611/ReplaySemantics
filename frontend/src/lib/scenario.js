@@ -32,6 +32,31 @@ export function scenarioPath(caseId, subset, order, limits) {
   return `/scenario?${p.toString()}`
 }
 
+function setLimits(p, limits) {
+  if (!limits) return
+  p.set('max_hops', String(limits.maxHops))
+  p.set('min_events', String(limits.minEvents))
+  if (limits.maxEvents !== null && limits.maxEvents !== undefined && limits.maxEvents !== '') p.set('max_events', String(limits.maxEvents))
+}
+
+// Attribution page for one order of a case; `back` is the page to return to (e.g. the Swap Scenario link)
+export function attributionPath(caseId, order, limits, back) {
+  const p = new URLSearchParams({ case: caseId })
+  if (order && order.length) p.set('order', order.join(','))
+  setLimits(p, limits)
+  if (back) p.set('back', back)
+  return `/attribution?${p.toString()}`
+}
+
+// Edit Scenario page: optionally a node to open first and a swap order to start from
+export function editPath(caseId, { node, swap, limits } = {}) {
+  const p = new URLSearchParams({ case: caseId })
+  if (node) p.set('node', node)
+  if (swap && swap.length) p.set('swap', swap.join(','))
+  setLimits(p, limits)
+  return `/edit?${p.toString()}`
+}
+
 export function parseScenarioParams(params) {
   const list = (v) => (v ? v.split(',').map((s) => s.trim()).filter(Boolean) : [])
   const num = (k, d) => (params.get(k) ? Number(params.get(k)) : d)

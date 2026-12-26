@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ReplaySemantics</title>
+    <script>
+      // apply the saved theme (light, dim, dark or ledger) before the page paints, so it never flashes the wrong one
+      try {
+        var t = localStorage.getItem('rs:theme'), c = document.documentElement.classList
+        if (t === 'dark' || t === 'dim') c.add('dark')
+        if (t === 'dim') c.add('dim')
+        if (t === 'ledger') c.add('ledger')
+      } catch (e) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
