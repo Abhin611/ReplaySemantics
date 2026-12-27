@@ -1,7 +1,8 @@
 # Real-data scope decision: what runs on VBFA, what runs on the benchmark
 
-**Status: PROPOSED by Member 1 — needs sign-off from Ashwathy and Rohit (and the guide).**
-Sign-off: [ ] Abhin  [ ] Ashwathy  [ ] Rohit  [ ] Guide   Date: ________
+**Status: AGREED.** Abhin presented this scope at the team's last project presentation and Ashwathy, Rohit and the guide
+agreed to it (recorded here on 27 December 2026).
+Sign-off: [x] Abhin  [x] Ashwathy  [x] Rohit  [x] Guide
 
 ## Evidence (reproducible: `tests/test_real_data_scope.py`)
 
@@ -40,7 +41,7 @@ Rules that follow from this:
 * Public OCEL 2.0 logs (Order Management, Procure-to-Pay) are simulated, and none ships with
   discount/tax/FX policy data or deviation ground truth.
 
-## Optional stretch (only after the confluence checker passes the full benchmark)
+## Optional stretch: not planned (invented prices could be mistaken for real results; only after the confluence checker passes the full benchmark)
 
 A clearly labelled **semi-synthetic overlay** on `e977`: a sidecar file assigning invented pricing
 fields to its 8 real candidate events, a reference contract and a policy, so one real event structure

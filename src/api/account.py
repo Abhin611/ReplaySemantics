@@ -165,7 +165,7 @@ def open_log(log_id: int, user: dict = Depends(current_user)):
 class LimitsBody(BaseModel):
     max_events: int | None = None
     min_events: int = 3
-    max_hops: int = 3
+    max_hops: int | None = None  # None: the depth this case needs
 
 
 class ActionRequest(BaseModel):
@@ -217,6 +217,8 @@ def _snapshot(body: ActionRequest) -> dict:
 @router.post("/history")
 def record_action(body: ActionRequest, user: dict = Depends(current_user)):
     active = store.active_log(user["uid"])
+    lim = body.limits
+    lim.max_hops = _core()._limits(body.case_id, lim.max_events, lim.min_events, lim.max_hops)[2]  # record what was used
     params = body.model_dump()
     latest = store.latest_action(user["uid"])
     # opening the same swap page, or the same fix report, again is not a new action
@@ -302,12 +304,13 @@ def _situation_from_action(core, case_id: str, a: dict) -> dict:
 
 
 @router.get("/cases/{case_id}/situations")
-def get_situations(case_id: str, max_events: int | None = None, min_events: int = 3, max_hops: int = 3,
+def get_situations(case_id: str, max_events: int | None = None, min_events: int = 3, max_hops: int | None = None,
                    user: dict = Depends(current_user)):
     """Situation 1 is the case as recorded; every swap or change the user ran on this case (in this event log) is
     one more situation, oldest first, each analysed the same way as situation 1."""
     core = _core()
-    lc = core._benchmark_case(case_id, (max_events, min_events, max_hops))
+    max_events, min_events, max_hops = lim = core._limits(case_id, max_events, min_events, max_hops)
+    lc = core._benchmark_case(case_id, lim)
     from replay_core.ledger import analyse
 
     active = store.active_log(user["uid"])

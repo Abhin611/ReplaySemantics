@@ -129,7 +129,8 @@ def run_scenario(
         raise ScenarioError("choose at least one event to correct")
     for n in ids:
         if n not in cv.players:
-            raise ScenarioError(f"{n!r} is not a correctable event of this case (players: {list(cv.players)})")
+            can = f"these can: {', '.join(cv.players)}" if cv.players else "no event in this case can"
+            raise ScenarioError(f"{n!r} cannot be used here ({can})")
     if len(ids) > MAX_SCENARIO_EVENTS:
         raise ScenarioError(f"a change may contain at most {MAX_SCENARIO_EVENTS} events")
     S = tuple(sorted(ids))
@@ -230,6 +231,8 @@ def run_scenario(
         "orders": light, "orders_agree": len(nets) <= 1,
         "legit_order_count": len(legit), "order_groups_total": len(nets), "groups_truncated": truncated,
         "order_spread": _d(max(nets) - min(nets)),
+        # how far apart the orders are in the verdict's own check; a swap of the recorded values can hide it
+        "verdict_spread": _d(max(sv.distinct_nets) - min(sv.distinct_nets)),
         "selected_order": selected, "authoritative_order": authoritative_order,
         "selected": sel, "shapley": shap,
         "mode": "swap" if is_swap else "correction",

@@ -122,6 +122,16 @@ def test_api_limits_apply_to_benchmark_cases_and_are_part_of_the_cache_key(clien
     assert client.get(f"/api/cases/{cid}/hops").json()["suggested_max_hops"] == 5
 
 
+def test_a_benchmark_case_uses_the_depth_it_needs_when_none_is_given(client, truth):
+    cid = _case(truth, "BOTH", 5, blocked=True)
+    for page in ("analysis", "replay"):
+        r = client.get(f"/api/cases/{cid}/{page}").json()
+        assert r["limits"]["limits"]["max_hops"] == 5 and r["limits"]["complete"], page
+    from api import app as m
+    assert m._limits(cid, None, 3, 2) == (None, 3, 2)  # a depth the user chose is kept
+    assert m._limits("e977", None, 3, None) == (None, 3, 3)  # real SAP events stay at 3
+
+
 def test_api_class_chips_and_new_endpoints(client, truth):
     rows = client.get("/api/benchmark/cases").json()["cases"]
     assert len(rows) == 60 and all(r["resolution_class"] and r["hops"] for r in rows)

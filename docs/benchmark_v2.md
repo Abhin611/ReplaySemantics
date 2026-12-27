@@ -47,7 +47,7 @@ Six larger cases follow the matrix (`LARGE_SPECS`), two per case-level verdict. 
 | RSC-2026-00060 | BLOCKED | 15 | discount, tax, rounding, quantity, currency | 4 | -002 |
 
 The rest of each case is context events. The money model allows one tax, rounding, price, quantity and currency event, and
-the oracle's soft cap is 7 correctable events (the checker's limit is 10), so 15 events cannot all move money. Context events
+the oracle's soft cap is 7 correctable events (the checker searches up to 10 directly), so 15 events cannot all move money. Context events
 still make the traversal, the graph and the order constraints larger.
 Depth comes from chains of context events (they move no money), so the graph grows deep, not wide. A "hop" is one step through a
 linked document; the deepest *correctable* event defines a case's depth. `generate_matrix_benchmark` fails loudly if any quota is missed.
@@ -63,9 +63,10 @@ All 60 cases together:
 | Score | ReplaySemantics 1.00 accuracy / 0.00 false attribution; naive sequential 0.27 / 0.18; naive split 0.27 / 0.23 |
 
 ## 4. Limits (all cases)
-`min_events` (warn only), `max_events` (none by default), `max_hops` (3 by default). The default therefore does not see 4- and
-5-hop events: the result is marked **partial** and says what to raise. A case's public `suggested_max_hops` (read off the public
-log) is a hint; only the scoring harness applies it, explicitly. Completeness uses only public data: no correctable event may be
+`min_events` (warn only), `max_events` (none by default), `max_hops`. A case's public `suggested_max_hops` (read off the public
+log) is the depth its correctable events need. The scorers use it, and so does the website when no `max_hops` is given, so all 60
+cases are complete by default (12 of them need 4 or 5 hops). Real SAP logs use 3. Choosing a smaller depth marks the result
+**partial** and says what to raise. Completeness uses only public data: no correctable event may be
 dropped or lie beyond `max_hops`, and the kept events must explain the case's stated realised loss.
 
 ## 5. Swaps on the pages
@@ -79,9 +80,13 @@ frozen domain; the pipeline, the compliant net and every correction are unchange
 * The oracle (`reference_sim.py`) is written by the same team, so 100% means agreement with that model, not real-world truth.
 * The domain is small (7 correction types) and the arithmetic basic by design; a tiered discount / cap would be the next rule.
 * Discounts are rate-based. A fixed-amount discount is not modelled, and is recorded as future scope.
-* The exact checker is exponential in correctable events (10 is the refusal limit); real SAP events (20 candidates) have no
+* The exact checker is exponential in correctable events. Up to 10 are searched directly; 11 to 14 are answered when they split into
+  groups of at most 10 that cannot affect each other, and refused otherwise (never estimated). Real SAP events (20 candidates) have no
   pricing fields and stop at stages 1-2b.
 * "Swappable" is defined on the pair alone, starting from C; a pair that only disagrees in the presence of a third node is
   still caught by the subset summary, not by the pair list.
 * Multi-hop depth is built with context events, which makes deep graphs possible but synthetic.
-* Shapley (still the provisional exact routine) is intentionally outside the new view.
+* Orders are compared exactly: a difference below one cent still counts as a disagreement. RSC-2026-00008 is BLOCKED by 0.00225.
+  A tolerance would unblock it and contradict the sealed truth, so none is applied. (The scorer's 0.001 tolerance only compares
+  the system's numbers with the truth; it never decides a verdict.)
+* Shapley (`attribution.shapley`, exact) is intentionally outside the new view.

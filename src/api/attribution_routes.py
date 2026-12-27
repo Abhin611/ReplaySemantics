@@ -44,10 +44,10 @@ def _core():
     return core
 
 
-def _load_full_checked(case_id: str, max_events: int | None, min_events: int, max_hops: int):
+def _load_full_checked(case_id: str, max_events: int | None, min_events: int, max_hops: int | None):
     """Load a benchmark case and its FULL active-node CaseVerdict via `_checked_case_cached`."""
     core = _core()
-    lim = (max_events, min_events, max_hops)
+    lim = core._limits(case_id, max_events, min_events, max_hops)
     # Reuse app.py's exact 404/422 gating (active log check, VBFA refusal, missing benchmark)
     core._benchmark_case(case_id, lim)
     try:
@@ -102,7 +102,7 @@ def get_attribution(
     case_id: str,
     max_events: int | None = Query(None, ge=1, le=500),
     min_events: int = Query(3, ge=0, le=500),
-    max_hops: int = Query(3, ge=1, le=20),
+    max_hops: int | None = Query(None, ge=1, le=20),
 ):
     """Exact Shapley attribution over the full-case confluence verdict."""
     core, lc, cv, lim = _load_full_checked(case_id, max_events, min_events, max_hops)
@@ -152,7 +152,7 @@ def get_coalitions(
     format: str = Query("json", pattern="^(json|csv)$"),
     max_events: int | None = Query(None, ge=1, le=500),
     min_events: int = Query(3, ge=0, le=500),
-    max_hops: int = Query(3, ge=1, le=20),
+    max_hops: int | None = Query(None, ge=1, le=20),
 ):
     """Deterministic coalition table in JSON or CSV."""
     core, lc, cv, lim = _load_full_checked(case_id, max_events, min_events, max_hops)
@@ -176,7 +176,7 @@ def get_evidence(
     case_id: str,
     max_events: int | None = Query(None, ge=1, le=500),
     min_events: int = Query(3, ge=0, le=500),
-    max_hops: int = Query(3, ge=1, le=20),
+    max_hops: int | None = Query(None, ge=1, le=20),
 ):
     """Deterministic canonical evidence artifact (valid or unavailable)."""
     core, lc, cv, lim = _load_full_checked(case_id, max_events, min_events, max_hops)
@@ -227,7 +227,7 @@ def get_what_if_attribution(
     order: str = Query(..., description="Comma-separated event order to apply, e.g. 'e3,e2'"),
     max_events: int | None = Query(None, ge=1, le=500),
     min_events: int = Query(3, ge=0, le=500),
-    max_hops: int = Query(3, ge=1, le=20),
+    max_hops: int | None = Query(None, ge=1, le=20),
 ):
     """Exploratory Shapley attribution under an order the user chose. Every coalition is replayed in that order
     (events not named keep their place in the official / canonical order). It is never the official result:
@@ -287,7 +287,7 @@ def get_best_coalition(
     costs: str | None = Query(None, description="Money cost per correction, e.g. 'e2:5000,e3:1200'. Omit for policy costs."),
     max_events: int | None = Query(None, ge=1, le=500),
     min_events: int = Query(3, ge=0, le=500),
-    max_hops: int = Query(3, ge=1, le=20),
+    max_hops: int | None = Query(None, ge=1, le=20),
 ):
     """Budget-feasible best coalition. With `costs`, the budget is an amount of money and each correction costs
     what the user typed; without it, the policy's remediation costs are used (placeholder 1s are labelled)."""
@@ -319,7 +319,7 @@ def get_evidence_packet(
     budget: str | None = Query(None, description="Optional non-negative remediation budget"),
     max_events: int | None = Query(None, ge=1, le=500),
     min_events: int = Query(3, ge=0, le=500),
-    max_hops: int = Query(3, ge=1, le=20),
+    max_hops: int | None = Query(None, ge=1, le=20),
 ):
     """Consolidated, deterministic, hash-chained downloadable evidence packet."""
     core, lc, cv, lim = _load_full_checked(case_id, max_events, min_events, max_hops)

@@ -34,9 +34,7 @@ cd frontend; npm.cmd run build; cd ..
 
 ## Needs Member 1 (Optional / Informational)
 
-- Apply `docs/member3_readme_patch.md` to `README.md` when ready.
-- Optional: switch default `shapley_fn` in `src/replay_core/run_case.py` from `provisional_shapley` to `attribution.shapley.shapley_adapter` after team review (currently passed explicitly by `attribution.harness`).
-- Informational: `src/api/app.py:931` uses deprecated `@app.on_event("startup")` (FastAPI emits a warning).
+Done: the README is updated, the production Shapley is the default in `run_case.py`, and the API uses a lifespan handler.
 
 ## Needs Member 2 (Blockers / Enhancements)
 

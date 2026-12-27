@@ -23,8 +23,6 @@ from __future__ import annotations
 
 import argparse
 import json
-from collections import defaultdict
-from decimal import Decimal
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -33,72 +31,17 @@ from attribution.shapley import compute_shapley_from_verdict, shapley_adapter
 from policy_engine.benchmark.evaluate import TOL, load_truth, score_case
 from replay_core.baselines import naive_sequential, naive_split
 from replay_core.benchmark_io import load_benchmark_index
+from replay_core.benchmark_run import aggregate, rate
 from replay_core.run_case import run_case
 
 SYSTEMS = ("replaysemantics", "naive_sequential", "naive_split")
 HARNESS_VERSION = "1.0.0"
 
 
-def _rate(num: int, den: int) -> float | None:
-    return None if den == 0 else round(num / den, 4)
-
-
-def _wrong_number(res: dict[str, Any]) -> bool:
-    return Decimal(res.get("max_abs_shapley_error", "0")) > TOL
-
-
 def _aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    valid = [r for r in rows if r["truth_classification"] != "BLOCKED"]
-    invalid = [r for r in rows if r["truth_classification"] == "BLOCKED"]
-    coal_ok = lambda r: Decimal(r.get("max_abs_coalition_error", "0")) <= TOL
-    by_family: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for r in rows:
-        by_family[r["family"]].append(r)
-
-    eff_checked = [r for r in rows if r.get("efficiency_holds") is not None]
-    return {
-        "cases": len(rows),
-        "classification_accuracy": _rate(sum(1 for r in rows if r["classification_correct"]), len(rows)),
-        "valid_cases": len(valid),
-        "invalid_cases": len(invalid),
-        "valid_acceptance": _rate(
-            sum(
-                1
-                for r in valid
-                if r["predicted_classification"] != "BLOCKED"
-                and r["classification_correct"]
-                and not _wrong_number(r)
-                and coal_ok(r)
-                and not r["false_attribution"]
-            ),
-            len(valid),
-        ),
-        "invalid_rejection": _rate(
-            sum(1 for r in invalid if r["predicted_classification"] == "BLOCKED" and r["attribution_withheld_correctly"]),
-            len(invalid),
-        ),
-        "false_attribution_rate": _rate(sum(1 for r in rows if r["false_attribution"]), len(rows)),
-        "false_attribution_on_blocked": _rate(sum(1 for r in invalid if r["false_attribution"]), len(invalid)),
-        "false_attribution_on_valid": _rate(sum(1 for r in valid if r["false_attribution"]), len(valid)),
-        "efficiency_pass_rate": _rate(sum(1 for r in eff_checked if r["efficiency_holds"]), len(eff_checked)),
-        "max_abs_shapley_error": str(
-            max((Decimal(r["max_abs_shapley_error"]) for r in rows if "max_abs_shapley_error" in r), default=Decimal(0))
-        ),
-        "max_abs_coalition_error": str(
-            max(
-                (Decimal(r["max_abs_coalition_error"]) for r in rows if "max_abs_coalition_error" in r),
-                default=Decimal(0),
-            )
-        ),
-        "by_family": {
-            f: {
-                "n": len(rs),
-                "classification_correct": sum(1 for r in rs if r["classification_correct"]),
-                "false_attribution": sum(1 for r in rs if r["false_attribution"]),
-            }
-            for f, rs in sorted(by_family.items())
-        },
-    }
+    """The shared scoring rule (`replay_core.benchmark_run.aggregate`) plus the Shapley efficiency check."""
+    checked = [r for r in rows if r.get("efficiency_holds") is not None]
+    return {**aggregate(rows), "efficiency_pass_rate": rate(sum(1 for r in checked if r["efficiency_holds"]), len(checked))}
 
 
 def run_evaluation_harness(root: str | Path) -> dict[str, Any]:
@@ -110,7 +53,6 @@ def run_evaluation_harness(root: str | Path) -> dict[str, Any]:
 
     for cid in ids:
         t = truth[cid]
-        # Production Shapley passed explicitly via shapley_fn (run_case.py untouched)
         run = run_case(root, cid, shapley_fn=shapley_adapter)
         prod_shap = compute_shapley_from_verdict(run.verdict)
         op = run.loaded.operator()

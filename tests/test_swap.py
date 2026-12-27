@@ -140,3 +140,11 @@ def test_run_change_starts_from_the_books_and_keeps_edits():
     assert Decimal(edited["runs"][0]["state"]["e3"]["rate"]) == Decimal("0.20")  # the swap does not put the rate back
     assert Decimal(edited["runs"][0]["state"]["e3"]["amount"]) == Decimal("0.20") * Decimal("11520.21")
     assert analyse(lc)["editable"]["e3"]["rate"] == "0.11"  # the panel opens on the recorded value
+
+
+def test_a_blocked_swap_reports_the_sub_cent_difference_behind_the_verdict():
+    lc = load_benchmark_case(BENCHMARK, "RSC-2026-00008", max_hops=2)
+    view, cv = ledger_view(lc)
+    s = run_scenario(lc, cv, ["e2", "e3"], op=SwapOperator(lc.model))
+    assert s["exploratory"] and s["orders_agree"]  # the recorded values give one total either way...
+    assert Decimal(s["verdict_spread"]) == Decimal("0.00225")  # ...but the corrected values do not, and that counts

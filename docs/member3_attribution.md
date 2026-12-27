@@ -81,7 +81,7 @@ Top-level required keys: `schema_version`, `status`, `evidence_status`, `source`
 - **Formatting:** Decimals serialize as plain strings without exponent notation (`1E-6` → `"0.000001"`, `1E+12` → `"1000000000000"`). Six-decimal display rounding uses `ROUND_HALF_EVEN` (Python's default) to match `provisional_shapley` and the sealed truth; exact `Fraction` values remain unrounded.
 - **Verdict strings:** Always `POLICY_ORDERED` (underscore) in API/artifacts; UI displays `POLICY-ORDERED` (hyphen).
 - **Determinism:** Sorted keys (`sort_keys=True`), compact canonical JSON (`separators=(",", ":")`, `ensure_ascii=False`), sorted players, subsets sorted by `(size, members)`, LF CSV line endings, no timestamps/UUIDs/paths inside hashed payloads. Verified identical across `PYTHONHASHSEED=0, 42, 12345`.
-- **Player cap:** `MAX_PLAYERS = 10` (matching `ConfluenceChecker.MAX_PLAYERS`). Exceeding it returns a clear error / HTTP `422` — never silent truncation.
+- **Player cap:** `MAX_PLAYERS = 14` (matching `ConfluenceChecker.MAX_TOTAL_PLAYERS`; above 10 events the checker needs independent groups, and the per-step `marginals` are left out of the JSON). Exceeding it returns a clear error / HTTP `422` — never silent truncation.
 
 ## 6. Known Limitations & External Dependencies
 

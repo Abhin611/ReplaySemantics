@@ -256,7 +256,17 @@ export default function Scenario() {
           <div className="mt-3 flex items-start gap-2 rounded-lg bg-status-blockedBg px-3 py-2 text-[12px] leading-snug text-status-blocked">
             <AlertTriangle size={14} className="mt-0.5 shrink-0" />
             <span>
-              {s.note} The orders differ by <b className="font-mono">{formatPrecise(s.order_spread)}</b>.
+              {s.note}{' '}
+              {s.orders_agree ? (
+                <>
+                  Swapping the recorded values happens to give one total, but once the values are corrected the orders differ by{' '}
+                  <b className="font-mono">{formatPrecise(s.verdict_spread)}</b>. Even a difference below one cent counts.
+                </>
+              ) : (
+                <>
+                  The orders differ by <b className="font-mono">{formatPrecise(s.order_spread)}</b>.
+                </>
+              )}
             </span>
           </div>
         )}

@@ -41,16 +41,26 @@ keep the set of DISTINCT STATES reached at each ideal, not the set of orders.
 This is exactly the definition of `policy_engine.ordering.probe_subset` (adjacent
 swap of an unlocked pair changes the final net) -- the test-suite asserts the two
 agree on every subset of every benchmark case -- at a small fraction of the cost.
+
+More than 10 correctable events
+-------------------------------
+The search is exponential, so above MAX_PLAYERS the events are first split into groups that cannot affect each
+other (`independent_groups`). Each group is searched exactly as above and the results are added together, which gives
+the same verdict, pairs and v(S) for every subset as one big search would (the test-suite checks this on every
+benchmark case and on random cases). If one group alone is above MAX_PLAYERS, or the case is above
+MAX_TOTAL_PLAYERS, the check is refused with a message; nothing is ever sampled or estimated.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from itertools import combinations
 from typing import Any, Iterable, Mapping, Sequence
 
 from policy_engine import CaseState, apply_correction, compute_net
+from policy_engine.domain import CURRENCY, DISCOUNT, GROSS_PRICE, GROSS_QTY, ROUNDING, TAX, pre_rounding
+from policy_engine.loss import compliant_net, loss_of_deviation
 from policy_engine.ordering import (
     BLOCKED, PASS, POLICY_ORDERED, OrderResolution, classify_case, resolve_order,
 )
@@ -60,8 +70,8 @@ from replay_core.replay import ReplayOperator, subset_key
 
 
 class ConfluenceTooLarge(RuntimeError):
-    """The exact subset search would be exponential in the number of players; refuse with a clear message
-    instead of hanging (8 free events take ~2 s, 10 take ~20 s)."""
+    """Too many events affect each other for the exact search (8 free events take ~2 s, 10 take ~20 s), or the case is
+    too large overall. Refuse with a clear message instead of hanging."""
 
 
 class ConfluenceInvariantError(RuntimeError):
@@ -207,6 +217,11 @@ class ConfluenceChecker:
         # so a layer is shared by every subset that contains the ideal.
         self._layers: dict[frozenset, dict[tuple, CaseState]] = {}
         self._nets: dict[tuple, Decimal] = {}
+        # set only for a case with more than MAX_PLAYERS events: see independent_groups()
+        self._groups: tuple[tuple[str, ...], ...] | None = None
+        self._group_search: dict[tuple[str, ...], tuple] = {}
+        self._group_delta: dict[tuple[str, ...], Decimal] = {}
+        self._target: Decimal | None = None
         self.stats = {"corrections_applied": 0, "states_explored": 0, "subsets_checked": 0}
 
     # ---- construction from a loaded benchmark case --------------------------------
@@ -331,6 +346,102 @@ class ConfluenceChecker:
                             break
         return tuple(sorted(nets)), tuple(sorted(pairs)), n_states
 
+    # ---- independent groups (cases with more than MAX_PLAYERS correctable events) -------
+    def _pre(self, state: CaseState) -> Decimal:
+        return pre_rounding(state.nodes, self.ctx)
+
+    def _reachable_pre(self, group: Iterable[str]) -> set[Decimal]:
+        """Every pre-rounding total reachable by correcting any subset of `group`, in any legal order."""
+        g = sorted(group)
+        return {self._pre(st) for r in range(len(g) + 1) for s in combinations(g, r)
+                for st in self._layer(frozenset(s)).values()}
+
+    def independent_groups(self) -> tuple[tuple[str, ...], ...]:
+        """Split the effective players into groups whose effects on the net simply ADD UP, whatever the order.
+
+        Two events share a group when one reads the other's stored value, or when their values are multiplied together
+        in the net (price x quantity, and the exchange rate with every amount it converts). Rounding reads everything,
+        but a group that only ever moves the total by whole rounding units cannot change what rounding does, so only
+        the other groups join it. Anything that cannot be shown independent is kept together."""
+        ctx = self.ctx
+        eff = [n for n in self.players if self.op.noop_reason(n) is None]
+        groups: list[set[str]] = [{n} for n in eff]
+
+        def join(*members: str) -> None:
+            hit = [g for g in groups if g & set(members)]
+            if len(hit) > 1:
+                for g in hit:
+                    groups.remove(g)
+                groups.append(set().union(*hit))
+
+        kind = {n: ctx.type_of(n) for n in eff}
+        converted = (GROSS_PRICE, GROSS_QTY, DISCOUNT, TAX)
+        for a, b in combinations(eff, 2):
+            multiplied = {kind[a], kind[b]} == {GROSS_PRICE, GROSS_QTY} or any(
+                kind[x] == CURRENCY and kind[y] in converted for x, y in ((a, b), (b, a)))
+            reads = (kind[b] != ROUNDING and a in ctx.upstream(b)) or (kind[a] != ROUNDING and b in ctx.upstream(a))
+            if multiplied or reads:
+                join(a, b)
+
+        # Rounding matters when it is a player, or when there is no rounding event (then the total is rounded afresh).
+        r = [n for n in eff if kind[n] == ROUNDING]
+        if r or not ctx.nodes_of(ROUNDING):
+            unit = Decimal(1).scaleb(-ctx.rounding_decimals)
+            base = self._pre(self.op.observed)
+            others = [g for g in groups if not g & set(r)]
+            if any(len(g) > self.MAX_PLAYERS for g in others):
+                return self._sorted_groups(groups)  # already too large to analyse
+            uneven = [g for g in others if any((p - base) % unit for p in self._reachable_pre(g))]
+            coupled = set(r).union(*uneven)
+            if coupled:
+                join(*coupled)
+            # a value exactly halfway between two units, or a mode that is not round-to-nearest, breaks the argument
+            inner = coupled - set(r)
+            safe = ctx.rounding_mode in ("ROUND_HALF_UP", "ROUND_HALF_EVEN") and len(inner) <= self.MAX_PLAYERS
+            if not safe or any(abs(p % unit) == unit / 2 for p in self._reachable_pre(inner)):
+                join(*eff)
+
+        # A lock between two groups that EACH depend on order would rule out some combinations: keep them together.
+        for a, b in self.locks:
+            ga, gb = (next((g for g in groups if x in g), None) for x in (a, b))
+            if ga is not None and gb is not None and ga is not gb and len(ga) > 1 and len(gb) > 1:
+                join(a, b)
+        return self._sorted_groups(groups)
+
+    def _sorted_groups(self, groups: Iterable[set[str]]) -> tuple[tuple[str, ...], ...]:
+        return tuple(sorted((tuple(sorted(g)) for g in groups), key=lambda g: min(self._rank[n] for n in g)))
+
+    def _search_groups(self, effective: Sequence[str]):
+        """`_search`, put together from the independent groups: totals add up, order-sensitive pairs are the union."""
+        base = self._net(self._obs_key, self.op.observed)
+        members, nets, pairs = set(effective), {base}, set()
+        for g in self._groups:
+            part = tuple(n for n in g if n in members)
+            if not part:
+                continue
+            if part not in self._group_search:
+                self._group_search[part] = self._search(part)
+            g_nets, g_pairs, _ = self._group_search[part]
+            nets = {n + (m - base) for n in nets for m in g_nets}
+            pairs.update(g_pairs)
+        return tuple(sorted(nets)), tuple(sorted(pairs)), len(nets)
+
+    def _value_groups(self, order: Sequence[str]) -> Decimal:
+        """v(S) for one application order, from the net change of each independent group."""
+        base = self._net(self._obs_key, self.op.observed)
+        net = base
+        for g in self._groups:
+            part = tuple(n for n in order if n in g)
+            if part not in self._group_delta:
+                key, state = self._obs_key, self.op.observed
+                for n in part:
+                    key, state = self._step(key, state, n)
+                self._group_delta[part] = self._net(key, state) - base
+            net += self._group_delta[part]
+        target = compliant_net(self.op.observed, self.ctx) if self._target is None else self._target
+        self._target = target
+        return loss_of_deviation(target - base, self.ctx) - loss_of_deviation(target - net, self.ctx)
+
     # ---- public API ---------------------------------------------------------------
     def check_subset(self, subset: Iterable[str]) -> SubsetVerdict:
         S = tuple(sorted(subset))
@@ -345,7 +456,7 @@ class ConfluenceChecker:
         effective = tuple(n for n in S if self.op.noop_reason(n) is None)
         locks_in = self._locks_among(effective)
         total_pairs = len(effective) * (len(effective) - 1) // 2
-        nets, dis_pairs, n_states = self._search(effective)
+        nets, dis_pairs, _ = (self._search if self._groups is None else self._search_groups)(effective)
         agree = len(nets) <= 1
 
         # invariant: only permutable pairs can disagree (locked pairs are never swapped)
@@ -375,8 +486,7 @@ class ConfluenceChecker:
 
         value = None
         if order is not None:
-            replay = self.op.replay(S, order)
-            value = replay.value
+            value = self.op.replay(S, order).value if self._groups is None else self._value_groups(order)
 
         v = SubsetVerdict(
             subset=S, verdict=verdict, agree=agree, effective=effective,
@@ -391,14 +501,30 @@ class ConfluenceChecker:
         for r in range(len(self.players) + 1):
             yield from combinations(self.players, r)
 
-    MAX_PLAYERS = 10  # exact search over all 2^n subsets; above this a clear error is raised
+    MAX_PLAYERS = 10  # largest set of events that can affect each other; its orders are searched exhaustively
+    MAX_TOTAL_PLAYERS = 14  # largest case overall: every one of the 2^n subsets is still reported
 
     def check_case(self) -> CaseVerdict:
-        if len(self.players) > self.MAX_PLAYERS:
-            raise ConfluenceTooLarge(
-                f"{len(self.players)} correctable events ({', '.join(self.players)}): the exact order check is "
-                f"exponential and is limited to {self.MAX_PLAYERS}. Lower max_events or max_hops to analyse a "
-                "smaller candidate set (the result will then be marked partial).")
+        if len(self.players) <= self.MAX_PLAYERS:
+            return self._check_all()
+        head = f"{len(self.players)} correctable events ({', '.join(self.players)}): "
+        tail = (" Lower max_events or max_hops to analyse a smaller candidate set (the result will then be marked "
+                "partial). Nothing is estimated.")
+        if len(self.players) > self.MAX_TOTAL_PLAYERS:
+            raise ConfluenceTooLarge(f"{head}the exact check covers at most {self.MAX_TOTAL_PLAYERS}.{tail}")
+        # Group results are added together, so carry enough digits for the sums to be exact.
+        with localcontext() as dec:
+            dec.prec = 80
+            groups = self.independent_groups()
+            largest = max(groups, key=len, default=())
+            if len(largest) > self.MAX_PLAYERS:
+                raise ConfluenceTooLarge(
+                    f"{head}{len(largest)} of them affect each other ({', '.join(largest)}), and the exact order "
+                    f"check is limited to {self.MAX_PLAYERS} of those.{tail}")
+            self._groups = groups
+            return self._check_all()
+
+    def _check_all(self) -> CaseVerdict:
         subsets = {}
         for S in self.iter_subsets():
             v = self.check_subset(S)

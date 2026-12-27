@@ -13,4 +13,4 @@
 11. **Cost-Constrained Best Coalition & Path Highlight** — Budget optimization with runner-up & deterministic tie-breaking, indigo dashed halo distinct from swaps/orders, honest placeholder-cost warning.
 12. **Evaluation Harness Results (60 Cases)** — Table comparing ReplaySemantics (`1.00` acc / `0.00` FA / `1.00` rej) vs Naive Sequential (`0.27` / `0.18` / `0.00`) and Naive Split (`0.27` / `0.23` / `0.00`, `124,547.55` max error).
 13. **Verification & Engineering Discipline** — Full pytest suite (original 290 + Member 3 tests), 146 frontend assertions, Vite production build, cross-`PYTHONHASHSEED` determinism, Firebase auth tests.
-14. **Limitations, External Blockers & Next Steps** — Placeholder uniform policy costs (Member 2), no separate oracle version constant (Member 2), VBFA pricing fields unavailable, `MAX_PLAYERS = 10` exponential cap.
+14. **Limitations, External Blockers & Next Steps** — Placeholder uniform policy costs (Member 2), no separate oracle version constant (Member 2), VBFA pricing fields unavailable, exponential cost (at most 10 events that affect each other, 14 in all).

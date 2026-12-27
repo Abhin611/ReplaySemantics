@@ -324,7 +324,7 @@ Values you want to change yourself go through the **Edit** button, which runs on
 
 ### Limits
 
-Every case accepts `min_events` (warns only), `max_events` (no limit by default) and `max_hops` (3 by default). The site draws the entire graph on the first run, and you can narrow it afterwards.
+Every case accepts `min_events` (warns only), `max_events` (no limit by default) and `max_hops` (by default, the depth a benchmark case needs, and 3 for real SAP logs). The site draws the entire graph on the first run, and you can narrow it afterwards.
 
 Nothing is dropped silently: dropped events are listed, and the result is marked **complete** or **partial** with what to raise. Order locks are worked out on all reachable events, then restricted to the kept ones.
 
@@ -365,7 +365,8 @@ Generation fails if any quota is missed. With seed 7, the sealed truth hash in `
 - **Fixed-amount discounts aren't modelled.** Discounts are rate-based, so a fixed dollar amount would behave differently in a swap. This is recorded as future scope.
 - **Only OCEL 2.0 logs load.** Other log formats aren't supported.
 - **Real logs stop at stage 2b.** VBFA has no unit price, discount rate, tax rate or FX fields, so there is nothing to correct.
-- **The exact checker is exponential.** It takes about 2 s for 8 freely permutable events and about 22 s for 10, and it refuses more than 10 correctable events.
+- **The exact checker is exponential.** It takes about 2 s for 8 freely permutable events and about 22 s for 10, so 10 is the limit for events that affect each other. A case with 11 to 14 correctable events is still answered exactly when it splits into independent groups of at most 10. Anything larger is refused with a message, never estimated.
+- **No tolerance on order differences.** Two orders that differ by less than a cent still count as a conflict (`RSC-2026-00008` differs by 0.00225 and is `BLOCKED`).
 - **Benchmark depth is synthetic.** It comes from chains of context events that move no money. The money model allows one tax, rounding, price, quantity and currency event, so 15 events can't all move money.
 - **Large graphs zoom out.** Graphs of 12 to 15 events open at roughly 46–70% zoom.
 
@@ -442,7 +443,7 @@ The free plans have two limits. Render sleeps after 15 idle minutes, and the nex
 
 ## Tests and command-line tools
 
-There are 490 Python tests and 149 frontend logic assertions.
+There are 500 Python tests and 149 frontend logic assertions.
 
 ```powershell
 $env:PYTHONPATH="src"; .venv\Scripts\python -m pytest

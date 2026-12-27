@@ -27,8 +27,12 @@ def deviation(state: CaseState, observed: CaseState, ctx: DomainContext) -> Deci
 
 
 def loss(state: CaseState, observed: CaseState, ctx: DomainContext) -> Decimal:
+    return loss_of_deviation(deviation(state, observed, ctx), ctx)
+
+
+def loss_of_deviation(dev: Decimal, ctx: DomainContext) -> Decimal:
+    """The case's LossSpec applied to an already known N* - net."""
     spec = ctx.reference.loss
-    dev = deviation(state, observed, ctx)
     if spec.kind == "shortfall":
         return max(ZERO, dev)
     if spec.kind == "absolute":

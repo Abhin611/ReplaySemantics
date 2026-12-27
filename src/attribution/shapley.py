@@ -29,7 +29,8 @@ from typing import Any, Mapping, Sequence
 from replay_core.confluence import CaseVerdict, ConfluenceChecker
 from replay_core.replay import subset_key
 
-MAX_PLAYERS = ConfluenceChecker.MAX_PLAYERS
+MAX_PLAYERS = ConfluenceChecker.MAX_TOTAL_PLAYERS
+MAX_LISTED_PLAYERS = 10  # above this the step-by-step terms are left out of the JSON (14 players have 114,688)
 DISPLAY_QUANT = Decimal("0.000001")
 EXACT_DECIMAL_PREC = 28
 
@@ -227,7 +228,10 @@ class ShapleyResult:
                 },
             }
         )
-        if include_marginals and self.marginals is not None:
+        if include_marginals and len(self.players) > MAX_LISTED_PLAYERS:
+            base["marginals"] = None
+            base["marginals_omitted"] = "Too many terms to list; every share can be recomputed from the coalition table."
+        elif include_marginals and self.marginals is not None:
             base["marginals"] = {p: [m.to_dict() for m in self.marginals[p]] for p in self.players}
         else:
             base["marginals"] = None

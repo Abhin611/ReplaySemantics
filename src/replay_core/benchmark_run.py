@@ -7,7 +7,7 @@ and score them against the sealed truth via Ashwathy's `evaluate.py` (the only r
 
     PowerShell:  $env:PYTHONPATH="src"; python -m replay_core.benchmark_run --root data/benchmark --out data/benchmark_results.json
 
-Headline metrics (convenience versions; Member 3's harness owns the final numbers):
+Headline metrics (one definition, shared with Member 3's `attribution.harness`):
   classification_accuracy   predicted verdict == truth verdict
   valid_acceptance          truth not BLOCKED  -> predicted not BLOCKED and numbers match
   invalid_rejection         truth BLOCKED      -> predicted BLOCKED and attribution withheld
@@ -61,14 +61,15 @@ def run_benchmark(root: str | Path) -> dict:
             res["system"] = system
             res["predicted_classification"] = pred["classification"]
             rows[system].append(res)
-    return {"n_cases": len(ids), "metrics": {s: _aggregate(rows[s]) for s in SYSTEMS}, "rows": rows}
+    return {"n_cases": len(ids), "metrics": {s: aggregate(rows[s]) for s in SYSTEMS}, "rows": rows}
 
 
-def _rate(num: int, den: int) -> float | None:
+def rate(num: int, den: int) -> float | None:
     return None if den == 0 else round(num / den, 4)
 
 
-def _aggregate(rows: list[dict]) -> dict:
+def aggregate(rows: list[dict]) -> dict:
+    """The team's one scoring rule (definitions in the module docstring). `attribution.harness` uses it too."""
     valid = [r for r in rows if r["truth_classification"] != "BLOCKED"]
     invalid = [r for r in rows if r["truth_classification"] == "BLOCKED"]
     coal_ok = lambda r: Decimal(r.get("max_abs_coalition_error", "0")) <= TOL
@@ -77,16 +78,16 @@ def _aggregate(rows: list[dict]) -> dict:
         by_family[r["family"]].append(r)
     return {
         "cases": len(rows),
-        "classification_accuracy": _rate(sum(r["classification_correct"] for r in rows), len(rows)),
+        "classification_accuracy": rate(sum(r["classification_correct"] for r in rows), len(rows)),
         "valid_cases": len(valid), "invalid_cases": len(invalid),
-        "valid_acceptance": _rate(sum(1 for r in valid if r["predicted_classification"] != "BLOCKED"
+        "valid_acceptance": rate(sum(1 for r in valid if r["predicted_classification"] != "BLOCKED"
                                       and r["classification_correct"] and not _wrong_number(r) and coal_ok(r)
                                       and not r["false_attribution"]), len(valid)),
-        "invalid_rejection": _rate(sum(1 for r in invalid if r["predicted_classification"] == "BLOCKED"
+        "invalid_rejection": rate(sum(1 for r in invalid if r["predicted_classification"] == "BLOCKED"
                                        and r["attribution_withheld_correctly"]), len(invalid)),
-        "false_attribution_rate": _rate(sum(r["false_attribution"] for r in rows), len(rows)),
-        "false_attribution_on_blocked": _rate(sum(r["false_attribution"] for r in invalid), len(invalid)),
-        "false_attribution_on_valid": _rate(sum(r["false_attribution"] for r in valid), len(valid)),
+        "false_attribution_rate": rate(sum(r["false_attribution"] for r in rows), len(rows)),
+        "false_attribution_on_blocked": rate(sum(r["false_attribution"] for r in invalid), len(invalid)),
+        "false_attribution_on_valid": rate(sum(r["false_attribution"] for r in valid), len(valid)),
         "max_abs_shapley_error": str(max((Decimal(r["max_abs_shapley_error"]) for r in rows
                                           if "max_abs_shapley_error" in r), default=Decimal(0))),
         "max_abs_coalition_error": str(max((Decimal(r["max_abs_coalition_error"]) for r in rows

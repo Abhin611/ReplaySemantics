@@ -26,6 +26,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from itertools import combinations
@@ -112,7 +113,13 @@ async def scope_request(request: Request) -> None:
         _active.set(ActiveLog(log["id"], log["kind"], log["path"], log["label"]))
 
 
-app = FastAPI(title="ReplaySemantics API", version="0.1.0", dependencies=[Depends(scope_request)])
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    threading.Thread(target=_warm_benchmark_cache, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="ReplaySemantics API", version="0.1.0", dependencies=[Depends(scope_request)], lifespan=_lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -395,7 +402,7 @@ def _ocel_table(graph: ObjectCentricGraph, target, result) -> dict:
 
 
 @app.get("/api/cases/{case_id}/replay")
-def run_replay(case_id: str, max_events: int | None = None, min_events: int = 3, max_hops: int = 3):
+def run_replay(case_id: str, max_events: int | None = None, min_events: int = 3, max_hops: int | None = None):
     """
     Runs the pipeline for one case.
 
@@ -403,12 +410,15 @@ def run_replay(case_id: str, max_events: int | None = None, min_events: int = 3,
       no price / discount / tax / FX fields, so there is nothing to replay (see
       docs/real_data_scope_decision.md).
     * Benchmark cases (RSC-...): all five stages run, on synthetic data labelled as such.
-    The three limits (max_events: none by default, min_events, max_hops: 3 by default) apply to EVERY case alike;
-    the response says whether the kept candidate set is complete or partial.
+    The three limits (max_events: none by default, min_events, max_hops) apply to EVERY case alike. When max_hops is
+    left out, a benchmark case uses the depth its log needs and any other case uses 3; the response says whether the
+    kept candidate set is complete or partial.
     """
+    lim = _limits(case_id, max_events, min_events, max_hops)
+    max_hops = lim[2]
     if _is_benchmark_id(case_id):
         try:
-            return _benchmark_replay_response(case_id, (max_events, min_events, max_hops))
+            return _benchmark_replay_response(case_id, lim)
         except ConfluenceTooLarge as exc:
             raise HTTPException(status_code=422, detail=str(exc))
 
@@ -454,7 +464,15 @@ class EditRequest(BaseModel):
     edits: dict[str, dict[str, Any]]
 
 
-DEFAULT_LIMITS = (None, 3, 3)  # (max_events, min_events, max_hops): no event cap, default 3 hops, for every case
+DEFAULT_LIMITS = (None, 3, 3)  # (max_events, min_events, max_hops) when nothing case-specific is known
+
+
+def _limits(case_id: str, max_events: int | None, min_events: int, max_hops: int | None) -> tuple:
+    """(max_events, min_events, max_hops). When the caller names no depth, a benchmark case uses the depth its own log
+    needs, so its result is complete; any other case uses 3."""
+    if max_hops is None:
+        max_hops = _hint_limits(case_id)[2] if _is_benchmark_id(case_id) else DEFAULT_LIMITS[2]
+    return (max_events, min_events, max_hops)
 
 
 def _benchmark_case(case_id: str, limits: tuple = DEFAULT_LIMITS) -> LoadedCase:
@@ -548,10 +566,10 @@ def benchmark_verdicts():
 
 
 @app.get("/api/cases/{case_id}/state")
-def get_case_state(case_id: str, max_events: int | None = None, min_events: int = 3, max_hops: int = 3):
+def get_case_state(case_id: str, max_events: int | None = None, min_events: int = 3, max_hops: int | None = None):
     """Observed state of a benchmark case, the editable fields of each node, and the
     net/loss -- what a node-edit UI needs to render its form."""
-    return _state_payload(case_id, _benchmark_case(case_id, (max_events, min_events, max_hops)))
+    return _state_payload(case_id, _benchmark_case(case_id, _limits(case_id, max_events, min_events, max_hops)))
 
 
 def _state_payload(case_id: str, lc: LoadedCase) -> dict:
@@ -571,10 +589,10 @@ def _state_payload(case_id: str, lc: LoadedCase) -> dict:
 
 
 @app.post("/api/cases/{case_id}/edit")
-def edit_case(case_id: str, body: EditRequest, max_events: int | None = None, min_events: int = 3, max_hops: int = 3):
+def edit_case(case_id: str, body: EditRequest, max_events: int | None = None, min_events: int = 3, max_hops: int | None = None):
     """Multi-node edit with a single cascade (propagate_multi): edit several nodes,
     send them all at once, get every recomputed downstream value back."""
-    lc = _benchmark_case(case_id, (max_events, min_events, max_hops))
+    lc = _benchmark_case(case_id, _limits(case_id, max_events, min_events, max_hops))
     try:
         result = propagate_multi(lc.model, body.edits)
     except PropagationError as exc:
@@ -584,12 +602,12 @@ def edit_case(case_id: str, body: EditRequest, max_events: int | None = None, mi
 
 @app.get("/api/cases/{case_id}/scenario")
 def get_scenario(case_id: str, subset: str, order: str | None = None, max_events: int | None = None,
-                 min_events: int = 3, max_hops: int = 3):
+                 min_events: int = 3, max_hops: int | None = None):
     """Run a change: replay `subset` (comma-separated event ids, e.g. "e1,e2" -- usually one
     order-sensitive pair) and compare the corrected case with the previous one. `order` picks
     which legitimate order to headline (default: the policy's authoritative order). Pure and
     deterministic, so the UI keeps the whole scenario in the URL; nothing is stored."""
-    lim = (max_events, min_events, max_hops)
+    lim = _limits(case_id, max_events, min_events, max_hops)
     _benchmark_case(case_id, lim)  # right 404 / 422 for unknown or real-SAP ids
     try:
         # a swap replays the books as posted; the verdict of each subset still comes from the corrected-ledger check
@@ -607,11 +625,11 @@ def get_scenario(case_id: str, subset: str, order: str | None = None, max_events
 
 
 @app.get("/api/cases/{case_id}/analysis")
-def get_analysis(case_id: str, max_events: int | None = None, min_events: int = 3, max_hops: int = 3):
+def get_analysis(case_id: str, max_events: int | None = None, min_events: int = 3, max_hops: int | None = None):
     """The corrected-ledger view: nodes with corrected inputs and posted amounts, the loss split, the policy summary
     over the posted-amount nodes, the swappable pairs, the resolution class and the description. The limits apply to
     every case; `complete` / `limits.partial_reasons` say when the kept candidate set is not the whole story."""
-    lim = (max_events, min_events, max_hops)
+    lim = _limits(case_id, max_events, min_events, max_hops)
     lc = _benchmark_case(case_id, lim)
     try:
         ex = lc.extraction
@@ -623,9 +641,9 @@ def get_analysis(case_id: str, max_events: int | None = None, min_events: int = 
 
 
 @app.get("/api/cases/{case_id}/pair")
-def get_pair_run(case_id: str, a: str, b: str, max_events: int | None = None, min_events: int = 3, max_hops: int = 3):
+def get_pair_run(case_id: str, a: str, b: str, max_events: int | None = None, min_events: int = 3, max_hops: int | None = None):
     """Run one swappable pair: both orders step by step, posted vs should-be per dependent, authoritative order."""
-    lc = _benchmark_case(case_id, (max_events, min_events, max_hops))
+    lc = _benchmark_case(case_id, _limits(case_id, max_events, min_events, max_hops))
     try:
         return {"source": BENCHMARK_SOURCE, **run_pair(lc, a, b)}
     except LedgerError as exc:
@@ -643,8 +661,8 @@ class ChangeRequest(BaseModel):
 
 @app.post("/api/cases/{case_id}/change")
 def post_change(case_id: str, body: ChangeRequest, max_events: int | None = None, min_events: int = 3,
-                max_hops: int = 3):
-    lc = _benchmark_case(case_id, (max_events, min_events, max_hops))
+                max_hops: int | None = None):
+    lc = _benchmark_case(case_id, _limits(case_id, max_events, min_events, max_hops))
     try:
         return {"source": BENCHMARK_SOURCE, **run_change(lc, body.edits, body.swap, body.sequence)}
     except LedgerError as exc:
@@ -938,11 +956,6 @@ def _warm_benchmark_cache() -> None:
             _analysis_cached(str(BENCHMARK_DIR), cid, *_hint_limits(cid))
     except Exception:  # noqa: BLE001
         pass
-
-
-@app.on_event("startup")
-def _start_benchmark_warmup() -> None:
-    threading.Thread(target=_warm_benchmark_cache, daemon=True).start()
 
 
 app.include_router(account.router)
