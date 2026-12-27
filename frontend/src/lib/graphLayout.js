@@ -71,6 +71,7 @@ export function layoutGraph(graphView, highlightSpec, nodeStatus, scenarioEffect
       if (st) {
         data.verdictKind = st.kind  // not `status`: the API's graph nodes already carry a placeholder `status`
         data.partners = st.partners
+        data.group = st.group
       }
       if (scenarioEffects) data.scenario = scenarioEffects[n.id] ?? { role: 'unchanged', step: null, changes: [] }
       if (flow) data.flow = flow.nodes[n.id] ?? { state: 'idle' }

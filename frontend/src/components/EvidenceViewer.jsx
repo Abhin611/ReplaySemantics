@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Check, CheckCircle2, Copy, Download, ShieldAlert } from 'lucide-react'
 import Card from './Card'
 import { buildDownloadFilename } from '../lib/attributionHelpers'
@@ -14,8 +14,12 @@ function downloadJson(obj, filename) {
   URL.revokeObjectURL(url)
 }
 
+const MAX_SHOWN = 200000 // characters; a case with many corrections has megabytes of evidence
+
 export default function EvidenceViewer({ evidence, packet = null, onDownloadPacket = null }) {
   const [copied, setCopied] = useState(false)
+  const [open, setOpen] = useState(false)
+  const raw = useMemo(() => (open && evidence ? JSON.stringify(evidence, null, 2) : ''), [open, evidence])
   if (!evidence) return null
   const isValid = evidence.evidence_status === 'valid'
   const checks = evidence.validation?.checks || []
@@ -114,13 +118,16 @@ export default function EvidenceViewer({ evidence, packet = null, onDownloadPack
         </div>
       </div>
 
-      <details className="mt-4">
+      <details className="mt-4" onToggle={(e) => setOpen(e.currentTarget.open)}>
         <summary className="cursor-pointer text-[12px] font-semibold text-[#344054] hover:text-[#101828]">
           Inspect raw canonical JSON
         </summary>
         <pre className="mt-2 max-h-[340px] overflow-auto rounded-xl border border-[#e2e6ea] bg-[#0f172a] p-3 font-mono text-[11px] leading-relaxed text-[#e2e8f0]">
-          {JSON.stringify(evidence, null, 2)}
+          {raw.slice(0, MAX_SHOWN)}
         </pre>
+        {raw.length > MAX_SHOWN && (
+          <p className="mt-1 text-[11.5px] text-[#5c6b7a]">Only the start is shown here. Download JSON has the complete file.</p>
+        )}
       </details>
     </Card>
   )

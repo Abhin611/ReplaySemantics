@@ -72,7 +72,7 @@ def _blocked_reason(sv: SubsetVerdict) -> tuple[str | None, str | None]:
     return code, msg
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class CoalitionRow:
     case_id: str
     coalition_id: str  # canonical subset_key ("" for empty set)
@@ -93,7 +93,10 @@ class CoalitionRow:
     def label(self) -> str:
         return self.coalition_id if self.coalition_id else "∅"
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self, compact: bool = False) -> dict[str, Any]:
+        if compact:
+            return {"coalition_id": self.coalition_id, "members": list(self.members), "verdict": self.verdict,
+                    "valid": self.valid, "value": _dec_str(self.value)}
         return {
             "coalition_id": self.coalition_id,
             "label": self.label,
@@ -156,7 +159,10 @@ class CoalitionTable:
     def values_map(self) -> dict[str, Decimal | None]:
         return {r.coalition_id: r.value for r in self.rows}
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self, max_rows: int | None = None, compact: bool = False) -> dict[str, Any]:
+        """`max_rows` lists only the first rows (smallest coalitions); every count still covers the whole table.
+        `compact` keeps only what is needed to work the shares out again (coalition, verdict, value)."""
+        rows = self.rows if max_rows is None else self.rows[:max_rows]
         return {
             "case_id": self.case_id,
             "classification": self.classification,
@@ -167,7 +173,8 @@ class CoalitionTable:
             "blocked_coalitions": self.blocked_count,
             "empty_value": _dec_str(self.empty_value),
             "full_value": _dec_str(self.full_value),
-            "rows": [r.to_dict() for r in self.rows],
+            **({"rows_omitted": len(self.rows) - len(rows)} if len(rows) < len(self.rows) else {}),
+            "rows": [r.to_dict(compact) for r in rows],
         }
 
 
@@ -181,6 +188,7 @@ def build_coalition_table(case_id: str, verdict: CaseVerdict) -> CoalitionTable:
     full_val = full_sv.value if full_sv is not None else None
 
     rows: list[CoalitionRow] = []
+    seen: dict[tuple, tuple] = {}  # equal tuples are stored once: a 16-event case has 65,536 rows
     # Sort strictly by (subset size, canonical member tuple) for total determinism
     for sv in sorted(verdict.subsets.values(), key=lambda s: (len(s.subset), tuple(sorted(s.subset)))):
         members = tuple(sorted(sv.subset))
@@ -191,6 +199,7 @@ def build_coalition_table(case_id: str, verdict: CaseVerdict) -> CoalitionTable:
         applied = tuple(sorted(sv.resolution.applied_rules)) if sv.resolution is not None else ()
         code, reason = _blocked_reason(sv)
         dis_pairs = tuple(sorted(tuple(sorted(p)) for p in sv.disagreeing_pairs))
+        applied, dis_pairs = seen.setdefault(applied, applied), seen.setdefault(dis_pairs, dis_pairs)
         rows.append(
             CoalitionRow(
                 case_id=case_id,

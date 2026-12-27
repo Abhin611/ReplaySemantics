@@ -1507,6 +1507,175 @@
     }
    },
    "suggested_max_hops": 4
+  },
+  {
+   "case_id": "RSC-2026-00061",
+   "ocel_file": "RSC-2026-00061.jsonocel",
+   "target_event_id": "e18",
+   "invoice_object": "INV-00061",
+   "policy_version": "P-2026-Q3-001",
+   "realized_loss": "572010.440000",
+   "reference": {
+    "contract_price": "318.530000",
+    "ordered_quantity": "33.000000",
+    "tax_rate": "0.280000",
+    "fx_rate": "90.250000",
+    "authorized_discount_rates": {
+     "1": "0.050000"
+    },
+    "authorized_adjustments": {
+     "e8": "6315.740000",
+     "e9": "75254.750000",
+     "e10": "19123.680000",
+     "e11": "89404.740000",
+     "e12": "58412.640000",
+     "e13": "50345.030000"
+    },
+    "exceptions": {},
+    "loss": {
+     "kind": "shortfall",
+     "tolerance": "0.000000",
+     "amount": null
+    }
+   },
+   "suggested_max_hops": 3
+  },
+  {
+   "case_id": "RSC-2026-00062",
+   "ocel_file": "RSC-2026-00062.jsonocel",
+   "target_event_id": "e20",
+   "invoice_object": "INV-00062",
+   "policy_version": "P-2026-Q3-001",
+   "realized_loss": "336770.330000",
+   "reference": {
+    "contract_price": "269.760000",
+    "ordered_quantity": "6.000000",
+    "tax_rate": "0.120000",
+    "fx_rate": "90.250000",
+    "authorized_discount_rates": {
+     "1": "0.000000",
+     "2": "0.020000"
+    },
+    "authorized_adjustments": {
+     "e10": "20853.750000",
+     "e11": "99484.070000",
+     "e12": "98682.650000",
+     "e13": "83839.060000",
+     "e14": "60181.780000",
+     "e15": "28459.060000"
+    },
+    "exceptions": {},
+    "loss": {
+     "kind": "shortfall",
+     "tolerance": "0.000000",
+     "amount": null
+    }
+   },
+   "suggested_max_hops": 4
+  },
+  {
+   "case_id": "RSC-2026-00063",
+   "ocel_file": "RSC-2026-00063.jsonocel",
+   "target_event_id": "e21",
+   "invoice_object": "INV-00063",
+   "policy_version": "P-2026-Q3-001",
+   "realized_loss": "429223.380000",
+   "reference": {
+    "contract_price": "145.210000",
+    "ordered_quantity": "17.000000",
+    "tax_rate": "0.050000",
+    "fx_rate": "90.250000",
+    "authorized_discount_rates": {
+     "1": "0.000000",
+     "2": "0.020000"
+    },
+    "authorized_adjustments": {
+     "e9": "41534.150000",
+     "e10": "95523.230000",
+     "e11": "67525.050000",
+     "e12": "24124.520000",
+     "e13": "55658.560000",
+     "e14": "87757.760000",
+     "e15": "46531.800000"
+    },
+    "exceptions": {},
+    "loss": {
+     "kind": "shortfall",
+     "tolerance": "0.000000",
+     "amount": null
+    }
+   },
+   "suggested_max_hops": 3
+  },
+  {
+   "case_id": "RSC-2026-00064",
+   "ocel_file": "RSC-2026-00064.jsonocel",
+   "target_event_id": "e23",
+   "invoice_object": "INV-00064",
+   "policy_version": "P-2026-Q3-001",
+   "realized_loss": "394162.420000",
+   "reference": {
+    "contract_price": "132.310000",
+    "ordered_quantity": "7.000000",
+    "tax_rate": "0.180000",
+    "fx_rate": "83.125000",
+    "authorized_discount_rates": {
+     "1": "0.050000"
+    },
+    "authorized_adjustments": {
+     "e10": "105590.830000",
+     "e11": "102983.800000",
+     "e12": "83208.930000",
+     "e13": "77670.480000",
+     "e14": "59709.710000",
+     "e15": "101493.880000",
+     "e16": "42378.470000",
+     "e17": "80930.910000"
+    },
+    "exceptions": {},
+    "loss": {
+     "kind": "shortfall",
+     "tolerance": "0.000000",
+     "amount": null
+    }
+   },
+   "suggested_max_hops": 4
+  },
+  {
+   "case_id": "RSC-2026-00065",
+   "ocel_file": "RSC-2026-00065.jsonocel",
+   "target_event_id": "e26",
+   "invoice_object": "INV-00065",
+   "policy_version": "P-2026-Q3-001",
+   "realized_loss": "331256.200000",
+   "reference": {
+    "contract_price": "91.930000",
+    "ordered_quantity": "36.000000",
+    "tax_rate": "0.120000",
+    "fx_rate": "1.000000",
+    "authorized_discount_rates": {
+     "1": "0.000000",
+     "2": "0.020000"
+    },
+    "authorized_adjustments": {
+     "e11": "6940.810000",
+     "e12": "24689.630000",
+     "e13": "90094.090000",
+     "e14": "40778.050000",
+     "e15": "110228.290000",
+     "e16": "114236.910000",
+     "e17": "6116.200000",
+     "e18": "39031.520000",
+     "e19": "47953.210000"
+    },
+    "exceptions": {},
+    "loss": {
+     "kind": "shortfall",
+     "tolerance": "0.000000",
+     "amount": null
+    }
+   },
+   "suggested_max_hops": 4
   }
  ]
 }

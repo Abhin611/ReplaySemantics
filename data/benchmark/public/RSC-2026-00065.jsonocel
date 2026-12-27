@@ -1,0 +1,583 @@
+{
+ "objectTypes": [
+  {
+   "name": "Invoice",
+   "attributes": []
+  },
+  {
+   "name": "Order",
+   "attributes": []
+  },
+  {
+   "name": "Account",
+   "attributes": []
+  },
+  {
+   "name": "Document",
+   "attributes": []
+  }
+ ],
+ "eventTypes": [
+  {
+   "name": "Adjust Quantity",
+   "attributes": [
+    {
+     "name": "quantity",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "Apply Discount",
+   "attributes": [
+    {
+     "name": "rate",
+     "type": "string"
+    },
+    {
+     "name": "slot",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "Apply Rounding",
+   "attributes": [
+    {
+     "name": "decimals",
+     "type": "string"
+    },
+    {
+     "name": "mode",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "Apply Tax Code",
+   "attributes": [
+    {
+     "name": "rate",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "Approve Order",
+   "attributes": []
+  },
+  {
+   "name": "Convert Currency",
+   "attributes": [
+    {
+     "name": "fx_rate",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "Create Purchase Order",
+   "attributes": []
+  },
+  {
+   "name": "Insert Invoice",
+   "attributes": []
+  },
+  {
+   "name": "Override Unit Price",
+   "attributes": [
+    {
+     "name": "unit_price",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "Post Invoice",
+   "attributes": []
+  },
+  {
+   "name": "Post Manual Adjustment",
+   "attributes": [
+    {
+     "name": "amount",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "Set Payment Block",
+   "attributes": []
+  }
+ ],
+ "objects": [
+  {
+   "id": "INV-00065",
+   "type": "Invoice",
+   "attributes": [],
+   "relationships": []
+  },
+  {
+   "id": "PO-00065",
+   "type": "Order",
+   "attributes": [],
+   "relationships": []
+  },
+  {
+   "id": "ACC-0065",
+   "type": "Account",
+   "attributes": [],
+   "relationships": []
+  },
+  {
+   "id": "DOC-00065-e1",
+   "type": "Document",
+   "attributes": [],
+   "relationships": []
+  },
+  {
+   "id": "DOC-00065-e2",
+   "type": "Document",
+   "attributes": [],
+   "relationships": []
+  },
+  {
+   "id": "DOC-00065-e22",
+   "type": "Document",
+   "attributes": [],
+   "relationships": []
+  },
+  {
+   "id": "DOC-00065-e3",
+   "type": "Document",
+   "attributes": [],
+   "relationships": []
+  }
+ ],
+ "events": [
+  {
+   "id": "e1",
+   "type": "Set Payment Block",
+   "time": "2026-08-03T15:00:00+00:00",
+   "attributes": [],
+   "relationships": [
+    {
+     "objectId": "INV-00065",
+     "qualifier": "posting"
+    },
+    {
+     "objectId": "DOC-00065-e1",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e2",
+   "type": "Approve Order",
+   "time": "2026-08-03T14:00:00+00:00",
+   "attributes": [],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e1",
+     "qualifier": "linked_document"
+    },
+    {
+     "objectId": "DOC-00065-e2",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e3",
+   "type": "Insert Invoice",
+   "time": "2026-08-03T13:00:00+00:00",
+   "attributes": [],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e2",
+     "qualifier": "linked_document"
+    },
+    {
+     "objectId": "DOC-00065-e3",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e4",
+   "type": "Apply Discount",
+   "time": "2026-08-03T12:00:00+00:00",
+   "attributes": [
+    {
+     "name": "rate",
+     "value": "0.15"
+    },
+    {
+     "name": "slot",
+     "value": "1"
+    }
+   ],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e3",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e5",
+   "type": "Apply Discount",
+   "time": "2026-08-03T12:00:00+00:00",
+   "attributes": [
+    {
+     "name": "rate",
+     "value": "0.11"
+    },
+    {
+     "name": "slot",
+     "value": "2"
+    }
+   ],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e3",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e6",
+   "type": "Apply Tax Code",
+   "time": "2026-08-03T12:00:00+00:00",
+   "attributes": [
+    {
+     "name": "rate",
+     "value": "0.09"
+    }
+   ],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e3",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e7",
+   "type": "Apply Rounding",
+   "time": "2026-08-03T12:00:00+00:00",
+   "attributes": [
+    {
+     "name": "decimals",
+     "value": "0"
+    },
+    {
+     "name": "mode",
+     "value": "ROUND_DOWN"
+    }
+   ],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e3",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e8",
+   "type": "Override Unit Price",
+   "time": "2026-08-03T13:00:00+00:00",
+   "attributes": [
+    {
+     "name": "unit_price",
+     "value": "78.14"
+    }
+   ],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e2",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e9",
+   "type": "Adjust Quantity",
+   "time": "2026-08-03T14:00:00+00:00",
+   "attributes": [
+    {
+     "name": "quantity",
+     "value": "29"
+    }
+   ],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e1",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e10",
+   "type": "Convert Currency",
+   "time": "2026-08-03T13:00:00+00:00",
+   "attributes": [
+    {
+     "name": "fx_rate",
+     "value": "0.9530"
+    }
+   ],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e2",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e11",
+   "type": "Post Manual Adjustment",
+   "time": "2026-08-03T15:00:00+00:00",
+   "attributes": [
+    {
+     "name": "amount",
+     "value": "-31027.58"
+    }
+   ],
+   "relationships": [
+    {
+     "objectId": "INV-00065",
+     "qualifier": "posting"
+    }
+   ]
+  },
+  {
+   "id": "e12",
+   "type": "Post Manual Adjustment",
+   "time": "2026-08-03T15:00:00+00:00",
+   "attributes": [
+    {
+     "name": "amount",
+     "value": "-41520.11"
+    }
+   ],
+   "relationships": [
+    {
+     "objectId": "INV-00065",
+     "qualifier": "posting"
+    }
+   ]
+  },
+  {
+   "id": "e13",
+   "type": "Post Manual Adjustment",
+   "time": "2026-08-03T14:00:00+00:00",
+   "attributes": [
+    {
+     "name": "amount",
+     "value": "79320.28"
+    }
+   ],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e1",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e14",
+   "type": "Post Manual Adjustment",
+   "time": "2026-08-03T14:00:00+00:00",
+   "attributes": [
+    {
+     "name": "amount",
+     "value": "12025.08"
+    }
+   ],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e1",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e15",
+   "type": "Post Manual Adjustment",
+   "time": "2026-08-03T14:00:00+00:00",
+   "attributes": [
+    {
+     "name": "amount",
+     "value": "65535.99"
+    }
+   ],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e1",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e16",
+   "type": "Post Manual Adjustment",
+   "time": "2026-08-03T14:00:00+00:00",
+   "attributes": [
+    {
+     "name": "amount",
+     "value": "91673.09"
+    }
+   ],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e1",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e17",
+   "type": "Post Manual Adjustment",
+   "time": "2026-08-03T14:00:00+00:00",
+   "attributes": [
+    {
+     "name": "amount",
+     "value": "-28416.83"
+    }
+   ],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e1",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e18",
+   "type": "Post Manual Adjustment",
+   "time": "2026-08-03T15:00:00+00:00",
+   "attributes": [
+    {
+     "name": "amount",
+     "value": "-22006.02"
+    }
+   ],
+   "relationships": [
+    {
+     "objectId": "INV-00065",
+     "qualifier": "posting"
+    }
+   ]
+  },
+  {
+   "id": "e19",
+   "type": "Post Manual Adjustment",
+   "time": "2026-08-03T13:00:00+00:00",
+   "attributes": [
+    {
+     "name": "amount",
+     "value": "25080.70"
+    }
+   ],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e2",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e20",
+   "type": "Approve Order",
+   "time": "2026-08-03T14:00:00+00:00",
+   "attributes": [],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e1",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e21",
+   "type": "Insert Invoice",
+   "time": "2026-08-03T12:00:00+00:00",
+   "attributes": [],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e3",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e22",
+   "type": "Create Purchase Order",
+   "time": "2026-08-03T13:00:00+00:00",
+   "attributes": [],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e2",
+     "qualifier": "linked_document"
+    },
+    {
+     "objectId": "DOC-00065-e22",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e23",
+   "type": "Approve Order",
+   "time": "2026-08-03T12:00:00+00:00",
+   "attributes": [],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e3",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e24",
+   "type": "Insert Invoice",
+   "time": "2026-08-03T13:00:00+00:00",
+   "attributes": [],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e2",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e25",
+   "type": "Create Purchase Order",
+   "time": "2026-08-03T12:00:00+00:00",
+   "attributes": [],
+   "relationships": [
+    {
+     "objectId": "DOC-00065-e22",
+     "qualifier": "linked_document"
+    }
+   ]
+  },
+  {
+   "id": "e26",
+   "type": "Post Invoice",
+   "time": "2026-08-03T16:00:00+00:00",
+   "attributes": [],
+   "relationships": [
+    {
+     "objectId": "INV-00065",
+     "qualifier": "posting"
+    },
+    {
+     "objectId": "ACC-0065",
+     "qualifier": "ledger"
+    }
+   ]
+  }
+ ]
+}

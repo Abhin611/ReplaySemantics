@@ -20,7 +20,7 @@ src/attribution/coalitions.py                           src/attribution/shapley.
         ▼                  ▼                                         ▼
 src/attribution/     src/attribution/                          src/attribution/
   optimizer.py         evidence.py                               harness.py
-  BestCoalitionResult  Canonical JSON artifact                   60-case benchmark evaluation
+  BestCoalitionResult  Canonical JSON artifact                   65-case benchmark evaluation
   (budget-feasible,    ("valid" | "unavailable")                 vs naive_sequential & naive_split
    tie-break, warning) + verify_evidence_artifact()
         │                  │
@@ -51,7 +51,7 @@ src/attribution/     src/attribution/                          src/attribution/
 | `optimizer.py` | Cost-constrained best coalition solver | `find_best_coalition`, `resolve_player_costs`, `BestCoalitionResult` |
 | `hash_chain.py` | Tamper-evident SHA-256 link chain | `HashChain`, `build_chain`, `verify_chain`, `ChainVerificationResult` |
 | `packet.py` | Consolidated downloadable packet & independent verifier | `build_evidence_packet`, `verify_evidence_packet`, `export_packet_json` |
-| `harness.py` | 60-case evaluation harness using production Shapley | `run_evaluation_harness`, `main` |
+| `harness.py` | 65-case evaluation harness using production Shapley | `run_evaluation_harness`, `main` |
 | `generate_examples.py` | Reproducible CLI creating `docs/examples/member3/` | `generate_examples`, `main` |
 
 ## 3. API Reference (`src/api/attribution_routes.py`)
@@ -81,7 +81,7 @@ Top-level required keys: `schema_version`, `status`, `evidence_status`, `source`
 - **Formatting:** Decimals serialize as plain strings without exponent notation (`1E-6` → `"0.000001"`, `1E+12` → `"1000000000000"`). Six-decimal display rounding uses `ROUND_HALF_EVEN` (Python's default) to match `provisional_shapley` and the sealed truth; exact `Fraction` values remain unrounded.
 - **Verdict strings:** Always `POLICY_ORDERED` (underscore) in API/artifacts; UI displays `POLICY-ORDERED` (hyphen).
 - **Determinism:** Sorted keys (`sort_keys=True`), compact canonical JSON (`separators=(",", ":")`, `ensure_ascii=False`), sorted players, subsets sorted by `(size, members)`, LF CSV line endings, no timestamps/UUIDs/paths inside hashed payloads. Verified identical across `PYTHONHASHSEED=0, 42, 12345`.
-- **Player cap:** `MAX_PLAYERS = 14` (matching `ConfluenceChecker.MAX_TOTAL_PLAYERS`; above 10 events the checker needs independent groups, and the per-step `marginals` are left out of the JSON). Exceeding it returns a clear error / HTTP `422` — never silent truncation.
+- **Player cap:** `MAX_PLAYERS = 16` (matching `ConfluenceChecker.MAX_TOTAL_PLAYERS`; above 10 events the checker needs independent groups, and the per-step `marginals` are left out of the JSON, and evidence rows keep only coalition, verdict and value). Exceeding it returns a clear error / HTTP `422` — never silent truncation.
 
 ## 6. Known Limitations & External Dependencies
 

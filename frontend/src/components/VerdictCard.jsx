@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ShieldCheck, ShieldAlert, ShieldX, Info, ChevronDown, ChevronRight } from 'lucide-react'
 import Card from './Card'
 import StatusBadge from './StatusBadge'
-import { VERDICTS, REASONS, badgeStatus, subsetRows } from '../lib/verdict'
+import { VERDICTS, REASONS, badgeStatus, groupSentence, subsetRows } from '../lib/verdict'
 import { formatAmount } from '../lib/format'
 
 const ICON = { PASS: ShieldCheck, POLICY_ORDERED: ShieldAlert, BLOCKED: ShieldX }
@@ -69,7 +69,8 @@ export default function VerdictCard({ result }) {
         ))}
       </div>
       <div className="mt-1 text-center text-[10.5px] text-[#667585]">
-        subsets of the {s3.players.length} correctable events ({s3.num_subsets} in total)
+        subsets of the {s3.players.length} correctable events ({s3.num_subsets.toLocaleString()} in total)
+        {groupSentence(result) && <div className="mt-1 leading-snug">{groupSentence(result)}</div>}
       </div>
 
       <div className="mt-3 flex flex-col gap-1 text-[12px]">
@@ -112,12 +113,13 @@ export default function VerdictCard({ result }) {
         className="mt-3 flex items-center gap-1 text-[12px] font-semibold text-[#2a9d8f] hover:underline"
       >
         {showTable ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-        Coalition values v(S) — {rows.length} subsets
+        Coalition values v(S) — {s3.num_subsets.toLocaleString()} subsets
       </button>
       {showTable && (
         <p className="mt-2 text-[11px] leading-snug text-[#5c6b7a]">
           <span className="font-mono font-semibold text-[#344054]">v(S) = loss before − loss after</span> correcting the events in S
           (the loss that disappears when only those events are corrected).
+          {rows.length < s3.num_subsets && ` The first ${rows.length.toLocaleString()} are listed, smallest first; Export CSV on the Attribution page has all of them.`}
         </p>
       )}
       {showTable && (

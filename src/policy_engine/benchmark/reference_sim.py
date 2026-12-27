@@ -25,7 +25,7 @@ from __future__ import annotations
 from decimal import ROUND_DOWN, ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
 from fractions import Fraction
 from itertools import combinations, permutations
-from math import factorial
+from math import factorial, lcm
 from typing import Iterable, Mapping, Sequence
 
 _MODES = {"ROUND_HALF_UP": ROUND_HALF_UP, "ROUND_HALF_EVEN": ROUND_HALF_EVEN, "ROUND_DOWN": ROUND_DOWN}
@@ -214,6 +214,83 @@ def shapley_exact(players: Sequence[str], v: Mapping[frozenset, Fraction]) -> di
     return phi
 
 
+MAX_BRUTE_FORCE = 7  # above this, trying every order of every subset is no longer possible (16 events: 16! orders)
+
+
+def _compute_truth_large(base, events, loss_spec, active, all_ids, structural, pol, n_star, l0, core_cap=MAX_BRUTE_FORCE) -> dict:
+    """compute_truth for a case with many manual adjustments. Every order of the OTHER events (the core) is still tried;
+    an adjustment is then a plain amount on top, by this argument:
+
+      * the net is (gross - discounts + tax) x fx + adjustments, rounded to the cent (stored or fresh rounding);
+      * correcting an adjustment moves the pre-rounding total by d, whatever has been corrected before it;
+      * d is a whole number of cents and the total stays positive, so rounding(x + d) = rounding(x) + d for half-up.
+
+    So correcting it moves the net by exactly d in every order: it never changes a verdict, and net(S) = net(core of S)
+    + the d's in S. The conditions are checked here; a case that breaks one raises OracleTooLarge and is drawn again."""
+    amounts = {i: events[i]["compliant"]["amount"] - events[i]["observed"]["amount"]
+               for i in active if events[i]["kind"] == "adjustment" and not events[i].get("exempt")}
+    core = [i for i in active if i not in amounts]
+    cent = Decimal(1).scaleb(-base["dp"])
+    if len(core) > core_cap:
+        raise OracleTooLarge(f"{len(core)} events besides the adjustments; every order of at most {core_cap} can be tried")
+    if base["mode"] != "ROUND_HALF_UP" or any(d <= 0 or d % cent for d in amounts.values()):
+        raise OracleTooLarge("an adjustment is not a positive number of whole cents")
+    combined = _closure(structural | pol)
+    if any((a, a) in combined for a in active):
+        raise OracleTooLarge("the log and the policy order contradict each other through an adjustment")
+
+    core_net, core_verdict = {}, {}
+    for r in range(len(core) + 1):
+        for S in combinations(core, r):
+            nets = {}
+            for o in _legit(S, structural):
+                led = _Ledger(base, events, _observed_fields(events))
+                led.post_all()
+                for nid in o:
+                    if not events[nid].get("exempt"):
+                        led.raw[nid].update(events[nid]["compliant"])
+                        led.derive(nid)
+                if led.pre() <= 0 or led.net() <= 0:
+                    raise OracleTooLarge("the total is not positive")
+                nets[o] = led.net()
+            verdict, net = "PASS", next(iter(nets.values()))
+            if len(set(nets.values())) > 1:
+                agreed = {n for o, n in nets.items() if all(o.index(a) < o.index(b) for a, b in pol if a in o and b in o)}
+                if len(agreed) != 1:
+                    raise OracleTooLarge("the policy does not settle every order (large cases must be policy-ordered)")
+                verdict, net = "POLICY_ORDERED", agreed.pop()
+            core_net[frozenset(S)], core_verdict[frozenset(S)] = net, verdict
+
+    values, verdicts = {}, {}
+    for r in range(len(active) + 1):
+        for S in combinations(active, r):
+            part = frozenset(i for i in S if i not in amounts)
+            net = core_net[part] + sum((amounts[i] for i in S if i in amounts), Decimal(0))
+            values[S] = Fraction(l0 - loss_of(loss_spec, net, n_star))
+            verdicts[S] = core_verdict[part]
+    phi = _shapley_whole_numbers(active, values)
+    assert sum(phi.values()) == values[tuple(active)] - values[()]
+    return {
+        "candidate_event_ids": all_ids, "active_event_ids": active, "realized_loss": l0, "compliant_net": n_star,
+        "classification": "POLICY_ORDERED" if "POLICY_ORDERED" in verdicts.values() else "PASS",
+        "subset_verdicts": verdicts, "coalition_values": values, "shapley": phi,
+    }
+
+
+def _shapley_whole_numbers(players: Sequence[str], v: Mapping[tuple, Fraction]) -> dict[str, Fraction]:
+    """shapley_exact in another form, quick enough for 16 players: a subset S of size s enters player i's share with
+    weight +(s-1)!(n-s)!/n! when i is in S and -s!(n-s-1)!/n! when it is not."""
+    n, scale = len(players), lcm(*(x.denominator for x in v.values()))
+    total = dict.fromkeys(players, 0)
+    for S, x in v.items():
+        s, whole = len(S), x.numerator * (scale // x.denominator)
+        inside = factorial(s - 1) * factorial(n - s) * whole if s else 0
+        outside = factorial(s) * factorial(n - s - 1) * whole if s < n else 0
+        for i in players:
+            total[i] += inside if i in S else -outside
+    return {i: Fraction(t, factorial(n) * scale) for i, t in total.items()}
+
+
 def compute_truth(
     base: Mapping,
     events: Mapping[str, Mapping],
@@ -241,6 +318,8 @@ def compute_truth(
 
     n_star = compliant_net(base, events)
     l0 = loss_of(loss_spec, simulate(base, events, []), n_star)
+    if len(active) > MAX_BRUTE_FORCE:
+        return _compute_truth_large(base, events, loss_spec, active, all_ids, structural, pol, n_star, l0)
 
     values: dict[frozenset, Fraction | None] = {}
     verdicts: dict[frozenset, str] = {}
@@ -289,7 +368,7 @@ def compute_truth(
 # =============================================================================================
 POSTED_KINDS = frozenset({"discount", "tax", "rounding"})
 INPUT_KINDS = frozenset({"price", "qty", "currency", "adjustment"})
-MAX_ACTIVE_NODES = 7  # soft cap on ACTIVE nodes only (context events are free); the oracle is exponential in them
+MAX_POSTED_NODES = 7  # soft cap on discount / tax / rounding nodes; ledger_truth is exponential in them
 RESOLUTION_CLASSES = ("SWAP_ONLY", "MULTI_EDIT_ONLY", "BOTH", "DIRECT_FIX")
 
 
@@ -319,9 +398,9 @@ def ledger_truth(base, events, loss_spec, policy_dict, structural_pairs_all) -> 
     """structural_pairs_all: (before, after) log locks over ALL events (contexts included); they are closed
     transitively BEFORE being restricted to the posted nodes, so a lock through a context event still holds."""
     active = sorted(i for i, e in events.items() if e["kind"] in ACTIVE_KINDS)
-    if len(active) > MAX_ACTIVE_NODES:
-        raise OracleTooLarge(f"{len(active)} active nodes exceed the oracle cap of {MAX_ACTIVE_NODES}")
     posted = [i for i in active if events[i]["kind"] in POSTED_KINDS and not events[i].get("exempt")]
+    if len(posted) > MAX_POSTED_NODES:
+        raise OracleTooLarge(f"{len(posted)} posted nodes exceed the oracle cap of {MAX_POSTED_NODES}")
     locks = _closure(set(structural_pairs_all))
     n_star = compliant_net(base, events)
     n_obs = simulate(base, events, [])

@@ -1,4 +1,4 @@
-"""Phase 3 full 60-case benchmark sweep verifying invariants I1-I8 on every single case."""
+"""Phase 3 full 65-case benchmark sweep verifying invariants I1-I8 on every single case."""
 from __future__ import annotations
 
 import csv
@@ -49,9 +49,9 @@ def _scan_blocked_leaks(obj: Any, path: str = "$") -> list[str]:
 
 
 @pytest.mark.skipif(not REAL_BENCH.exists(), reason="data/benchmark not present")
-def test_sweep_all_60_cases_invariants():
+def test_sweep_all_65_cases_invariants():
     idx = load_benchmark_index(REAL_BENCH)
-    assert len(idx) == 60
+    assert len(idx) == 65
     seen_classes: set[str] = set()
 
     for cid in sorted(idx):

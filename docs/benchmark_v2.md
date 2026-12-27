@@ -47,25 +47,42 @@ Six larger cases follow the matrix (`LARGE_SPECS`), two per case-level verdict. 
 | RSC-2026-00060 | BLOCKED | 15 | discount, tax, rounding, quantity, currency | 4 | -002 |
 
 The rest of each case is context events. The money model allows one tax, rounding, price, quantity and currency event, and
-the oracle's soft cap is 7 correctable events (the checker searches up to 10 directly), so 15 events cannot all move money. Context events
+the oracle tries every order of at most 7 correctable events (the checker searches up to 10 directly), so 15 events cannot all move money. Context events
 still make the traversal, the graph and the order constraints larger.
 Depth comes from chains of context events (they move no money), so the graph grows deep, not wide. A "hop" is one step through a
 linked document; the deepest *correctable* event defines a case's depth. `generate_matrix_benchmark` fails loudly if any quota is missed.
 
-All 60 cases together:
+### Five split cases (RSC-2026-00061 to 00065)
+
+More than 10 correctable events, so the checker has to split them into independent groups. All are policy-ordered under -001.
+
+| case | candidate events | correctable | affect each other | stand alone | deepest hop |
+|---|---|---|---|---|---|
+| RSC-2026-00061 | 17 | 11 | 5 | 6 adjustments | 3 |
+| RSC-2026-00062 | 19 | 12 | 6 | 6 adjustments | 4 |
+| RSC-2026-00063 | 20 | 13 | 6 | 7 adjustments | 3 |
+| RSC-2026-00064 | 22 | 14 | 6 | 8 adjustments | 4 |
+| RSC-2026-00065 | 25 | 16 | 7 | 9 adjustments | 4 |
+
+The oracle cannot try all 16! orders. It still tries every order of the events that affect each other (at most 7) and adds the
+adjustments as plain amounts, after checking the conditions that make this exact (whole cents, a positive total, half-up rounding);
+a draft that breaks one is drawn again. It does not use the checker's own grouping, and it equals the every-order oracle on every
+small case it accepts (`tests/test_split_benchmark.py`).
+
+All 65 cases together:
 
 | | |
 |---|---|
-| Verdict | PASS 16, POLICY-ORDERED 33, BLOCKED 11 |
-| Class | Direct fix 4, swap only 12, multi-edit only 16, both 28 |
-| Depth | 1 hop 4, 2 hops 20, 3 hops 24, 4 hops 9, 5 hops 3 |
-| Policy | -001 49 cases, -002 6, -003 5 |
-| Score | ReplaySemantics 1.00 accuracy / 0.00 false attribution; naive sequential 0.27 / 0.18; naive split 0.27 / 0.23 |
+| Verdict | PASS 16, POLICY-ORDERED 38, BLOCKED 11 |
+| Class | Direct fix 4, swap only 12, multi-edit only 16, both 33 |
+| Depth | 1 hop 4, 2 hops 20, 3 hops 26, 4 hops 12, 5 hops 3 |
+| Policy | -001 54 cases, -002 6, -003 5 |
+| Score | ReplaySemantics 1.00 accuracy / 0.00 false attribution; naive sequential 0.25 / 0.17; naive split 0.25 / 0.22 |
 
 ## 4. Limits (all cases)
 `min_events` (warn only), `max_events` (none by default), `max_hops`. A case's public `suggested_max_hops` (read off the public
-log) is the depth its correctable events need. The scorers use it, and so does the website when no `max_hops` is given, so all 60
-cases are complete by default (12 of them need 4 or 5 hops). Real SAP logs use 3. Choosing a smaller depth marks the result
+log) is the depth its correctable events need. The scorers use it, and so does the website when no `max_hops` is given, so all 65
+cases are complete by default (15 of them need 4 or 5 hops). Real SAP logs use 3. Choosing a smaller depth marks the result
 **partial** and says what to raise. Completeness uses only public data: no correctable event may be
 dropped or lie beyond `max_hops`, and the kept events must explain the case's stated realised loss.
 
@@ -80,7 +97,7 @@ frozen domain; the pipeline, the compliant net and every correction are unchange
 * The oracle (`reference_sim.py`) is written by the same team, so 100% means agreement with that model, not real-world truth.
 * The domain is small (7 correction types) and the arithmetic basic by design; a tiered discount / cap would be the next rule.
 * Discounts are rate-based. A fixed-amount discount is not modelled, and is recorded as future scope.
-* The exact checker is exponential in correctable events. Up to 10 are searched directly; 11 to 14 are answered when they split into
+* The exact checker is exponential in correctable events. Up to 10 are searched directly; 11 to 16 are answered when they split into
   groups of at most 10 that cannot affect each other, and refused otherwise (never estimated). Real SAP events (20 candidates) have no
   pricing fields and stop at stages 1-2b.
 * "Swappable" is defined on the pair alone, starting from C; a pair that only disagrees in the presence of a third node is

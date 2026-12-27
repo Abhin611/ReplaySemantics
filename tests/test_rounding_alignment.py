@@ -107,4 +107,4 @@ def test_all_attributable_benchmark_cases_match_provisional_shapley_exactly():
         prov = provisional_shapley(cv.players, cv.coalition_values())
         assert prod.is_valid and prod.efficiency_holds, cid
         assert prod.values_display == prov, f"{cid}: {prod.values_display} != {prov}"
-    assert attributable == 49
+    assert attributable == 54

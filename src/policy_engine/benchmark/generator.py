@@ -54,7 +54,7 @@ from pathlib import Path
 from policy_engine.benchmark import reference_sim as ref
 from policy_engine.schema import POLICY_DIR, load_policy
 
-GENERATOR_VERSION = "2.0.0"
+GENERATOR_VERSION = "2.1.0"
 FAMILIES = (
     "single_event", "independent", "interaction", "redundancy",
     "exception", "policy_ordered", "non_confluent",
@@ -674,8 +674,17 @@ LARGE_SPECS = (
     MatrixSpec("SWAP_ONLY", "large_blocked", 3, P3, True, "DTR", candidates=14, verdict="BLOCKED"),
     MatrixSpec("BOTH", "large_blocked", 4, P2, True, "DTR+qty,currency", candidates=15, verdict="BLOCKED"),
 )
+# Five cases with MORE than 10 correctable events, up to 16, so that the checker has to split them into independent groups.
+# All are policy-ordered. A few events that affect each other sit beside manual adjustments, which stand alone.
+SPLIT_SPECS = (
+    MatrixSpec("BOTH", "split_policy_ordered", 3, P1, False, "DTR+price,currency", 17, 6, "POLICY_ORDERED"),        # 11
+    MatrixSpec("BOTH", "split_policy_ordered", 4, P1, False, "DD2TR+qty,currency", 19, 6, "POLICY_ORDERED"),        # 12
+    MatrixSpec("BOTH", "split_policy_ordered", 3, P1, False, "DD2TR+price,qty", 20, 7, "POLICY_ORDERED"),           # 13
+    MatrixSpec("BOTH", "split_policy_ordered", 4, P1, False, "DTR+price,qty,currency", 22, 8, "POLICY_ORDERED"),    # 14
+    MatrixSpec("BOTH", "split_policy_ordered", 4, P1, False, "DD2TR+price,qty,currency", 25, 9, "POLICY_ORDERED"),  # 16
+)
 MATRIX_QUOTAS = {  # the minimums the user asked for; generation FAILS if any is missed
-    "cases": 60, "swap_only_min": 7, "multi_edit_only_min": 10, "both_min": 15,
+    "cases": 65, "swap_only_min": 7, "multi_edit_only_min": 10, "both_min": 15,
     "direct_fix": 4, "blocked": 9, "hops": {1: 4, 2: 20, 3: 21, 4: 6, 5: 3},
 }
 _KIND_OF = {"D": "discount", "D2": "discount2", "T": "tax", "R": "rounding"}
@@ -715,6 +724,8 @@ def _matrix_tree(spec: MatrixSpec, rng: random.Random) -> tuple:
             for j, one in enumerate(inp.split(",")):
                 d_in = rng.randint(1, h)
                 tree.append((f"IN{j}" if j else "IN", one, at_depth(d_in)))
+            for j in range(spec.adjustments):
+                tree.append((f"A{j}", "adjustment", at_depth(rng.randint(1, h))))
     else:  # MULTI_EDIT_ONLY
         v = spec.variant
         if v == "locked":
@@ -872,7 +883,7 @@ def generate_matrix_benchmark(out_dir, seed: int = 7) -> dict:
         for f in d.glob("*"):  # never leave files of an older generation behind
             f.unlink()
     cases, truths = [], []
-    for i, spec in enumerate(MATRIX_SPECS + LARGE_SPECS):
+    for i, spec in enumerate(MATRIX_SPECS + LARGE_SPECS + SPLIT_SPECS):
         c, t = generate_matrix_case(spec, seed, i, i + 1, pub)
         cases.append(c)
         truths.append(t)

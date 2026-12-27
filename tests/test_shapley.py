@@ -192,7 +192,7 @@ def test_real_benchmark_cases_match_provisional_shapley(bench_root):
 @pytest.mark.skipif(not REAL_BENCH.exists(), reason="data/benchmark not present")
 def test_60_case_benchmark_pass_policy_ordered_and_blocked():
     idx = load_benchmark_index(REAL_BENCH)
-    # Pick one PASS, one POLICY_ORDERED, one BLOCKED from the real 60-case benchmark
+    # Pick one PASS, one POLICY_ORDERED, one BLOCKED from the real 65-case benchmark
     found = {}
     for cid in sorted(idx):
         if len(found) == 3:

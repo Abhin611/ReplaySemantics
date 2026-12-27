@@ -3,11 +3,11 @@
     "BLOCKED": {
       "all_verifications_passed": true,
       "case_id": "RSC-2026-00008",
-      "chain_head_hash": "67cbc013d32d98a757e7fb56cf232f6f4962c96b941022c40f65862219bd18bc",
-      "evidence_sha256": "8f139f08185d8fe311ddbf03cb9805ad308b0b2f163cfbdcb0de783c311932a0",
+      "chain_head_hash": "fe8f2b432e0e892077b520fd385438dba6ad643339cd4bd1322c82bea989bcea",
+      "evidence_sha256": "22065dbe56f9b2bf691eba67a672ba9f4bb775b6218efd19a53ae19162ff180d",
       "evidence_status": "unavailable",
       "num_coalitions": 4,
-      "packet_sha256": "806a6443ba923e32c6a404adf6b9493eca13cccba3af2bb38cc25c6968e74cf1",
+      "packet_sha256": "67563f0eb94bbc53dc27fe98d24711ad690ce3ccc7d1dfecf53b82990746b510",
       "players": [
         "e2",
         "e3"
@@ -16,11 +16,11 @@
     "PASS": {
       "all_verifications_passed": true,
       "case_id": "RSC-2026-00010",
-      "chain_head_hash": "46619dcdac64def1b88950b3c25fb3ae7d22682587bff16ec964327f4a92f998",
-      "evidence_sha256": "bb86479d2a4a54c3e3346afe037754389e1b4c1b9cb80b358167ea7fdb53c8d2",
+      "chain_head_hash": "34f9c6fd4a58a29241220b65bc8c94fa107e8f2cdd16a96929b15f57225b4bb4",
+      "evidence_sha256": "f35cf2fff56ee4433a43ca21e904d174c3913b43c490ddf844ef834c3005d56f",
       "evidence_status": "valid",
       "num_coalitions": 8,
-      "packet_sha256": "f282cd69f06037431f563cdc493901182daa92242d30e0f30ac2576742e5f447",
+      "packet_sha256": "27a92d7247b29de318a9f29ef11da48352c21245b4973868dc109cbebb1793d7",
       "players": [
         "e2",
         "e3",
@@ -30,11 +30,11 @@
     "POLICY_ORDERED": {
       "all_verifications_passed": true,
       "case_id": "RSC-2026-00005",
-      "chain_head_hash": "c6fcc71e379896ec80f618554db177285d6eaa3cd1d1f2b262321b5454753291",
-      "evidence_sha256": "9e9ec804b5235cc6b697a7a4a3f9bde6351d01068bb5f47e28d70bd51955117a",
+      "chain_head_hash": "a2dfbc270afb58142f7f3becf59e118ac42ef379936ff3a78a3d37ce3f1e3a44",
+      "evidence_sha256": "0fbe07ae021fc254178e2a1f6da9b54ed8f36df7e1b99e15d642920ab08d7277",
       "evidence_status": "valid",
       "num_coalitions": 4,
-      "packet_sha256": "ba4957768dee37f95c0904b853a6bf06389d22d60300f9879b812bd0a997c474",
+      "packet_sha256": "26e7ae8b1815d20e397b830b9aa842328285de78441d0d38ca1d44dd2a8c4994",
       "players": [
         "e2",
         "e3"

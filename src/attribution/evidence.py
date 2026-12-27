@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from attribution.coalitions import CoalitionTable, build_coalition_table
-from attribution.shapley import ShapleyResult, compute_shapley_from_verdict
+from attribution.shapley import MAX_LISTED_PLAYERS, ShapleyResult, compute_shapley_from_verdict
 from policy_engine.corrections import is_exempt
 from replay_core.benchmark_io import LoadedCase
 from replay_core.confluence import CaseVerdict
@@ -244,7 +244,7 @@ def build_evidence_artifact(
         },
         "policy_resolution": policy_block,
         "candidate_events": _candidate_entries(loaded, verdict),
-        "coalition_table": table.to_dict(),
+        "coalition_table": table.to_dict(compact=len(table.players) > MAX_LISTED_PLAYERS),
         "attribution": shap_dict,
         "financial_result": financial_block,
         "calculation_metadata": {

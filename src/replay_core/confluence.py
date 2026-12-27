@@ -53,7 +53,7 @@ MAX_TOTAL_PLAYERS, the check is refused with a message; nothing is ever sampled 
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal, localcontext
 from itertools import combinations
 from typing import Any, Iterable, Mapping, Sequence
@@ -100,7 +100,7 @@ def transitive_closure(pairs: Iterable[tuple[str, str]]) -> set[tuple[str, str]]
 
 
 # --------------------------------------------------------------------------- results
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)  # slots: a 16-event case holds 65,536 of these
 class SubsetVerdict:
     subset: tuple[str, ...]  # sorted
     verdict: str  # PASS | POLICY_ORDERED | BLOCKED
@@ -109,14 +109,24 @@ class SubsetVerdict:
     unlocked_pairs: int  # pairs actually tested (no structural lock)
     locked_pairs: int  # pairs skipped because the log fixed their order
     disagreeing_pairs: tuple[tuple[str, str], ...]
-    distinct_nets: tuple[Decimal, ...]  # distinct outcomes over legitimate orders
+    nets: tuple[Decimal, ...]  # distinct outcomes over legitimate orders, before `shift` is added
     order_used: tuple[str, ...] | None  # order replayed for v(S); None if BLOCKED
     value: Decimal | None  # v(S); None if BLOCKED
     resolution: OrderResolution | None  # set when the orders disagreed
+    shift: Decimal = Decimal(0)  # split cases: what the events that stand alone add to every outcome
 
     @property
     def key(self) -> str:
         return subset_key(self.subset)
+
+    @property
+    def distinct_nets(self) -> tuple[Decimal, ...]:
+        """The different totals the legitimate orders reach."""
+        if not self.shift:
+            return self.nets
+        with localcontext() as dec:
+            dec.prec = 80
+            return tuple(n + self.shift for n in self.nets)
 
     @property
     def blocked(self) -> bool:
@@ -148,6 +158,8 @@ class CaseVerdict:
     players: tuple[str, ...]
     subsets: Mapping[str, SubsetVerdict]  # key -> verdict, every subset of the players
     stats: Mapping[str, int]
+    groups: tuple[tuple[str, ...], ...] = ()  # events that affect each other, directly or through another event
+    split: bool = False  # were the groups checked separately (more than MAX_PLAYERS events)?
 
     @property
     def blocked_subsets(self) -> tuple[SubsetVerdict, ...]:
@@ -221,6 +233,7 @@ class ConfluenceChecker:
         self._groups: tuple[tuple[str, ...], ...] | None = None
         self._group_search: dict[tuple[str, ...], tuple] = {}
         self._group_delta: dict[tuple[str, ...], Decimal] = {}
+        self._group_union: dict[tuple[tuple[str, ...], ...], tuple] = {}
         self._target: Decimal | None = None
         self.stats = {"corrections_applied": 0, "states_explored": 0, "subsets_checked": 0}
 
@@ -414,17 +427,28 @@ class ConfluenceChecker:
     def _search_groups(self, effective: Sequence[str]):
         """`_search`, put together from the independent groups: totals add up, order-sensitive pairs are the union."""
         base = self._net(self._obs_key, self.op.observed)
-        members, nets, pairs = set(effective), {base}, set()
+        members, shift, several = set(effective), Decimal(0), []
         for g in self._groups:
             part = tuple(n for n in g if n in members)
             if not part:
                 continue
             if part not in self._group_search:
                 self._group_search[part] = self._search(part)
-            g_nets, g_pairs, _ = self._group_search[part]
-            nets = {n + (m - base) for n in nets for m in g_nets}
-            pairs.update(g_pairs)
-        return tuple(sorted(nets)), tuple(sorted(pairs)), len(nets)
+            g_nets = self._group_search[part][0]
+            if len(g_nets) == 1:
+                shift += g_nets[0] - base  # this group moves the total by one fixed amount
+            else:
+                several.append(part)
+        several = tuple(several)
+        if several not in self._group_union:  # shared by every subset with the same order-sensitive part
+            nets, pairs = {base}, set()
+            for part in several:
+                g_nets, g_pairs, _ = self._group_search[part]
+                nets = {n + (m - base) for n in nets for m in g_nets}
+                pairs.update(g_pairs)
+            self._group_union[several] = tuple(sorted(nets)), tuple(sorted(pairs))
+        nets, pairs = self._group_union[several]
+        return nets, pairs, shift
 
     def _value_groups(self, order: Sequence[str]) -> Decimal:
         """v(S) for one application order, from the net change of each independent group."""
@@ -443,6 +467,20 @@ class ConfluenceChecker:
         return loss_of_deviation(target - base, self.ctx) - loss_of_deviation(target - net, self.ctx)
 
     # ---- public API ---------------------------------------------------------------
+    def values_for_order(self, order: Sequence[str], groups: tuple[tuple[str, ...], ...] | None = None) -> dict[str, Decimal]:
+        """v(S) for every subset S when its corrections are always applied in `order`, a permutation of the players.
+        `groups`: the independent groups of a case that was split (CaseVerdict.groups), else None."""
+        self._groups = groups
+        value = (lambda s: self.op.replay(s, s).value) if groups is None else self._value_groups
+        pos = {n: i for i, n in enumerate(order)}
+        out = {}
+        with localcontext() as dec:
+            if groups is not None:
+                dec.prec = 80
+            for S in self.iter_subsets():
+                out[subset_key(S)] = value(tuple(sorted(S, key=pos.__getitem__)))
+        return out
+
     def check_subset(self, subset: Iterable[str]) -> SubsetVerdict:
         S = tuple(sorted(subset))
         for n in S:
@@ -454,9 +492,13 @@ class ConfluenceChecker:
         self.stats["subsets_checked"] += 1
 
         effective = tuple(n for n in S if self.op.noop_reason(n) is None)
+        effective = S if len(effective) == len(S) else effective  # one tuple, not two
         locks_in = self._locks_among(effective)
         total_pairs = len(effective) * (len(effective) - 1) // 2
-        nets, dis_pairs, _ = (self._search if self._groups is None else self._search_groups)(effective)
+        if self._groups is None:
+            (nets, dis_pairs, _), shift = self._search(effective), Decimal(0)
+        else:
+            nets, dis_pairs, shift = self._search_groups(effective)
         agree = len(nets) <= 1
 
         # invariant: only permutable pairs can disagree (locked pairs are never swapped)
@@ -491,8 +533,8 @@ class ConfluenceChecker:
         v = SubsetVerdict(
             subset=S, verdict=verdict, agree=agree, effective=effective,
             unlocked_pairs=total_pairs - len(locks_in), locked_pairs=len(locks_in),
-            disagreeing_pairs=dis_pairs, distinct_nets=nets, order_used=order, value=value,
-            resolution=resolution,
+            disagreeing_pairs=dis_pairs, nets=nets, order_used=order, value=value,
+            resolution=resolution, shift=shift,
         )
         self._cache[fs] = v
         return v
@@ -502,11 +544,14 @@ class ConfluenceChecker:
             yield from combinations(self.players, r)
 
     MAX_PLAYERS = 10  # largest set of events that can affect each other; its orders are searched exhaustively
-    MAX_TOTAL_PLAYERS = 14  # largest case overall: every one of the 2^n subsets is still reported
+    MAX_TOTAL_PLAYERS = 16  # largest case overall: every one of the 2^n subsets is still reported
 
     def check_case(self) -> CaseVerdict:
         if len(self.players) <= self.MAX_PLAYERS:
-            return self._check_all()
+            verdict = self._check_all()  # small enough for one search; the groups are only reported
+            with localcontext() as dec:
+                dec.prec = 80
+                return replace(verdict, groups=self.independent_groups())
         head = f"{len(self.players)} correctable events ({', '.join(self.players)}): "
         tail = (" Lower max_events or max_hops to analyse a smaller candidate set (the result will then be marked "
                 "partial). Nothing is estimated.")
@@ -522,7 +567,7 @@ class ConfluenceChecker:
                     f"{head}{len(largest)} of them affect each other ({', '.join(largest)}), and the exact order "
                     f"check is limited to {self.MAX_PLAYERS} of those.{tail}")
             self._groups = groups
-            return self._check_all()
+            return replace(self._check_all(), groups=groups, split=True)
 
     def _check_all(self) -> CaseVerdict:
         subsets = {}

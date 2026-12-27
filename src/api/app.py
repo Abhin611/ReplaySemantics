@@ -46,7 +46,7 @@ from replay_core.graph import ObjectCentricGraph
 from replay_core.benchmark_io import (
     BenchmarkNotFound, LoadedCase, load_benchmark_case, load_benchmark_index, suggested_max_hops,
 )
-from replay_core.ledger import LedgerError, analyse as ledger_analyse, ledger_view, run_change, run_pair
+from replay_core.ledger import LedgerError, analyse as ledger_analyse, run_change, run_pair
 from replay_core.limits import hop_profile, limit_report
 from policy_engine.schema import POLICY_DIR, list_policies
 from replay_core.confluence import CaseVerdict, ConfluenceChecker, ConfluenceTooLarge, transitive_closure
@@ -610,9 +610,8 @@ def get_scenario(case_id: str, subset: str, order: str | None = None, max_events
     lim = _limits(case_id, max_events, min_events, max_hops)
     _benchmark_case(case_id, lim)  # right 404 / 422 for unknown or real-SAP ids
     try:
-        # a swap replays the books as posted; the verdict of each subset still comes from the corrected-ledger check
-        lc = _load_benchmark_case_cached(str(BENCHMARK_DIR), case_id, *lim)
-        _, cv = _ledger_view_cached(str(BENCHMARK_DIR), case_id, *lim)
+        # a swap replays the books as posted; the verdict of each subset is the one the Replay Console and Attribution show
+        lc, cv = _checked_case_cached(str(BENCHMARK_DIR), case_id, *lim)
     except ConfluenceTooLarge as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     ids = [x for x in subset.split(",") if x]
@@ -620,8 +619,8 @@ def get_scenario(case_id: str, subset: str, order: str | None = None, max_events
     try:
         return {"source": BENCHMARK_SOURCE, **run_scenario(lc, cv, ids, ord_ids, op=SwapOperator(lc.model))}
     except ScenarioError as exc:
-        raise HTTPException(status_code=422, detail=f"{exc}. Only posted-amount events (discount, tax, rounding) can be "
-                            "swapped; if an event is missing here, raise max_hops / max_events so it is part of the case.")
+        raise HTTPException(status_code=422, detail=f"{exc}. Only correctable events can be "
+                            "used; if an event is missing here, raise max_hops / max_events so it is part of the case.")
 
 
 @app.get("/api/cases/{case_id}/analysis")
@@ -729,12 +728,6 @@ def _checked_case_cached(root: str, case_id: str, max_events=None, min_events=3,
 
 
 @lru_cache(maxsize=1024)
-def _ledger_view_cached(root: str, case_id: str, max_events=None, min_events=3, max_hops=3):
-    """(lc_c, cv_c): the corrected-ledger view the Replay Console and the Corrected Scenario page run on."""
-    return ledger_view(_load_benchmark_case_cached(root, case_id, max_events, min_events, max_hops))
-
-
-@lru_cache(maxsize=1024)
 def _analysis_cached(root: str, case_id: str, max_events=None, min_events=3, max_hops=3) -> dict:
     return ledger_analyse(_load_benchmark_case_cached(root, case_id, max_events, min_events, max_hops))
 
@@ -765,9 +758,12 @@ def _add_reference_node(stages: dict, ex) -> None:
     g["edges"].append({"source": target_id, "target": "REF", "shared_objects": []})
 
 
+MAX_LISTED_SUBSETS = 1024  # every case of up to 10 correctable events is listed in full (16 events have 65,536 subsets)
+
+
 def _benchmark_replay_response(case_id: str, limits: tuple = DEFAULT_LIMITS) -> dict:
     lc0 = _load_benchmark_case_cached(str(BENCHMARK_DIR), case_id, *limits)
-    lc, cv = _ledger_view_cached(str(BENCHMARK_DIR), case_id, *limits)  # authorised inputs, posted amounts as posted
+    lc, cv = _checked_case_cached(str(BENCHMARK_DIR), case_id, *limits)  # every correctable event, exactly as Attribution
     ex, cons = lc.extraction, lc.constraints
     op = lc.operator()
     view = SwapOperator(lc0.model)  # what the console SHOWS: the original graph, every value as recorded
@@ -780,6 +776,9 @@ def _benchmark_replay_response(case_id: str, limits: tuple = DEFAULT_LIMITS) -> 
             sensitive.setdefault(b, set()).add(a)
     pair_list = sorted({tuple(p) for sv in cv.subsets.values() for p in sv.disagreeing_pairs})
 
+    listed = sorted(cv.subsets.values(), key=lambda v: (len(v.subset), v.subset))  # as in the coalition table
+    if len(listed) > MAX_LISTED_SUBSETS:
+        listed = listed[:MAX_LISTED_SUBSETS]  # num_subsets keeps the true count; the coalition CSV has every one
     blocked = [sv for sv in cv.subsets.values() if sv.blocked]
     all_applied = sorted({r for sv in cv.subsets.values() if sv.resolution for r in sv.resolution.applied_rules})
     overridden = [o for sv in cv.subsets.values() if sv.resolution for o in sv.resolution.overridden_rules]
@@ -833,23 +832,21 @@ def _benchmark_replay_response(case_id: str, limits: tuple = DEFAULT_LIMITS) -> 
             {"event_id": n, "role": "context", "correction_id": None, "order_sensitive_with": []}
             for n in sorted(op.ctx.node_types)
             if op.ctx.type_of(n) == "context"
-        ] + [
-            # input nodes (price, quantity, rates...) are not re-derived, so no order can matter for them: they are
-            # order-independent and are changed with Edit
-            {"event_id": n, "role": ("exempt" if op.noop_reason(n) == "exempt" else "effective"),
-             "correction_id": lc.model.correction_ids.get(n), "order_sensitive_with": []}
-            for n in sorted(op.ctx.node_types)
-            if op.ctx.type_of(n) not in ("context", "net") and n not in cv.players
         ],
         "stage_3_confluence_checks": {
             "status": "complete",
             "message": f"{distinct_unlocked} of {distinct_unlocked + distinct_locked} pairs of correctable events have no "
                        f"fixed order in the log; each was tested in every subset it belongs to ({len(cv.subsets)} subsets). "
-                       f"{len(pair_list)} of them really change the total when swapped.",
+                       f"{len(pair_list)} of them really change the total when swapped." + (
+                           f" With {len(cv.players)} correctable events the case was split into {len(cv.groups)} independent "
+                           "groups, and each group was checked on its own." if cv.split else ""),
+            "groups": [list(g) for g in cv.groups],  # events that affect each other, directly or through another event
+            "split": cv.split,  # True: the groups were checked one by one instead of all events together
             "distinct_pairs_unlocked": distinct_unlocked,
             "distinct_pairs_locked": distinct_locked,
             "players": list(cv.players),
             "num_subsets": len(cv.subsets),
+            "subsets_listed": len(listed),
             "pairs_tested": cv.stats["pairs_tested"],
             "pairs_skipped_locked": cv.stats["pairs_skipped_locked"],
             "order_sensitive_pairs": [list(p) for p in pair_list],
@@ -859,7 +856,7 @@ def _benchmark_replay_response(case_id: str, limits: tuple = DEFAULT_LIMITS) -> 
                  "order_used": list(sv.order_used) if sv.order_used is not None else None,
                  "disagreeing_pairs": [list(p) for p in sv.disagreeing_pairs],
                  "distinct_nets": [str(x) for x in sv.distinct_nets]}
-                for sv in cv.subsets.values()
+                for sv in listed
             ],
         },
         "stage_4_policy_resolution": {
@@ -887,10 +884,10 @@ def _benchmark_replay_response(case_id: str, limits: tuple = DEFAULT_LIMITS) -> 
                 "every subset has one well-defined outcome" +
                 (" (policy-ordered where orders disagreed)." if cv.classification == "POLICY_ORDERED" else "."))),
             "counts": counts,
-            "coalition_values": {k: (None if v is None else str(v)) for k, v in cv.coalition_values().items()},
+            "coalition_values": {sv.key: (None if sv.value is None else str(sv.value)) for sv in listed},
             "shapley": None,
             "shapley_status": ("withheld: case is BLOCKED" if not cv.attribution_allowed
-                               else "pending: attribution layer (Member 3) not yet wired"),
+                               else "shares are on the Attribution page"),
             "realized_loss": str(view.observed_loss),
             "replay_of_all_corrections": {
                 "order_is_authoritative": order_is_authoritative,

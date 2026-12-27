@@ -36,6 +36,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal
+from heapq import heapify, heappop, heappush
 from itertools import permutations
 from typing import Callable, Iterable, Iterator, Mapping, Sequence
 
@@ -50,7 +51,7 @@ REASON_NO_POLICY_ORDER = "ORDERS_DISAGREE_NO_POLICY_ORDER"
 REASON_POLICY_CYCLE = "POLICY_AND_STRUCTURE_CYCLE"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class OrderResolution:
     status: str  # "NOT_NEEDED" | "RESOLVED" | "UNRESOLVED"
     sequence: tuple[str, ...] = ()
@@ -85,8 +86,8 @@ def _policy_edge_rule(policy: Policy, cid_a: str, slot_a: int, cid_b: str, slot_
     price -> discount -> tax orders price before tax even when no discount
     event is in the subset."""
     if cid_a == cid_b:
-        r = policy.within_type_rule(cid_a)
-        return r.rule_id if (r is not None and slot_a < slot_b) else None
+        r = policy.within_type_rule(cid_a) if slot_a < slot_b else None
+        return r.rule_id if r is not None else None
     if not policy.precedes(cid_a, cid_b):
         return None
     for r in policy.ordering_rules:  # prefer the direct rule on the chain
@@ -147,7 +148,8 @@ def resolve_order(
             applied.append(rid)
 
     combined = structural | policy_edges
-    if _has_cycle(active, combined):
+    sequence = _topological(active, combined, correction_ids, slots)
+    if sequence is None:
         return OrderResolution(status="UNRESOLVED", reason_code=REASON_POLICY_CYCLE,
                                overridden_rules=tuple(overridden))
 
@@ -170,26 +172,16 @@ def resolve_order(
 
     return OrderResolution(
         status="RESOLVED",
-        sequence=tuple(_topological(active, combined, correction_ids, slots)),
+        sequence=tuple(sequence),
         applied_rules=tuple(applied),
         overridden_rules=tuple(overridden),
     )
 
 
-def _has_cycle(nodes: Sequence[str], edges: set[tuple[str, str]]) -> bool:
-    remaining = set(nodes)
-    while remaining:
-        ready = [n for n in remaining if not any((m, n) in edges for m in remaining if m != n)]
-        if not ready:
-            return True
-        remaining.difference_update(ready)
-    return False
-
-
 def _topological(
     nodes: Sequence[str], edges: set[tuple[str, str]], correction_ids: Mapping[str, str | None], slots: Mapping[str, int]
-) -> list[str]:
-    """Deterministic topological order (ties: stage rank, slot, id)."""
+) -> list[str] | None:
+    """Deterministic topological order (ties: stage rank, slot, id). None if the edges form a cycle."""
     from policy_engine.corrections import CORRECTIONS_BY_ID
 
     def key(n: str):
@@ -197,13 +189,22 @@ def _topological(
         rank = STAGE_RANK[CORRECTIONS_BY_ID[cid].node_type] if cid else 99
         return (rank, slots.get(n, 0), n)
 
-    remaining = set(nodes)
+    waiting_for = dict.fromkeys(nodes, 0)
+    after: dict[str, list[str]] = {n: [] for n in nodes}
+    for a, b in edges:
+        waiting_for[b] += 1
+        after[a].append(b)
+    ready = [key(n) for n in nodes if not waiting_for[n]]
+    heapify(ready)
     out: list[str] = []
-    while remaining:
-        ready = sorted((n for n in remaining if not any((m, n) in edges for m in remaining if m != n)), key=key)
-        out.append(ready[0])
-        remaining.remove(ready[0])
-    return out
+    while ready:
+        n = heappop(ready)[2]
+        out.append(n)
+        for m in after[n]:
+            waiting_for[m] -= 1
+            if not waiting_for[m]:
+                heappush(ready, key(m))
+    return out if len(out) == len(waiting_for) else None
 
 
 # ---- reference confluence probe (tests / benchmark; NOT the official checker) ---

@@ -23,8 +23,9 @@ export default function CoalitionTable({ table, onDownloadCsv, downloading = fal
         <div>
           <h2 className="text-[14px] font-bold text-[#101828]">Coalition Table</h2>
           <p className="mt-0.5 text-[11.5px] text-[#5c6b7a]">
-            {table.total_coalitions} subset{table.total_coalitions === 1 ? '' : 's'} ({table.valid_coalitions} valid, {table.blocked_coalitions} blocked).
+            {table.total_coalitions.toLocaleString()} subset{table.total_coalitions === 1 ? '' : 's'} ({table.valid_coalitions} valid, {table.blocked_coalitions} blocked).
             Values come from the real replay engine over all active nodes (synthetic benchmark units).
+            {rows.length < table.total_coalitions && ` The first ${rows.length.toLocaleString()} are listed, smallest first; Export CSV has all of them.`}
           </p>
         </div>
         {onDownloadCsv && (

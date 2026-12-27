@@ -7,7 +7,7 @@ evidence artifacts, cost-constrained best coalitions, and downloadable evidence 
 Rules enforced:
   * Included in api/app.py via a minimal 2-line hook; inherits `scope_request`
     Firebase Authentication and active-log scoping automatically.
-  * Uses the FULL-CASE verdict path (`_checked_case_cached`), NEVER `_ledger_view_cached`,
+  * Uses the FULL-CASE verdict path (`_checked_case_cached`), the same one the Replay Console uses,
     so coalition values and Shapley shares match the full-case replay pipeline and truth.
   * Reuses `_benchmark_case` for identical 404 (unknown case) and 422 (VBFA / non-benchmark
     or ConfluenceTooLarge) error handling.
@@ -30,7 +30,7 @@ from attribution.optimizer import OptimizerError, find_best_coalition
 from attribution.packet import build_evidence_packet
 from attribution.shapley import AttributionTooLarge, compute_shapley_from_verdict
 from policy_engine.corrections import is_exempt
-from replay_core.confluence import ConfluenceTooLarge
+from replay_core.confluence import ConfluenceChecker, ConfluenceTooLarge
 from replay_core.ledger import changed_values, explain_fix
 
 router = APIRouter(prefix="/api")
@@ -140,8 +140,8 @@ def get_attribution(
             "total_coalitions": len(table.rows),
             "valid_coalitions": sum(1 for r in table.rows if r.valid),
             "blocked_coalitions": table.blocked_count,
-            "empty_value": table.to_dict()["empty_value"],
-            "full_value": table.to_dict()["full_value"],
+            "empty_value": table.to_dict(max_rows=0)["empty_value"],
+            "full_value": table.to_dict(max_rows=0)["full_value"],
         },
     }
 
@@ -167,7 +167,7 @@ def get_coalitions(
         "source": core.BENCHMARK_SOURCE,
         "policy_version": lc.policy.policy.policy_version,
         "limits": lc.limits,
-        **table.to_dict(),
+        **table.to_dict(max_rows=core.MAX_LISTED_SUBSETS),  # the CSV always has every row
     }
 
 
@@ -246,13 +246,9 @@ def get_what_if_attribution(
     full_order = list(base)
     for i, p in zip(slots, chosen):
         full_order[i] = p
-    from itertools import combinations
-    values: dict[str, str] = {}
     try:
-        for r in range(len(players) + 1):
-            for S in combinations(players, r):
-                sub_order = [p for p in full_order if p in S]
-                values[",".join(S)] = str(op.replay(S, sub_order).value)
+        values = {k: str(v) for k, v in ConfluenceChecker.from_loaded(lc).values_for_order(
+            full_order, cv.groups if cv.split else None).items()}
     except Exception as exc:  # an order that breaks a structural lock
         raise HTTPException(status_code=422, detail=f"This order cannot be replayed: {exc}") from exc
     try:
@@ -272,7 +268,7 @@ def get_what_if_attribution(
         "official_order": official,
         "is_official": is_official,
         "player_metadata": _player_metadata(lc, cv),
-        "coalition_values": values,
+        "coalition_values": dict(list(values.items())[:core.MAX_LISTED_SUBSETS]),
         "attribution": shap.to_dict(include_marginals=True),
         "note": ("This order is the one the policy uses, so these numbers equal the official attribution."
                  if is_official else

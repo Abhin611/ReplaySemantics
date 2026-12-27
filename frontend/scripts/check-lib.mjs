@@ -8,6 +8,7 @@ import { fullGraphLimits, ocelRows } from '../src/lib/flow.js'
 import { compareReportText, limitsBody, toggleId } from '../src/lib/history.js'
 import {
   badgeStatus, buildNodeStatus, isApplicable, pairDetails, pairSentence, subsetRows, traceSteps, correctionLabel, observedExplanation,
+  groupInfo, groupSentence,
 } from '../src/lib/verdict.js'
 import {
   scenarioPath, parseScenarioParams, formatPrecise, formatSigned, direction, shapleyRows, orderLabel,
@@ -79,6 +80,16 @@ const ns = buildNodeStatus(sample)
 eq(Object.fromEntries(Object.entries(ns).map(([k, v]) => [k, v.kind])),
   { e1: 'blocked', e2: 'blocked', e3: 'ordered', e4: 'independent', e5: 'exempt', c1: 'context' },
   'a node in any blocked pair is blocked, even if another of its pairs is policy-ordered')
+// independent groups: shared groups get their own colour, events that stand alone share a neutral one
+const grouped = { ...sample, stage_3_confluence_checks: { ...sample.stage_3_confluence_checks, split: true, groups: [['e1', 'e2', 'e3'], ['e4']] } }
+const gi = groupInfo(grouped)
+eq(gi.shared.map((g) => [g.label, g.ids.length]), [['Group 1', 3]], 'one shared group')
+eq(gi.alone, ['e4'], 'e4 stands alone')
+const gs = buildNodeStatus(grouped)
+ok(gs.e1.group.label === 'Group 1' && gs.e4.group.label === 'alone' && gs.e1.group.color !== gs.e4.group.color, 'nodes carry their group')
+ok(gs.c1.group === null && ns.e1.group === null, 'context events and old payloads have no group')
+eq(groupSentence(grouped), 'Group 1 has 3 events that affect each other; 1 event stands alone. Each group was checked on its own and the results were added up.')
+eq(groupSentence(vbfa), '')
 const rows = subsetRows(sample)
 eq(rows.map((r) => r.key), ['', 'e1', 'e1,e2'], 'subsets sorted by size')
 eq(rows.map((r) => r.value), ['0', '5.00', null], 'BLOCKED subset keeps value null (never a number)')

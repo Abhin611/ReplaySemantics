@@ -52,6 +52,7 @@ export default function EventNode({ data }) {
   const disconnected = !isTarget && n.connected_to_target === false
   const highlighted = !!n.highlighted
   const isRef = !!n.is_reference
+  const group = !isTarget && !n.scenario && !n.flow ? n.group : null // independent group: a second, outer ring
 
   const sc = n.scenario || null
   const fl = n.flow || null
@@ -108,18 +109,20 @@ export default function EventNode({ data }) {
             ? '0 0 0 5px rgba(181,133,15,0.25)'
             : isTarget
             ? '0 0 0 3px rgba(42,157,143,0.15)'
+            : group
+            ? `0 0 0 3px #fff, 0 0 0 6px ${group.color}`
             : 'none',
           flexShrink: 0,
           transition: 'box-shadow 150ms ease, background 150ms ease, border 150ms ease',
         }}
         className={fl?.state === 'active' ? 'rs-pulse' : fl?.affected ? 'rs-affected' : undefined}
-        title={sc ? `${n.id} — ${sc.role}` : kind ? `${n.id} — ${kind.label}` : n.id}
+        title={sc ? `${n.id} — ${sc.role}` : kind ? `${n.id} — ${kind.label}${group ? ` · ${group.label === 'alone' ? 'stands alone' : group.label}` : ''}` : n.id}
       >
         {isRef ? 'REF' : n.id}
       </div>
       <div
         style={{
-          marginTop: 6,
+          marginTop: group ? 9 : 6,
           fontSize: 10.5,
           textAlign: 'center',
           color: '#5c6b7a',
@@ -169,6 +172,7 @@ export default function EventNode({ data }) {
           : n.verdictKind === 'exempt'
           ? `hop ${n.hop} · exempt`
           : `hop ${n.hop}`}
+        {group && <span style={{ color: group.color, fontWeight: 700 }}> · {group.label}</span>}
       </div>
       <Handle
         type="source"

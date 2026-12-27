@@ -65,6 +65,7 @@ export function buildNodeStatus(result) {
       else if (worst[id] !== 'blocked') worst[id] = 'ordered'
     }
   }
+  const groups = groupInfo(result)
   const out = {}
   for (const n of result.node_status ?? []) {
     let kind
@@ -75,9 +76,35 @@ export function buildNodeStatus(result) {
       kind,
       partners: n.order_sensitive_with ?? [],
       correction: n.correction_id ?? null,
+      group: groups.byId[n.event_id] ?? null,
     }
   }
   return out
+}
+
+const GROUP_COLORS = ['#7c3aed', '#0891b2', '#db2777', '#4d7c0f', '#ea580c']
+const ALONE_COLOR = '#64748b'
+
+// The independent groups the checker found. Events in one group affect each other (directly or through another event);
+// an event in no such group stands alone. { shared: [{label, color, ids}], alone: [id], byId: id -> {label, color} }
+export function groupInfo(result) {
+  const all = isApplicable(result) ? result.stage_3_confluence_checks?.groups ?? [] : []
+  const shared = all.filter((g) => g.length > 1)
+    .map((ids, i) => ({ label: `Group ${i + 1}`, color: GROUP_COLORS[i % GROUP_COLORS.length], ids }))
+  const alone = all.filter((g) => g.length === 1).flat()
+  const byId = Object.fromEntries(alone.map((id) => [id, { label: 'alone', color: ALONE_COLOR }]))
+  for (const g of shared) for (const id of g.ids) byId[id] = { label: g.label, color: g.color }
+  return { shared, alone, aloneColor: ALONE_COLOR, byId }
+}
+
+// "Group 1 has 6 events that affect each other; 10 events stand alone."
+export function groupSentence(result) {
+  const { shared, alone } = groupInfo(result)
+  const parts = shared.map((g) => `${g.label} has ${g.ids.length} events that affect each other`)
+  if (alone.length) parts.push(`${alone.length} event${alone.length === 1 ? ' stands' : 's stand'} alone`)
+  if (!parts.length) return ''
+  const how = result.stage_3_confluence_checks.split ? ' Each group was checked on its own and the results were added up.' : ''
+  return `${parts.join('; ')}.${how}`
 }
 
 export const NODE_KIND_STYLE = {

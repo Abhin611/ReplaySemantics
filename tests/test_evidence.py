@@ -106,6 +106,6 @@ def test_evidence_preserves_exact_decimal_precision(bench_root):
 def test_real_benchmark_manifest_metadata_recorded():
     lc, cv = _find_case(REAL_BENCH, "PASS")
     art = build_evidence_artifact(lc, cv, benchmark_root=REAL_BENCH)
-    assert art["benchmark"]["generator_version"] == "2.0.0"
-    assert art["benchmark"]["num_cases"] == 60
-    assert art["benchmark"]["hidden_truth_sha256"] == "2b3b5c49c683063bd7669e8b1926c62a7cc680c784d77eaa030632b0de90c071"
+    assert art["benchmark"]["generator_version"] == "2.1.0"
+    assert art["benchmark"]["num_cases"] == 65
+    assert art["benchmark"]["hidden_truth_sha256"] == "6fe8f4d3b0ca005e082f86357e567995f719ad661cea524601de71fa6e7c470e"

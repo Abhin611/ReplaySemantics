@@ -43,6 +43,7 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
@@ -127,18 +128,17 @@ class Policy:
         rule chain still orders two corrections whose intermediate type is
         absent from this subset) says correction type `a` is applied before
         `b`."""
-        edges = self._edges()
-        frontier, seen = {a}, set()
-        while frontier:
-            cur = frontier.pop()
-            seen.add(cur)
-            for (x, y) in edges:
-                if x == cur:
-                    if y == b:
-                        return True
-                    if y not in seen:
-                        frontier.add(y)
-        return False
+        return (a, b) in self._closed_edges
+
+    @cached_property
+    def _closed_edges(self) -> frozenset[tuple[str, str]]:
+        """The ordering rules with every chain written out (worked out once: a policy never changes)."""
+        closed = self._edges()
+        while True:
+            more = {(a, d) for (a, b) in closed for (c, d) in closed if b == c} - closed
+            if not more:
+                return frozenset(closed)
+            closed |= more
 
     def within_type_rule(self, correction_id: str) -> OrderingRule | None:
         return next((r for r in self.ordering_rules if r.kind == "within" and r.within == correction_id), None)

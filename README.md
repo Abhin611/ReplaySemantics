@@ -23,7 +23,7 @@ ReplaySemantics takes a financial loss found in an ERP event log (OCEL 2.0), fin
 
 - OCEL 2.0 ingestion, the object-centric graph, candidate extraction and order constraints
 - Replay operator, multi-edit cascade, confluence checker and policy resolution
-- 60-case benchmark, scored against the two naive baselines
+- 65-case benchmark, scored against the two naive baselines
 - Replay Console, Replay Graph, Analysis, Swap Scenario, Edit Scenario and Policies pages
 - Landing page, Firebase login, profile, saved event logs, History and Compare
 - Exact Shapley attribution (Member 3): exact fractions, money in `Decimal`, refused for BLOCKED cases
@@ -281,7 +281,7 @@ npm run dev
 
 | Log | Cases | What runs |
 |---|---|---|
-| ReplaySemantics benchmark (synthetic) | 60 | All stages |
+| ReplaySemantics benchmark (synthetic) | 65 | All stages |
 | SAP order-to-cash (VBFA, real, 4,811 events) | 25 | Stages 1 to 2b |
 | Your own OCEL 2.0 file or link | Depends on the log | Stages 1 to 2b |
 
@@ -330,26 +330,26 @@ Nothing is dropped silently: dropped events are listed, and the result is marked
 
 ## Benchmark
 
-There are 60 synthetic cases: 54 laid out by resolution class, hops and policy, plus 6 larger cases of up to 15 candidate events (`RSC-2026-00055` to `00060`). The design is in [docs/benchmark_v2.md](docs/benchmark_v2.md).
+There are 65 synthetic cases: 54 laid out by resolution class, hops and policy, 6 larger cases of up to 15 candidate events (`RSC-2026-00055` to `00060`), and 5 cases with 11, 12, 13, 14 and 16 correctable events (`RSC-2026-00061` to `00065`, all policy-ordered). Those five are checked as independent groups, which the replay graph shows as coloured rings. The design is in [docs/benchmark_v2.md](docs/benchmark_v2.md).
 
 | Verdict | Cases | | Resolution class | Cases | | Policy | Cases |
 |---|---|---|---|---|---|---|---|
-| PASS | 16 | | Swap only | 12 | | P-2026-Q3-001 | 49 |
-| POLICY-ORDERED | 33 | | Multi-edit only | 16 | | P-2026-Q3-002 (leaves rounding unordered) | 6 |
-| BLOCKED | 11 | | Swap and edit | 28 | | P-2026-Q3-003 (orders nothing) | 5 |
+| PASS | 16 | | Swap only | 12 | | P-2026-Q3-001 | 54 |
+| POLICY-ORDERED | 38 | | Multi-edit only | 16 | | P-2026-Q3-002 (leaves rounding unordered) | 6 |
+| BLOCKED | 11 | | Swap and edit | 33 | | P-2026-Q3-003 (orders nothing) | 5 |
 | | | | Direct fix | 4 | | | |
 
-Deepest correctable event: 4 cases at 1 hop, 20 at 2, 24 at 3, 9 at 4 and 3 at 5.
+Deepest correctable event: 4 cases at 1 hop, 20 at 2, 26 at 3, 12 at 4 and 3 at 5.
 
 | System | Classification accuracy | False attribution rate |
 |---|---|---|
 | **ReplaySemantics** | **1.00** | **0.00** |
-| Naive sequential | 0.27 | 0.18 |
-| Naive split | 0.27 | 0.23 |
+| Naive sequential | 0.25 | 0.17 |
+| Naive split | 0.25 | 0.22 |
 
 These are graded by the team's own oracle (`reference_sim.py`), so 1.00 means agreement with that model, not real-world truth. Full results are in [docs/benchmark_results.json](docs/benchmark_results.json).
 
-Scoring now uses Member 3's production Shapley by default. Rerun on 27 Dec 2026, all 60 cases gave exactly the same figures as before, and Member 3's evaluation harness agrees (largest Shapley error 0). Its report is in [docs/attribution_evaluation_summary.md](docs/attribution_evaluation_summary.md).
+Scoring now uses Member 3's production Shapley by default. Rerun on 28 Dec 2026, all 65 cases match the sealed truth, and Member 3's evaluation harness agrees (largest Shapley error 0). Its report is in [docs/attribution_evaluation_summary.md](docs/attribution_evaluation_summary.md).
 
 To regenerate the benchmark or score it again (PowerShell, after `$env:PYTHONPATH="src"`):
 
@@ -358,14 +358,14 @@ To regenerate the benchmark or score it again (PowerShell, after `$env:PYTHONPAT
 .venv\Scripts\python -m replay_core.benchmark_run --root data/benchmark --out docs/benchmark_results.json
 ```
 
-Generation fails if any quota is missed. With seed 7, the sealed truth hash in `data/benchmark/manifest.json` is `2b3b5c49c683...`.
+Generation fails if any quota is missed. With seed 7, the sealed truth hash in `data/benchmark/manifest.json` is `6fe8f4d3b0ca...`.
 
 ## Known limits
 
 - **Fixed-amount discounts aren't modelled.** Discounts are rate-based, so a fixed dollar amount would behave differently in a swap. This is recorded as future scope.
 - **Only OCEL 2.0 logs load.** Other log formats aren't supported.
 - **Real logs stop at stage 2b.** VBFA has no unit price, discount rate, tax rate or FX fields, so there is nothing to correct.
-- **The exact checker is exponential.** It takes about 2 s for 8 freely permutable events and about 22 s for 10, so 10 is the limit for events that affect each other. A case with 11 to 14 correctable events is still answered exactly when it splits into independent groups of at most 10. Anything larger is refused with a message, never estimated.
+- **The exact checker is exponential.** It takes about 2 s for 8 freely permutable events and about 22 s for 10, so 10 is the limit for events that affect each other. A case with 11 to 16 correctable events is still answered exactly when it splits into independent groups of at most 10 (about 10 s for 16 events the first time, then it is remembered). Anything larger is refused with a message, never estimated.
 - **No tolerance on order differences.** Two orders that differ by less than a cent still count as a conflict (`RSC-2026-00008` differs by 0.00225 and is `BLOCKED`).
 - **Benchmark depth is synthetic.** It comes from chains of context events that move no money. The money model allows one tax, rounding, price, quantity and currency event, so 15 events can't all move money.
 - **Large graphs zoom out.** Graphs of 12 to 15 events open at roughly 46–70% zoom.
@@ -443,7 +443,7 @@ The free plans have two limits. Render sleeps after 15 idle minutes, and the nex
 
 ## Tests and command-line tools
 
-There are 500 Python tests and 149 frontend logic assertions.
+There are 522 Python tests and 155 frontend logic assertions.
 
 ```powershell
 $env:PYTHONPATH="src"; .venv\Scripts\python -m pytest
@@ -467,7 +467,7 @@ python -m replay_core.candidate_extraction data/raw/vbfa_o2c_2019_2021_eur.jsono
 # Run one benchmark case through the full pipeline
 python -m replay_core.run_case --root data/benchmark --case RSC-2026-00043
 
-# Score all 60 cases with the production Shapley (Member 3's harness)
+# Score all 65 cases with the production Shapley (Member 3's harness)
 python -m attribution.harness --root data/benchmark --out docs/attribution_evaluation_report.json
 
 # Write example evidence artifacts and packets
@@ -542,6 +542,7 @@ ReplaySemantics/
 | Swaps | Swaps separated from corrections, `discount_after_tax` added |
 | Accounts | Landing page, Firebase login, profile, saved logs, History, Compare, the old `webapp/` page removed |
 | Larger cases | 6 cases of up to 15 candidate events, taking the benchmark to 60 |
+| Split cases | 5 policy-ordered cases of 11 to 16 correctable events, taking the benchmark to 65; the Replay Console checks the same events as Attribution and rings each independent group |
 | Redesign | New look and animations on every page, History delete, beginner run guide |
 | Attribution (Member 3) | Exact Shapley, coalition tables, evidence artifact and packet, best coalition, hash-chain, live Attribution page |
 | Situations and editing | Money budget, what-if attribution, Edit Scenario page, Analysis as situations, four themes (Light, Dim, Dark, Ledger), Views menu, search and notifications |

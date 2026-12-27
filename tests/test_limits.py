@@ -134,7 +134,7 @@ def test_a_benchmark_case_uses_the_depth_it_needs_when_none_is_given(client, tru
 
 def test_api_class_chips_and_new_endpoints(client, truth):
     rows = client.get("/api/benchmark/cases").json()["cases"]
-    assert len(rows) == 60 and all(r["resolution_class"] and r["hops"] for r in rows)
+    assert len(rows) == 65 and all(r["resolution_class"] and r["hops"] for r in rows)
     cid = _case(truth, "SWAP_ONLY", 2)
     a = client.get(f"/api/cases/{cid}/analysis").json()
     a_, b_ = a["pairs"][0]["pair"]

@@ -18,9 +18,10 @@ Each returns the same prediction dict as `CaseVerdict.prediction`, so
 from __future__ import annotations
 
 from decimal import Decimal
-from itertools import combinations
 from typing import Callable, Mapping, Sequence
 
+from policy_engine import apply_correction, compute_net
+from policy_engine.loss import compliant_net, loss_of_deviation
 from replay_core.replay import ReplayOperator, subset_key
 from replay_core.run_case import production_shapley
 
@@ -33,10 +34,18 @@ def _players(op: ReplayOperator) -> tuple[str, ...]:
 
 def naive_sequential(op: ReplayOperator, shapley_fn: Callable = production_shapley) -> dict:
     players = _players(op)
+    order = op.canonical_order(players)
+    target = compliant_net(op.observed, op.ctx)
+    loss_before = loss_of_deviation(target - compute_net(op.observed, op.ctx), op.ctx)
     values: dict[str, Decimal] = {}
-    for r in range(len(players) + 1):
-        for s in combinations(players, r):
-            values[subset_key(s)] = op.replay(s).value  # one canonical order, no order-invariance test
+
+    def extend(state, done: tuple[str, ...], start: int) -> None:
+        """Every subset in the one canonical order (no order-invariance test), each from the subset it extends."""
+        values[subset_key(done)] = loss_before - loss_of_deviation(target - compute_net(state, op.ctx), op.ctx)
+        for i in range(start, len(order)):
+            extend(apply_correction(state, order[i], op.ctx), (*done, order[i]), i + 1)
+
+    extend(op.observed, (), 0)
     return {
         "classification": "PASS",
         "coalition_values": {k: str(v) for k, v in values.items()},

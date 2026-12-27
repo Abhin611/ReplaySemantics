@@ -23,14 +23,14 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation, localcontext
 from fractions import Fraction
 from itertools import combinations
-from math import factorial
+from math import factorial, lcm
 from typing import Any, Mapping, Sequence
 
 from replay_core.confluence import CaseVerdict, ConfluenceChecker
 from replay_core.replay import subset_key
 
 MAX_PLAYERS = ConfluenceChecker.MAX_TOTAL_PLAYERS
-MAX_LISTED_PLAYERS = 10  # above this the step-by-step terms are left out of the JSON (14 players have 114,688)
+MAX_LISTED_PLAYERS = 10  # above this the step-by-step terms are left out of the JSON (16 players have 524,288)
 DISPLAY_QUANT = Decimal("0.000001")
 EXACT_DECIMAL_PREC = 28
 
@@ -335,6 +335,10 @@ def compute_shapley(
             grand_value=None,
         )
 
+    if len(ordered_players) > MAX_LISTED_PLAYERS and all(v is not None for v in normalized.values()) \
+            and len(normalized) == 2 ** len(ordered_players):
+        return _large(ordered_players, normalized, classification)
+
     # 2. Check completeness and absence of None across all 2^n subsets
     v_map: dict[frozenset[str], Fraction] = {}
     missing: list[str] = []
@@ -448,6 +452,34 @@ def compute_shapley(
         efficiency_sum=eff_sum,
         efficiency_holds=(eff_sum == eff_target),
         marginals=marginals,
+    )
+
+
+def _large(players: tuple[str, ...], values: Mapping[str, Fraction], classification: str | None) -> ShapleyResult:
+    """The same formula for more than MAX_LISTED_PLAYERS players, over a complete table. Whole-number arithmetic on one
+    common denominator, so it is just as exact; the individual terms are not kept."""
+    n = len(players)
+    bit = {p: 1 << k for k, p in enumerate(players)}
+    denominator = lcm(*{f.denominator for f in values.values()})
+    v = [0] * (1 << n)
+    for key, f in values.items():
+        v[sum(bit[p] for p in key.split(",")) if key else 0] = f.numerator * (denominator // f.denominator)
+    weight = [factorial(r) * factorial(n - r - 1) for r in range(n)]
+    size_weight = [weight[bin(m).count("1")] if m != (1 << n) - 1 else 0 for m in range(1 << n)]
+    exact = {}
+    for p in players:
+        b = bit[p]
+        total = sum(size_weight[m] * (v[m | b] - v[m]) for m in range(1 << n) if not m & b)
+        exact[p] = Fraction(total, factorial(n) * denominator)
+    empty, full = Fraction(v[0], denominator), Fraction(v[-1], denominator)
+    share_sum = sum(exact.values(), Fraction(0))
+    return ShapleyResult(
+        status="valid", attribution_allowed=True, classification=classification, reason=None, players=players,
+        values_exact=exact,
+        values={p: fraction_to_decimal(x, quant=None) for p, x in exact.items()},
+        values_display={p: fraction_to_decimal(x, quant=DISPLAY_QUANT) for p, x in exact.items()},
+        empty_value=empty, grand_coalition_value=full, efficiency_target=full - empty, efficiency_sum=share_sum,
+        efficiency_holds=share_sum == full - empty, marginals=None,
     )
 
 

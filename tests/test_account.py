@@ -163,13 +163,13 @@ def test_the_first_sign_in_creates_a_profile_and_a_rename_stays(client):
 
 
 # ---- event logs ----
-def test_the_benchmark_opens_only_its_60_cases_and_an_ocel_log_only_its_25(client):
+def test_the_benchmark_opens_only_its_65_cases_and_an_ocel_log_only_its_25(client):
     samples = client.get("/api/logs", headers=h()).json()["samples"]
-    assert next(s for s in samples if s["id"] == "benchmark")["cases"] == 60
+    assert next(s for s in samples if s["id"] == "benchmark")["cases"] == 65
     _benchmark(client)
     cases = client.get("/api/cases", headers=h()).json()["cases"]
-    assert len(cases) == 60 and all(c["case_id"].startswith("RSC-") for c in cases)
-    assert client.get("/api/dashboard", headers=h()).json()["available_cases"] == 60
+    assert len(cases) == 65 and all(c["case_id"].startswith("RSC-") for c in cases)
+    assert client.get("/api/dashboard", headers=h()).json()["available_cases"] == 65
 
     vbfa = Path(__file__).resolve().parents[1] / "data" / "raw" / "vbfa_o2c_2019_2021_eur.jsonocel"
     r = client.post("/api/logs/upload", params={"filename": vbfa.name}, content=vbfa.read_bytes(), headers=h())

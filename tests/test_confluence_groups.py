@@ -63,11 +63,16 @@ def assert_same(full, grouped, label=""):
 
 
 def test_every_benchmark_case_gives_the_same_answer_both_ways():
-    root = "data/benchmark"
+    """Every case small enough to search whole. The other 5 are compared with the sealed truth in test_split_benchmark."""
+    root, compared = "data/benchmark", 0
     for cid, entry in load_benchmark_index(root).items():
         lc = load_benchmark_case(root, cid, max_hops=suggested_max_hops(entry))
+        if len(ConfluenceChecker.from_loaded(lc).players) > ConfluenceChecker.MAX_PLAYERS:
+            continue
+        compared += 1
         full, grouped, _ = both_ways(lambda: ConfluenceChecker.from_loaded(lc))
         assert_same(full, grouped, cid)
+    assert compared == 60
 
 
 def _random_case(rng):
@@ -140,5 +145,5 @@ def test_too_many_events_that_affect_each_other_are_refused():
 
 
 def test_more_than_the_total_limit_is_refused():
-    with pytest.raises(ConfluenceTooLarge, match="at most 14"):
-        make(adjustments(15)).check_case()
+    with pytest.raises(ConfluenceTooLarge, match="at most 16"):
+        make(adjustments(17)).check_case()

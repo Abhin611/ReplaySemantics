@@ -1,10 +1,10 @@
 {
-  "n_cases": 60,
+  "n_cases": 65,
   "metrics": {
     "replaysemantics": {
-      "cases": 60,
+      "cases": 65,
       "classification_accuracy": 1.0,
-      "valid_cases": 49,
+      "valid_cases": 54,
       "invalid_cases": 11,
       "valid_acceptance": 1.0,
       "invalid_rejection": 1.0,
@@ -27,6 +27,11 @@
         "both/large_policy_ordered": {
           "n": 1,
           "classification_correct": 1,
+          "false_attribution": 0
+        },
+        "both/split_policy_ordered": {
+          "n": 5,
+          "classification_correct": 5,
           "false_attribution": 0
         },
         "direct_fix/direct_fix": {
@@ -82,13 +87,13 @@
       }
     },
     "naive_sequential": {
-      "cases": 60,
-      "classification_accuracy": 0.2667,
-      "valid_cases": 49,
+      "cases": 65,
+      "classification_accuracy": 0.2462,
+      "valid_cases": 54,
       "invalid_cases": 11,
-      "valid_acceptance": 0.3265,
+      "valid_acceptance": 0.2963,
       "invalid_rejection": 0.0,
-      "false_attribution_rate": 0.1833,
+      "false_attribution_rate": 0.1692,
       "false_attribution_on_blocked": 1.0,
       "false_attribution_on_valid": 0.0,
       "max_abs_shapley_error": "0.000000",
@@ -106,6 +111,11 @@
         },
         "both/large_policy_ordered": {
           "n": 1,
+          "classification_correct": 0,
+          "false_attribution": 0
+        },
+        "both/split_policy_ordered": {
+          "n": 5,
           "classification_correct": 0,
           "false_attribution": 0
         },
@@ -162,15 +172,15 @@
       }
     },
     "naive_split": {
-      "cases": 60,
-      "classification_accuracy": 0.2667,
-      "valid_cases": 49,
+      "cases": 65,
+      "classification_accuracy": 0.2462,
+      "valid_cases": 54,
       "invalid_cases": 11,
-      "valid_acceptance": 0.2245,
+      "valid_acceptance": 0.2037,
       "invalid_rejection": 0.0,
-      "false_attribution_rate": 0.2333,
+      "false_attribution_rate": 0.2154,
       "false_attribution_on_blocked": 1.0,
-      "false_attribution_on_valid": 0.0612,
+      "false_attribution_on_valid": 0.0556,
       "max_abs_shapley_error": "124547.554298",
       "max_abs_coalition_error": "0.000000",
       "by_family": {
@@ -186,6 +196,11 @@
         },
         "both/large_policy_ordered": {
           "n": 1,
+          "classification_correct": 0,
+          "false_attribution": 0
+        },
+        "both/split_policy_ordered": {
+          "n": 5,
           "classification_correct": 0,
           "false_attribution": 0
         },
@@ -952,6 +967,66 @@
         "max_abs_coalition_error": "2.00000000000000000E-7",
         "system": "replaysemantics",
         "predicted_classification": "BLOCKED"
+      },
+      {
+        "case_id": "RSC-2026-00061",
+        "family": "both/split_policy_ordered",
+        "truth_classification": "POLICY_ORDERED",
+        "classification_correct": true,
+        "attribution_withheld_correctly": true,
+        "max_abs_shapley_error": "0.000000",
+        "false_attribution": false,
+        "max_abs_coalition_error": "4.24000000000000000000000E-7",
+        "system": "replaysemantics",
+        "predicted_classification": "POLICY_ORDERED"
+      },
+      {
+        "case_id": "RSC-2026-00062",
+        "family": "both/split_policy_ordered",
+        "truth_classification": "POLICY_ORDERED",
+        "classification_correct": true,
+        "attribution_withheld_correctly": true,
+        "max_abs_shapley_error": "0.000000",
+        "false_attribution": false,
+        "max_abs_coalition_error": "4.800000000000000000000000000E-7",
+        "system": "replaysemantics",
+        "predicted_classification": "POLICY_ORDERED"
+      },
+      {
+        "case_id": "RSC-2026-00063",
+        "family": "both/split_policy_ordered",
+        "truth_classification": "POLICY_ORDERED",
+        "classification_correct": true,
+        "attribution_withheld_correctly": true,
+        "max_abs_shapley_error": "0.000000",
+        "false_attribution": false,
+        "max_abs_coalition_error": "5.000000000000000000000000000E-7",
+        "system": "replaysemantics",
+        "predicted_classification": "POLICY_ORDERED"
+      },
+      {
+        "case_id": "RSC-2026-00064",
+        "family": "both/split_policy_ordered",
+        "truth_classification": "POLICY_ORDERED",
+        "classification_correct": true,
+        "attribution_withheld_correctly": true,
+        "max_abs_shapley_error": "0.000000",
+        "false_attribution": false,
+        "max_abs_coalition_error": "5.00000000000000000000000E-7",
+        "system": "replaysemantics",
+        "predicted_classification": "POLICY_ORDERED"
+      },
+      {
+        "case_id": "RSC-2026-00065",
+        "family": "both/split_policy_ordered",
+        "truth_classification": "POLICY_ORDERED",
+        "classification_correct": true,
+        "attribution_withheld_correctly": true,
+        "max_abs_shapley_error": "0.000000",
+        "false_attribution": false,
+        "max_abs_coalition_error": "4.997000000000000000000000000E-7",
+        "system": "replaysemantics",
+        "predicted_classification": "POLICY_ORDERED"
       }
     ],
     "naive_sequential": [
@@ -1663,6 +1738,66 @@
         "max_abs_coalition_error": "2.00000000000000000E-7",
         "system": "naive_sequential",
         "predicted_classification": "PASS"
+      },
+      {
+        "case_id": "RSC-2026-00061",
+        "family": "both/split_policy_ordered",
+        "truth_classification": "POLICY_ORDERED",
+        "classification_correct": false,
+        "attribution_withheld_correctly": true,
+        "max_abs_shapley_error": "0.000000",
+        "false_attribution": false,
+        "max_abs_coalition_error": "4.24000000000000E-7",
+        "system": "naive_sequential",
+        "predicted_classification": "PASS"
+      },
+      {
+        "case_id": "RSC-2026-00062",
+        "family": "both/split_policy_ordered",
+        "truth_classification": "POLICY_ORDERED",
+        "classification_correct": false,
+        "attribution_withheld_correctly": true,
+        "max_abs_shapley_error": "0.000000",
+        "false_attribution": false,
+        "max_abs_coalition_error": "4.800000000000000E-7",
+        "system": "naive_sequential",
+        "predicted_classification": "PASS"
+      },
+      {
+        "case_id": "RSC-2026-00063",
+        "family": "both/split_policy_ordered",
+        "truth_classification": "POLICY_ORDERED",
+        "classification_correct": false,
+        "attribution_withheld_correctly": true,
+        "max_abs_shapley_error": "0.000000",
+        "false_attribution": false,
+        "max_abs_coalition_error": "5.000000000000000E-7",
+        "system": "naive_sequential",
+        "predicted_classification": "PASS"
+      },
+      {
+        "case_id": "RSC-2026-00064",
+        "family": "both/split_policy_ordered",
+        "truth_classification": "POLICY_ORDERED",
+        "classification_correct": false,
+        "attribution_withheld_correctly": true,
+        "max_abs_shapley_error": "0.000000",
+        "false_attribution": false,
+        "max_abs_coalition_error": "5.000000000000000E-7",
+        "system": "naive_sequential",
+        "predicted_classification": "PASS"
+      },
+      {
+        "case_id": "RSC-2026-00065",
+        "family": "both/split_policy_ordered",
+        "truth_classification": "POLICY_ORDERED",
+        "classification_correct": false,
+        "attribution_withheld_correctly": true,
+        "max_abs_shapley_error": "0.000000",
+        "false_attribution": false,
+        "max_abs_coalition_error": "4.997000000000000E-7",
+        "system": "naive_sequential",
+        "predicted_classification": "PASS"
       }
     ],
     "naive_split": [
@@ -2371,6 +2506,66 @@
         "classification_correct": false,
         "attribution_withheld_correctly": false,
         "false_attribution": true,
+        "max_abs_coalition_error": "0.000000",
+        "system": "naive_split",
+        "predicted_classification": "PASS"
+      },
+      {
+        "case_id": "RSC-2026-00061",
+        "family": "both/split_policy_ordered",
+        "truth_classification": "POLICY_ORDERED",
+        "classification_correct": false,
+        "attribution_withheld_correctly": true,
+        "max_abs_shapley_error": "94952.114885",
+        "false_attribution": false,
+        "max_abs_coalition_error": "0.000000",
+        "system": "naive_split",
+        "predicted_classification": "PASS"
+      },
+      {
+        "case_id": "RSC-2026-00062",
+        "family": "both/split_policy_ordered",
+        "truth_classification": "POLICY_ORDERED",
+        "classification_correct": false,
+        "attribution_withheld_correctly": true,
+        "max_abs_shapley_error": "56700.145833",
+        "false_attribution": false,
+        "max_abs_coalition_error": "0.000000",
+        "system": "naive_split",
+        "predicted_classification": "PASS"
+      },
+      {
+        "case_id": "RSC-2026-00063",
+        "family": "both/split_policy_ordered",
+        "truth_classification": "POLICY_ORDERED",
+        "classification_correct": false,
+        "attribution_withheld_correctly": true,
+        "max_abs_shapley_error": "50366.846923",
+        "false_attribution": false,
+        "max_abs_coalition_error": "0.000000",
+        "system": "naive_split",
+        "predicted_classification": "PASS"
+      },
+      {
+        "case_id": "RSC-2026-00064",
+        "family": "both/split_policy_ordered",
+        "truth_classification": "POLICY_ORDERED",
+        "classification_correct": false,
+        "attribution_withheld_correctly": true,
+        "max_abs_shapley_error": "43681.631429",
+        "false_attribution": false,
+        "max_abs_coalition_error": "0.000000",
+        "system": "naive_split",
+        "predicted_classification": "PASS"
+      },
+      {
+        "case_id": "RSC-2026-00065",
+        "family": "both/split_policy_ordered",
+        "truth_classification": "POLICY_ORDERED",
+        "classification_correct": false,
+        "attribution_withheld_correctly": true,
+        "max_abs_shapley_error": "45506.227500",
+        "false_attribution": false,
         "max_abs_coalition_error": "0.000000",
         "system": "naive_split",
         "predicted_classification": "PASS"

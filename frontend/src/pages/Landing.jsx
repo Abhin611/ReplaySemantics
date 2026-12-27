@@ -25,11 +25,11 @@ const FEATURES = [
   { icon: Network, title: 'See the whole case', text: 'The log turns into an interactive graph, event by event, with every recorded value on its node.' },
   { icon: History, title: 'Every action remembered', text: 'Each run is saved to your history. Pick any number of actions and get a comparison report.' },
 ]
-// docs/benchmark_results.json: 60 synthetic cases, graded against the sealed truth.
+// docs/benchmark_results.json: 65 synthetic cases, graded against the sealed truth.
 const BENCH = [
   { name: 'ReplaySemantics', accuracy: 1.0, falseAttr: 0.0, own: true },
-  { name: 'Naive sequential', accuracy: 0.2667, falseAttr: 0.1833 },
-  { name: 'Naive split', accuracy: 0.2667, falseAttr: 0.2333 },
+  { name: 'Naive sequential', accuracy: 0.2462, falseAttr: 0.1692 },
+  { name: 'Naive split', accuracy: 0.2462, falseAttr: 0.2154 },
 ]
 const pct = (x) => `${Math.round(x * 100)}%`
 
@@ -219,7 +219,7 @@ export default function Landing() {
       <section id="benchmark" className="border-t border-white/[0.06] bg-navy-900 py-20 sm:py-28">
         <div className="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <Reveal>
-            <h2 className="text-[28px] font-extrabold tracking-[-0.03em] sm:text-[38px]">Checked against 60 sealed cases.</h2>
+            <h2 className="text-[28px] font-extrabold tracking-[-0.03em] sm:text-[38px]">Checked against 65 sealed cases.</h2>
             <p className="mt-4 max-w-[52ch] text-[14.5px] leading-relaxed text-[#a9b8c5]">
               The benchmark hides its answers from the system. ReplaySemantics matched every one, and the two naive baselines, which replay in a single
               order and never test another, got about a quarter right and put a number on cases that should have been refused.

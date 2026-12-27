@@ -10,7 +10,7 @@ Implements all 10 Member 3 deliverables in **new files** with only the minimal a
 - Cost-constrained best coalition solver with runner-up explanation, deterministic tie-breaking, and honest placeholder-cost warning (`src/attribution/optimizer.py`)
 - Tamper-evident SHA-256 hash-chain returning `first_bad_index` and never raising on malformed input (`src/attribution/hash_chain.py`)
 - Consolidated downloadable evidence packet + independent verifier (`src/attribution/packet.py`)
-- 60-case evaluation harness using production Shapley via `shapley_fn=` (`src/attribution/harness.py`)
+- 65-case evaluation harness using production Shapley via `shapley_fn=` (`src/attribution/harness.py`)
 - Reproducible example generator CLI (`src/attribution/generate_examples.py`)
 - 5 new authenticated FastAPI endpoints using `_checked_case_cached` (`src/api/attribution_routes.py`)
 - Attribution page wired to real endpoints + Swap Scenario best-coalition highlight overlay
@@ -52,5 +52,5 @@ Done: the README is updated, the production Shapley is the default in `run_case.
 ## Risks & Mitigations
 
 - **Ledger vs full-case verdict mismatch:** Mitigated by using `_checked_case_cached` exclusively on all 5 Member 3 routes (verified against sealed truth in `test_attribution_api.py`).
-- **BLOCKED data leakage:** Mitigated by explicit refusal in `shapley.py`, `evidence.py`, `optimizer.py`, `packet.py`, and recursive leak-scanning across all 60 cases in `test_attribution_sweep.py`.
+- **BLOCKED data leakage:** Mitigated by explicit refusal in `shapley.py`, `evidence.py`, `optimizer.py`, `packet.py`, and recursive leak-scanning across all 65 cases in `test_attribution_sweep.py`.
 - **Display rounding:** Exact `Fraction` values are preserved; 6-dp display values use `ROUND_HALF_EVEN` (banker's rounding) to match `provisional_shapley` and the sealed truth (`max_abs_shapley_error = 0.000000`).

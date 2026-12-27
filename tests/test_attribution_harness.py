@@ -29,11 +29,11 @@ def test_harness_on_fixture_benchmark(bench_root):
 
 
 @pytest.mark.skipif(not REAL_BENCH.exists(), reason="data/benchmark not present")
-def test_harness_on_full_60_case_benchmark():
+def test_harness_on_full_65_case_benchmark():
     report = run_evaluation_harness(REAL_BENCH)
-    assert report["n_cases"] == 60
-    assert report["benchmark"]["generator_version"] == "2.0.0"
-    assert report["benchmark"]["hidden_truth_sha256"] == "2b3b5c49c683063bd7669e8b1926c62a7cc680c784d77eaa030632b0de90c071"
+    assert report["n_cases"] == 65
+    assert report["benchmark"]["generator_version"] == "2.1.0"
+    assert report["benchmark"]["hidden_truth_sha256"] == "6fe8f4d3b0ca005e082f86357e567995f719ad661cea524601de71fa6e7c470e"
     rs = report["metrics"]["replaysemantics"]
     assert rs["classification_accuracy"] == 1.0
     assert rs["false_attribution_rate"] == 0.0

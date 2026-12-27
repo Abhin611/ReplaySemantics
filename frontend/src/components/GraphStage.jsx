@@ -5,7 +5,7 @@ import { Check, Pencil } from 'lucide-react'
 import EventNode from './graph/EventNode'
 import NodePopover from './NodePopover'
 import { layoutGraph } from '../lib/graphLayout'
-import { buildNodeStatus, NODE_KIND_STYLE } from '../lib/verdict'
+import { buildNodeStatus, groupInfo, NODE_KIND_STYLE } from '../lib/verdict'
 import { attrText, briefFor, ocelRows } from '../lib/flow'
 import { formatDateTime } from '../lib/format'
 
@@ -157,6 +157,11 @@ export default function GraphStage({ result, highlight, building, delay, skipKey
     setSel({ node: node.data.node, x: evt.clientX - r.left, y: evt.clientY - r.top, w: r.width, h: r.height })
   }
   const legend = nodeStatus ? LEGEND : []
+  const groups = groupInfo(result)
+  const groupLegend = [
+    ...groups.shared.map((g) => ({ label: `${g.label} · ${g.ids.length} events that affect each other`, color: g.color })),
+    ...(groups.alone.length ? [{ label: `stands alone · ${groups.alone.length}`, color: groups.aloneColor }] : []),
+  ]
 
   if (!result) return null
   const progress = rows.length ? Math.min(shown, rows.length) / rows.length : 1
@@ -207,6 +212,11 @@ export default function GraphStage({ result, highlight, building, delay, skipKey
           {!building && legend.map((l, i) => (
             <div key={l.label} className="rs-legend-in flex items-center gap-1.5 text-[11.5px] text-[#5c6b7a]" style={{ animationDelay: `${i * 0.06}s` }}>
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: l.color }} />{l.label}
+            </div>
+          ))}
+          {!building && groupLegend.map((l) => (
+            <div key={l.label} className="rs-legend-in flex items-center gap-1.5 text-[11.5px] text-[#5c6b7a]" data-testid="group-legend">
+              <span className="h-3 w-3 rounded-full bg-white" style={{ border: `3px solid ${l.color}` }} />{l.label}
             </div>
           ))}
           {animating && <div className="rs-legend-in flex items-center gap-1.5 font-mono text-[11.5px] font-semibold text-teal-700"><span className="rs-live-dot h-1.5 w-1.5 rounded-full bg-teal-500" />reading event {reading >= 0 ? order[reading] : '…'}</div>}

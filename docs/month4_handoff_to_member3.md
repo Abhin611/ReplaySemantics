@@ -4,7 +4,7 @@ Everything below is live for the synthetic benchmark cases (`RSC-...`). Real VBF
 
 ## What has changed since this was written
 * **The API needs sign-in.** Send `Authorization: Bearer <Firebase token>` and open an event log first. The Python calls below need neither.
-* **The benchmark is 60 cases** (see `docs/benchmark_v2.md`).
+* **The benchmark is 65 cases** (see `docs/benchmark_v2.md`).
 * **Corrections and swaps are separate.** `coalition_values` and the verdict still come from corrections, so your `v(S)` is unaffected. The
   swaps on the pages (`replay_core/swap.py`) are for display, and `/api/cases/{id}/scenario` withholds Shapley when it runs swaps.
 

@@ -200,9 +200,9 @@
   },
   "benchmark": {
     "design": "matrix",
-    "generator_version": "2.0.0",
-    "hidden_truth_sha256": "2b3b5c49c683063bd7669e8b1926c62a7cc680c784d77eaa030632b0de90c071",
-    "num_cases": 60,
+    "generator_version": "2.1.0",
+    "hidden_truth_sha256": "6fe8f4d3b0ca005e082f86357e567995f719ad661cea524601de71fa6e7c470e",
+    "num_cases": 65,
     "oracle_version": null,
     "oracle_version_note": "reference_sim.py has no separate version constant; manifest generator_version and hidden_truth_sha256 identify the benchmark snapshot.",
     "seed": 7
@@ -370,7 +370,7 @@
     "total_coalitions": 4,
     "valid_coalitions": 4
   },
-  "evidence_sha256": "9e9ec804b5235cc6b697a7a4a3f9bde6351d01068bb5f47e28d70bd51955117a",
+  "evidence_sha256": "0fbe07ae021fc254178e2a1f6da9b54ed8f36df7e1b99e15d642920ab08d7277",
   "evidence_status": "valid",
   "financial_result": {
     "compliant_net": "1838050.730000000000000000000",
