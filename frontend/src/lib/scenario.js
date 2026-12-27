@@ -48,6 +48,13 @@ export function attributionPath(caseId, order, limits, back) {
   return `/attribution?${p.toString()}`
 }
 
+// Analysis page, opened on the situation one recorded action made
+export function analysisPath(caseId, actionId) {
+  const p = new URLSearchParams({ case: caseId })
+  if (actionId) p.set('action', String(actionId))
+  return `/ledger?${p.toString()}`
+}
+
 // Edit Scenario page: optionally a node to open first and a swap order to start from
 export function editPath(caseId, { node, swap, limits } = {}) {
   const p = new URLSearchParams({ case: caseId })

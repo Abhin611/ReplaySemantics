@@ -192,7 +192,7 @@ export default function History() {
     const lim = a.params.limits
     navigate(a.kind === 'swap'
       ? scenarioPath(a.case_id, a.params.subset, a.params.order, { maxHops: lim.max_hops, minEvents: lim.min_events, maxEvents: lim.max_events })
-      : a.kind === 'run_case' ? '/replay-console' : '/ledger')
+      : a.kind === 'run_case' ? '/replay-console' : analysisPath(a.case_id, a.id))
   }
 
   if (historyApi.loading) return <LoadingState label="Loading your history…" />

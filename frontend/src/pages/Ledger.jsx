@@ -1,19 +1,42 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { AlertTriangle, BarChart3, CheckCircle2, FlaskConical, Pencil, X } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { AlertTriangle, BarChart3, CheckCircle2, FlaskConical, Pencil, Trophy, Wrench, X } from 'lucide-react'
 import { useApi } from '../lib/useApi'
 import { clearApiCache, getCases, getHops, getSituations } from '../lib/api'
 import { useSelectedCase } from '../lib/SelectedCaseContext'
 import Card from '../components/Card'
+import ChangeExplanation from '../components/ChangeExplanation'
 import RefreshButton from '../components/RefreshButton'
 import StatusBadge from '../components/StatusBadge'
 import { LoadingState, ErrorState, EmptyState } from '../components/StatusStates'
 import { editPath, formatPrecise, formatSigned, formatSignedFine } from '../lib/scenario'
-import { lossShares, pairBadge, partialNotice } from '../lib/ledger'
+import { fieldLabel, isOverBilled, lossShares, pairBadge, partialNotice, rankSituations } from '../lib/ledger'
 import { fullGraphLimits } from '../lib/flow'
 
 const SYNTHETIC = 'benchmark (synthetic)'
-const FIELD = { unit_price: 'unit price', quantity: 'quantity', rate: 'rate', fx_rate: 'FX rate', amount: 'amount', decimals: 'decimals', mode: 'mode' }
+
+// Rank by loss: 1 is the lowest loss, so the best situation
+function RankChip({ rank, over }) {
+  if (!rank) return null
+  if (over) {
+    return (
+      <span data-testid="rank" title="The invoice is above the compliant total: the customer is billed too much."
+        className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-status-orderedBg px-2 py-0.5 text-[11px] font-bold text-status-ordered">
+        <AlertTriangle size={11} />#{rank} over-billed
+      </span>
+    )
+  }
+  const best = rank === 1
+  return (
+    <span data-testid="rank" title={best ? 'Lowest loss: the best situation' : `Rank ${rank} by loss (1 is the lowest loss)`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ${best ? 'bg-status-passBg text-status-pass' : 'bg-[#eef1f4] text-[#5c6b7a]'}`}>
+      {best && <Trophy size={11} />}#{rank}{best ? ' lowest loss' : ''}
+    </span>
+  )
+}
+
+// When a situation was run, in the reader's own time zone: "27 Dec, 21:19"
+const runTime = (iso) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 function Section({ n, title, children }) {
   return (
@@ -58,8 +81,8 @@ function NodeCard({ node, facts }) {
   return (
     <div className={`rounded-2xl border p-3.5 text-[12.5px] ${border}`} data-node={node.node_id}>
       <div className="flex items-center justify-between gap-2">
-        <div className="font-bold text-[#101828]">{node.node_id} · {node.activity}</div>
-        <span className="rounded-full bg-[#eef1f4] px-2 py-0.5 text-[10.5px] font-semibold text-[#5c6b7a]">hop {node.hop ?? '?'}</span>
+        <div className="font-bold text-[#101828]">{node.node_id.includes('·') ? `${node.node_id.split('·')[0]} · value you typed` : `${node.node_id} · ${node.activity}`}</div>
+        {node.hop != null && <span className="rounded-full bg-[#eef1f4] px-2 py-0.5 text-[10.5px] font-semibold text-[#5c6b7a]">hop {node.hop}</span>}
       </div>
       <div className="mt-0.5 text-[11px] uppercase tracking-wide text-[#667585]">
         {node.role === 'exempt' ? 'approved exception' : node.role === 'context' ? 'context (no financial effect)' : node.role === 'posted' ? 'posted amount' : 'input'}
@@ -174,12 +197,15 @@ const METRICS = [
 ]
 
 // "Analyse the situations": the chosen situations side by side, each measured against situation 1.
-function CompareSituations({ situations, onClose }) {
+function CompareSituations({ situations, ranks, onClose }) {
   const usable = situations.filter((s) => s.analysis?.replayable)
   const [picked, setPicked] = useState(() => usable.map((s) => s.n))
   const cols = usable.filter((s) => picked.includes(s.n))
   const first = situations[0].analysis?.totals
-  const best = cols.length ? cols.reduce((b, s) => (Number(s.analysis.totals.realised_loss) < Number(b.analysis.totals.realised_loss) ? s : b)) : null
+  const best = cols.length ? cols.reduce((b, s) => {
+    const d = Number(s.analysis.totals.realised_loss) - Number(b.analysis.totals.realised_loss)
+    return d < 0 || (d === 0 && isOverBilled(b) && !isOverBilled(s)) ? s : b
+  }) : null
   const toggle = (n) => setPicked((p) => (p.includes(n) ? p.filter((x) => x !== n) : [...p, n]))
   return (
     <Card className="border-2 border-teal-500/40" data-testid="compare-situations">
@@ -204,7 +230,7 @@ function CompareSituations({ situations, onClose }) {
             <div className="mt-4 flex items-start gap-2 rounded-xl bg-status-passBg px-4 py-2.5 text-[13px] text-status-pass">
               <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
               <span><b>Situation {best.n}</b> has the lowest loss of the ones picked: <b className="font-mono">{formatPrecise(best.analysis.totals.realised_loss)}</b>
-                {best.n !== 1 && first ? <> ({formatSigned(Number(best.analysis.totals.realised_loss) - Number(first.realised_loss))} against the original)</> : ''}.</span>
+                {best.n !== 1 && first ? <> ({formatSigned(Number(best.analysis.totals.realised_loss) - Number(first.realised_loss))} against the original)</> : ''}.{isOverBilled(best) && ' It gets there by billing the customer above the compliant total.'}</span>
             </div>
           )}
           <div className="mt-4 overflow-x-auto">
@@ -214,8 +240,9 @@ function CompareSituations({ situations, onClose }) {
                   <th className="py-2 pr-4 text-[11px] uppercase tracking-wide text-[#667585]">Measure</th>
                   {cols.map((s) => (
                     <th key={s.n} className="py-2 pr-4 text-right">
-                      <div className="text-[13px] font-bold text-[#101828]">Situation {s.n}</div>
-                      <div className="max-w-[220px] truncate text-[11px] font-normal text-[#667585]" title={s.what_changed.join('; ')}>{s.n === 1 ? 'original' : s.what_changed.join('; ')}</div>
+                      <RankChip rank={ranks[s.n]} over={isOverBilled(s)} />
+                      <div className="mt-1 text-[13px] font-bold text-[#101828]">Situation {s.n}</div>
+                      <div className="ml-auto max-w-[220px] truncate text-[11px] font-normal text-[#667585]" title={s.what_changed.join('; ')}>{s.n === 1 ? 'original' : s.what_changed.join('; ')}</div>
                     </th>
                   ))}
                 </tr>
@@ -248,7 +275,7 @@ function CompareSituations({ situations, onClose }) {
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-[11.5px] text-[#667585]">Small figures are the change against situation 1 (the case as recorded). Green is better, red is worse.</p>
+          <p className="mt-2 text-[11.5px] text-[#667585]">#1 is the lowest loss among all situations of this case; equal losses share a number. Small figures are the change against situation 1 (the case as recorded). Green is better, red is worse.</p>
         </>
       )}
     </Card>
@@ -265,6 +292,13 @@ export default function Ledger() {
   const [tick, setTick] = useState(0)
   const [current, setCurrent] = useState(1)
   const [comparing, setComparing] = useState(false)
+  // /ledger?case=…&action=…  opens the situation that recorded action made (from Best coalition, Edit Scenario and History)
+  const [params] = useSearchParams()
+  const urlCase = params.get('case')
+  const urlAction = Number(params.get('action')) || null
+  useEffect(() => {
+    if (urlCase && urlCase !== selectedCaseId) setSelectedCaseId(urlCase)
+  }, [urlCase]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (cases.length && !cases.some((c) => c.case_id === selectedCaseId)) setSelectedCaseId(cases[0].case_id)
@@ -279,6 +313,9 @@ export default function Ledger() {
   )
   const situations = sitApi.data?.case_id === selectedCaseId ? sitApi.data.situations : []
   useEffect(() => { setCurrent(1); setComparing(false) }, [selectedCaseId])
+  const wanted = urlCase === selectedCaseId ? situations.find((s) => s.action_id === urlAction)?.n : null
+  useEffect(() => { if (wanted) setCurrent(wanted) }, [wanted])
+  const ranks = rankSituations(situations)
   const sit = situations.find((s) => s.n === current) || situations[0]
   const notice = partialNotice(situations[0]?.analysis?.limits)
   const refresh = () => { clearApiCache(); setTick((t) => t + 1) }
@@ -313,7 +350,7 @@ export default function Ledger() {
 
       {situations.length > 0 && (
         <>
-          {comparing && <CompareSituations situations={situations} onClose={() => setComparing(false)} />}
+          {comparing && <CompareSituations situations={situations} ranks={ranks} onClose={() => setComparing(false)} />}
 
           {/* the situations, as tabs */}
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="Situations">
@@ -323,8 +360,12 @@ export default function Ledger() {
               return (
                 <button key={s.n} type="button" role="tab" aria-selected={on} onClick={() => setCurrent(s.n)} data-testid={`situation-${s.n}`}
                   className={`min-w-[150px] rounded-2xl border-2 px-3.5 py-2 text-left transition-colors ${on ? 'border-navy-900 bg-navy-900 text-white' : 'border-[#e2e6ea] bg-white text-[#101828] hover:border-[#cbd3da]'}`}>
+                  <div className="mb-1 flex items-center justify-between gap-3">
+                    <RankChip rank={ranks[s.n]} over={isOverBilled(s)} />
+                    {s.created_at && <time dateTime={s.created_at} title={new Date(s.created_at).toLocaleString()} className={`ml-auto whitespace-nowrap text-[10.5px] ${on ? 'text-white/75' : 'text-[#667585]'}`}>{runTime(s.created_at)}</time>}
+                  </div>
                   <div className="flex items-center gap-1.5 text-[13px] font-bold">
-                    {s.n === 1 ? null : s.kind === 'swap' ? <FlaskConical size={13} /> : <Pencil size={13} />} Situation {s.n}
+                    {s.n === 1 ? null : s.kind === 'swap' ? <FlaskConical size={13} /> : s.kind === 'fix' ? <Wrench size={13} /> : <Pencil size={13} />} Situation {s.n}
                   </div>
                   <div className={`max-w-[200px] truncate text-[11.5px] ${on ? 'text-white/75' : 'text-[#667585]'}`}>{s.n === 1 ? 'original, as recorded' : s.what_changed.join('; ')}</div>
                   {loss != null && <div className={`mt-0.5 font-mono text-[11.5px] ${on ? 'text-white/90' : 'text-[#344054]'}`}>loss {formatPrecise(loss)}</div>}
@@ -333,7 +374,7 @@ export default function Ledger() {
             })}
           </div>
           {situations.length === 1 && (
-            <p className="text-[12.5px] text-[#5c6b7a]">Only the original so far. Each swap you open on Swap Scenario and each change you run on Edit Scenario for this case becomes the next situation here.</p>
+            <p className="text-[12.5px] text-[#5c6b7a]">Only the original so far. Each swap you open on Swap Scenario, each change you run on Edit Scenario and each best fix you open from Attribution becomes the next situation here.</p>
           )}
 
           {notice && (
@@ -347,17 +388,19 @@ export default function Ledger() {
               {sit.what_changed.map((w, i) => <li key={i} className="flex gap-2"><span className="text-teal-600">•</span>{w}</li>)}
             </ul>
             {sit.created_at && <div className="mt-1 text-[11.5px] text-[#667585]">run #{sit.seq} · {new Date(sit.created_at).toLocaleString()}</div>}
+            {sit.explanation && <div className="mt-4 max-w-[110ch]"><ChangeExplanation explanation={sit.explanation} /></div>}
             {sit.changed_values.length > 0 && (
-              <div className="mt-3 overflow-x-auto">
+              <div className="mt-4 overflow-x-auto">
                 <table className="w-full text-left text-[13px]">
-                  <thead><tr className="border-b border-[#e2e6ea] text-[11px] uppercase tracking-wide text-[#667585]"><th className="py-1.5 pr-3">Node</th><th className="py-1.5 pr-3">Value</th><th className="py-1.5 pr-3 text-right">Recorded</th><th className="py-1.5 text-right">Now</th></tr></thead>
+                  <thead><tr className="border-b border-[#e2e6ea] text-[11px] uppercase tracking-wide text-[#667585]"><th className="py-1.5 pr-3">Node</th><th className="py-1.5 pr-3">Value</th><th className="py-1.5 pr-3 text-right">Recorded</th><th className="py-1.5 pr-3 text-right">Now</th><th className="py-1.5 text-right">Change</th></tr></thead>
                   <tbody>
                     {sit.changed_values.map((c) => (
                       <tr key={`${c.node}.${c.field}`} className="border-b border-[#eef1f4]">
                         <td className="py-1.5 pr-3 font-mono font-bold">{c.node}</td>
-                        <td className="py-1.5 pr-3 text-[#5c6b7a]">{FIELD[c.field] || c.field}</td>
+                        <td className="py-1.5 pr-3 text-[#5c6b7a]">{fieldLabel(c.field)}</td>
                         <td className="py-1.5 pr-3 text-right font-mono text-[#667585]">{formatPrecise(c.before)}</td>
-                        <td className="py-1.5 text-right font-mono font-bold">{formatPrecise(c.after)}</td>
+                        <td className="py-1.5 pr-3 text-right font-mono font-bold">{formatPrecise(c.after)}</td>
+                        <td className="py-1.5 text-right font-mono text-[#5c6b7a]">{Number.isFinite(Number(c.after) - Number(c.before)) ? formatSigned(Number(c.after) - Number(c.before)) : '—'}</td>
                       </tr>
                     ))}
                   </tbody>

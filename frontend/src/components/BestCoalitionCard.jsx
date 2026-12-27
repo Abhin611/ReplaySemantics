@@ -1,5 +1,8 @@
-import { AlertTriangle, CheckCircle2, Coins, Hash, Target } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, Coins, Hash, Loader2, Target } from 'lucide-react'
 import Card from './Card'
+import ChangeExplanation from './ChangeExplanation'
+import { fieldLabel } from '../lib/ledger'
+import { formatPrecise } from '../lib/scenario'
 import { formatAttributionAmount } from '../lib/attributionHelpers'
 
 export default function BestCoalitionCard({
@@ -17,6 +20,9 @@ export default function BestCoalitionCard({
   players = [],
   costs = {},
   onCostChange,
+  values = [],
+  onOpenReport,
+  reportBusy = false,
 }) {
   const isWithheld = result?.status === 'withheld' || disabled
   const money = mode === 'money'
@@ -78,9 +84,10 @@ export default function BestCoalitionCard({
       </div>
 
       {money && !isWithheld && (
-        <div className="mt-3 rounded-xl border border-[#e2e6ea] bg-[#f8fafc] p-3">
+        <div className="mt-3 grid gap-4 rounded-xl border border-[#e2e6ea] bg-[#f8fafc] p-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div>
           <div className="mb-2 text-[11.5px] font-semibold text-[#344054]">Cost of each correction</div>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid content-start gap-2 sm:grid-cols-2">
             {players.map((p) => (
               <label key={p.event_id} className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-[12.5px] ring-1 ring-[#e2e6ea]">
                 <span><b className="font-mono">{p.event_id}</b> <span className="text-[#5c6b7a]">{p.activity}</span></span>
@@ -92,6 +99,8 @@ export default function BestCoalitionCard({
             ))}
           </div>
           <p className="mt-2 text-[11px] text-[#667585]">The policy does not hold real costs yet, so type your own. Same units as the money recovered.</p>
+          </div>
+          <NodeValues players={players} values={values} />
         </div>
       )}
 
@@ -162,8 +171,49 @@ export default function BestCoalitionCard({
             </div>
           )}
 
+          {result.report && (
+            <div className="rounded-xl border border-[#e2e6ea] p-4" data-testid="fix-report">
+              <ChangeExplanation explanation={result.report.explanation} title="What this fix changes" />
+              <button type="button" onClick={onOpenReport} disabled={reportBusy} data-testid="open-fix-report" className="rs-btn rs-btn-primary mt-4 disabled:opacity-50">
+                {reportBusy ? <Loader2 size={14} className="animate-spin" /> : <ArrowRight size={14} />} See the full report on Analysis
+              </button>
+            </div>
+          )}
         </div>
       )}
     </Card>
+  )
+}
+
+// What each node of the cost boxes holds now: the value recorded in the log, the policy value, and its posted amount.
+function NodeValues({ players, values }) {
+  const rows = players.flatMap((p) => {
+    const n = values.find((v) => v.node_id === p.event_id)
+    if (!n) return []
+    const fields = n.editable_fields.map((f) => ({ id: p.event_id, label: fieldLabel(f), recorded: n.was?.[f], policy: n.inputs?.[f] }))
+    return n.posted ? [...fields, { id: p.event_id, label: 'Posted amount', recorded: n.posted.value, policy: n.posted.should_be }] : fields
+  })
+  if (!rows.length) return null
+  return (
+    <div className="overflow-x-auto" data-testid="node-values">
+      <div className="mb-1 text-[11.5px] font-semibold text-[#344054]">Values these nodes hold now</div>
+      <table className="w-full text-left text-[12px]">
+        <thead>
+          <tr className="border-b border-[#e2e6ea] text-[10.5px] uppercase tracking-wide text-[#667585]">
+            <th className="py-1.5 pr-3">Node</th><th className="py-1.5 pr-3">Value</th><th className="py-1.5 pr-3 text-right">In the log</th><th className="py-1.5 text-right">Policy value</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i} className="border-b border-[#eef1f4] last:border-0">
+              <td className="py-1.5 pr-3 font-mono font-bold text-[#101828]">{r.id}</td>
+              <td className="py-1.5 pr-3 text-[#5c6b7a]">{r.label}</td>
+              <td className="py-1.5 pr-3 text-right font-mono font-semibold text-[#101828]">{formatPrecise(r.recorded)}</td>
+              <td className="py-1.5 text-right font-mono text-[#5c6b7a]">{r.policy === undefined ? '—' : formatPrecise(r.policy)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

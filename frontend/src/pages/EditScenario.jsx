@@ -7,17 +7,22 @@ import { useApi } from '../lib/useApi'
 import { getAnalysis, getCases, getHops, postChange, recordAction, runReplay } from '../lib/api'
 import { limitsBody } from '../lib/history'
 import { fullGraphLimits } from '../lib/flow'
-import { SEQUENCE_LABEL, cleanEdits, toggleSwap } from '../lib/ledger'
+import { SEQUENCE_LABEL, cleanEdits, fieldLabel, toggleSwap } from '../lib/ledger'
 import { attributionPath, editPath, formatPrecise, formatSigned, orderLabel } from '../lib/scenario'
 import { layoutGraph } from '../lib/graphLayout'
 import { useSelectedCase } from '../lib/SelectedCaseContext'
 import Card from '../components/Card'
+import ChangeExplanation, { shownCauses } from '../components/ChangeExplanation'
 import EventNode from '../components/graph/EventNode'
 import { EmptyState, ErrorState, LoadingState } from '../components/StatusStates'
 
 const NODE_TYPES = { event: EventNode }
-const FIELD_LABEL = { unit_price: 'Unit price', quantity: 'Quantity', rate: 'Rate', fx_rate: 'FX rate', amount: 'Amount', decimals: 'Decimals', mode: 'Mode' }
-const fieldLabel = (f) => FIELD_LABEL[f] || f
+const ROUNDING_MODES = ['ROUND_HALF_UP', 'ROUND_HALF_EVEN', 'ROUND_DOWN']
+// what an edit on a node that is not an input event means
+const NODE_NOTE = {
+  reference: 'The price, quantity and FX rate this invoice was billed with. The contract itself stays as agreed, so billing something else shows up as loss.',
+  total: 'The invoice total is worked out from the other nodes. Typing one here posts the difference as a manual amount.',
+}
 const LEGEND = [
   { label: 'you edited it', color: '#1a7f4c' },
   { label: 'changed as a result', color: '#92650a' },
@@ -51,8 +56,15 @@ export default function EditScenario() {
   const replayApi = useApi(useCallback(() => (caseId && limits ? runReplay(caseId, limits) : Promise.resolve(null)), [caseId, limKey]), [caseId, limKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const analysis = analysisApi.data
-  const base = analysis?.editable || {}
-  const nodes = analysis?.nodes || []
+  const extra = analysis?.editable_extra
+  const base = useMemo(() => ({ ...(analysis?.editable || {}), ...(extra || {}) }), [analysis, extra])
+  const nodes = useMemo(() => [
+    ...(analysis?.nodes || []),
+    // the contract terms and the invoice total hold money values too, although no input event owns them
+    ...Object.entries(extra || {}).map(([id, f]) => (id === 'REF'
+      ? { node_id: id, activity: 'Case reference', role: 'reference', editable_fields: Object.keys(f) }
+      : { node_id: id, activity: 'Post Invoice', role: 'total', editable_fields: Object.keys(f) })),
+  ], [analysis, extra])
   const posted = (analysis?.posted_nodes || nodes.filter((n) => n.role === 'posted').map((n) => n.node_id))
 
   const urlSwap = (params.get('swap') || '').split(',').filter(Boolean)
@@ -185,7 +197,7 @@ export default function EditScenario() {
               {focus && !focusNode && (
                 <div className="flex items-start gap-2 rounded-lg bg-[#eef1f4] px-3 py-2 text-[12.5px] text-[#344054]">
                   <Info size={14} className="mt-0.5 shrink-0" />
-                  <span><b className="font-mono">{focus}</b> has no input value to edit (it only adds up or passes on other values). Pick another node.</span>
+                  <span><b className="font-mono">{focus}</b> holds no money value in this log, so there is nothing to edit on it. Every node listed below can be edited.</span>
                 </div>
               )}
               <div className="flex max-h-[520px] flex-col gap-2 overflow-y-auto pr-1" data-testid="edit-fields">
@@ -197,11 +209,12 @@ export default function EditScenario() {
                       <button type="button" onClick={() => setFocus(open ? null : n.node_id)} className="flex w-full items-center gap-2 px-3 py-2.5 text-left">
                         <span className="rounded-lg bg-[#101828] px-2 py-0.5 font-mono text-[12px] font-bold text-white">{n.node_id}</span>
                         <span className="flex-1 text-[13.5px] font-semibold text-[#101828]">{n.activity}</span>
-                        {n.role === 'posted' && <span className="rounded bg-[#eef1f4] px-1.5 py-0.5 text-[10.5px] font-semibold text-[#5c6b7a]">posted amount</span>}
+                        {['posted', 'reference', 'total'].includes(n.role) && <span className="rounded bg-[#eef1f4] px-1.5 py-0.5 text-[10.5px] font-semibold text-[#5c6b7a]">{{ posted: 'posted amount', reference: 'contract terms', total: 'invoice total' }[n.role]}</span>}
                         {nStaged > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">{nStaged} changed</span>}
                       </button>
                       {open && (
                         <div className="flex flex-col gap-2.5 border-t border-[#e2e6ea] px-3 pb-3 pt-2.5">
+                          {NODE_NOTE[n.role] && <p className="text-[12px] text-[#5c6b7a]">{NODE_NOTE[n.role]}</p>}
                           {n.editable_fields.map((f) => {
                             const recorded = base[n.node_id]?.[f]
                             const authorised = n.inputs?.[f]
@@ -211,9 +224,16 @@ export default function EditScenario() {
                               <div key={f}>
                                 <label className="flex items-center justify-between gap-3">
                                   <span className="text-[13px] font-semibold text-[#344054]">{fieldLabel(f)}</span>
-                                  <input value={value} onChange={(e) => setVal(n.node_id, f, e.target.value)} inputMode="decimal"
-                                    aria-label={`${n.node_id} ${fieldLabel(f)}`}
-                                    className={`rs-input !w-44 text-right font-mono !text-[15px] font-bold ${changed ? '!border-amber-400 !bg-amber-50' : ''}`} />
+                                  {f === 'mode' ? (
+                                    <select value={value} onChange={(e) => setVal(n.node_id, f, e.target.value)} aria-label={`${n.node_id} ${fieldLabel(f)}`}
+                                      className={`rs-input !w-52 font-mono !text-[13px] font-bold ${changed ? '!border-amber-400 !bg-amber-50' : ''}`}>
+                                      {ROUNDING_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
+                                    </select>
+                                  ) : (
+                                    <input value={value} onChange={(e) => setVal(n.node_id, f, e.target.value)} inputMode="decimal"
+                                      aria-label={`${n.node_id} ${fieldLabel(f)}`}
+                                      className={`rs-input !w-44 text-right font-mono !text-[15px] font-bold ${changed ? '!border-amber-400 !bg-amber-50' : ''}`} />
+                                  )}
                                 </label>
                                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-[#667585]">
                                   <span>recorded <b className="font-mono">{recorded ?? '—'}</b></span>
@@ -299,6 +319,8 @@ function ChangeResult({ res, runView, setRunView, totals }) {
   const startLoss = totals?.realised_loss
   const deltaNet = Number(r.final_net) - Number(res.start_total)
   const deltaLoss = Number(r.final_loss) - Number(startLoss)
+  // a short explanation fits beside the table; a long one gets the full width below it
+  const longWhy = shownCauses(r.explanation).length > 3
   const summaryTone = !res.compared ? 'bg-[#eef1f4] text-[#344054]' : res.sequences_agree ? 'bg-status-passBg text-status-pass' : 'bg-status-orderedBg text-status-ordered'
   return (
     <div className="flex flex-col gap-4" data-testid="change-result">
@@ -341,7 +363,7 @@ function ChangeResult({ res, runView, setRunView, totals }) {
               <tbody>
                 {r.changed.map((c) => {
                   const d = Number(c.after) - Number(c.before)
-                  const edited = res.edits?.[c.node]?.[c.field] !== undefined
+                  const edited = res.edits?.[c.node]?.[c.field] !== undefined || c.field === 'manual_difference'
                   return (
                     <tr key={`${c.node}.${c.field}`} className="border-b border-[#eef1f4]">
                       <td className="py-2 pr-3 font-mono font-bold">{c.node}{edited && <span className="ml-1.5 rounded bg-status-passBg px-1 font-sans text-[10px] font-semibold text-status-pass">you edited</span>}</td>
@@ -371,8 +393,10 @@ function ChangeResult({ res, runView, setRunView, totals }) {
               </li>
             ))}
           </ol>
+          {!longWhy && r.explanation && <div className="mt-4 border-t border-[#e2e6ea] pt-4"><ChangeExplanation explanation={r.explanation} /></div>}
         </Card>
       </div>
+      {longWhy && <Card><ChangeExplanation explanation={r.explanation} /></Card>}
     </div>
   )
 }

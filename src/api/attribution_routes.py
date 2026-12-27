@@ -31,6 +31,7 @@ from attribution.packet import build_evidence_packet
 from attribution.shapley import AttributionTooLarge, compute_shapley_from_verdict
 from policy_engine.corrections import is_exempt
 from replay_core.confluence import ConfluenceTooLarge
+from replay_core.ledger import changed_values, explain_fix
 
 router = APIRouter(prefix="/api")
 
@@ -194,6 +195,19 @@ def get_evidence(
     )
 
 
+def _fix_report(lc, cv, members) -> dict[str, Any] | None:
+    """What applying the recommended corrections changes, and why the total moves."""
+    sv = cv.subsets.get(",".join(sorted(members or [])))
+    if not members or sv is None or sv.order_used is None:
+        return None
+    res = lc.operator().replay(sv.subset, sv.order_used)
+    return {
+        "order": list(res.order), "total_before": str(res.observed_net), "total_after": str(res.net),
+        "loss_after": str(res.loss), "compliant_total": str(res.compliant_net),
+        "changed_values": changed_values(lc, res.state), "explanation": explain_fix(lc, res.state),
+    }
+
+
 def _parse_costs(raw: str) -> dict[str, str]:
     out: dict[str, str] = {}
     for part in raw.split(","):
@@ -290,10 +304,12 @@ def get_best_coalition(
         )
     except (OptimizerError, TypeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    out = result.to_dict()
     return {
         "source": core.BENCHMARK_SOURCE,
         "policy_version": lc.policy.policy.policy_version,
-        **result.to_dict(),
+        **out,
+        "report": _fix_report(lc, cv, (out.get("best") or {}).get("members")),
     }
 
 

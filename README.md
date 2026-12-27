@@ -32,8 +32,9 @@ ReplaySemantics takes a financial loss found in an ERP event log (OCEL 2.0), fin
 - Attribution page on live data, and the best coalition highlighted on the Swap Scenario graph
 - Best coalition with a money budget: you type what each correction costs and how much money you have
 - What-if attribution for any order: **Show attribution** on Swap Scenario opens the Attribution page with the chosen order next to the official result
-- Edit Scenario page: edit any node, optionally add a swap order, and see the whole graph and every value that moved
-- Analysis page as numbered situations (the original case, then each change you ran), with **Analyse the situations** to compare them
+- Edit Scenario page: edit any node that holds a money value (the contract terms and the invoice total too), optionally add a swap order, and see the whole graph and every value that moved
+- Plain-English reports: what changed, why the total moved and which change mattered most, on Edit Scenario, the best coalition and Analysis
+- Analysis page as numbered situations (the original case, then each change you ran), with **Analyse the situations** to compare them. Each shows its rank by loss (1 is the lowest) and when it was run
 - Four themes from the palette button in the top bar: Light, Dim (between light and dark), Dark, and Ledger (the project theme: ledger paper, ink and ledger-green)
 - A shorter navigation bar with a **Views** menu, search (Ctrl+K) and notifications
 
@@ -269,12 +270,12 @@ npm run dev
 | Cases | `/cases` | Cases in the active log, with verdicts on benchmark cases | Real |
 | Replay Console | `/replay-console` | Step through the stages and read the verdict, pairs, rules and trace | Real |
 | Replay Graph | `/replay-graph` | The event graph behind a case | Real |
-| Analysis | `/ledger` | Every change you made to a case as Situation 1, 2, 3… (1 is the original). Each shows what changed, the nodes, totals, policy summary, swappable pairs and description. **Analyse the situations** compares any or all of them. | Real |
+| Analysis | `/ledger` | Every change you made to a case as Situation 1, 2, 3… (1 is the original). Each shows what changed, the nodes, totals, policy summary, swappable pairs and description, and why the result changed. Rank 1 is the lowest loss. **Analyse the situations** compares any or all of them. | Real |
 | Swap Scenario | `/scenario` | Run chosen events in another order and see what moves. **Show attribution** and **Edit available** sit beside the order buttons. | Real |
-| Edit Scenario | `/edit` | Change any value in a case (click a node or pick it from the list), optionally add a swap order, press Run, and see the graph, totals and every changed value. The **Edit** button on the Replay Console graph opens it. | Real |
+| Edit Scenario | `/edit` | Change any value in a case (click a node or pick it from the list), optionally add a swap order, press Run, and see the graph, totals, every changed value and the reason in plain English. The **Edit** button on the Replay Console graph opens it. | Real |
 | History | `/history` | Numbered list of your runs. Tick any two or more to compare them. | Real |
 | Policies | `/policies` | The policy files and the pairs each one leaves unordered | Real |
-| Attribution | `/attribution` | Shapley values, coalition table, best coalition within a budget (number of corrections or money), what-if attribution for any order, evidence artifact and packet downloads | Real (benchmark cases) |
+| Attribution | `/attribution` | Shapley values, coalition table, best coalition within a budget (number of corrections or money), what-if attribution for any order, evidence artifact and packet downloads. After **Find best**, a short report explains the fix, and a button opens it as a situation on Analysis. | Real (benchmark cases) |
 | Audit Log, Settings | `/audit-log`, `/settings` | Placeholders | Preview |
 
 ### Event logs
@@ -371,7 +372,7 @@ Generation fails if any quota is missed. With seed 7, the sealed truth hash in `
 
 ## API
 
-All endpoints except `/api/health` need a Firebase token (`Authorization: Bearer <token>`). Most also need an open event log.
+All endpoints except `/api/health` and `/api/ping` need a Firebase token (`Authorization: Bearer <token>`). Most also need an open event log.
 
 | Status | Meaning |
 |---|---|
@@ -382,7 +383,7 @@ All endpoints except `/api/health` need a Firebase token (`Authorization: Bearer
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /api/health` | Health check |
+| `GET /api/health`, `/api/ping` | Health check; `ping` only says the server is up |
 | `GET`, `PATCH /api/me` | Your profile and active log |
 | `GET /api/logs`, `POST /api/logs/sample`, `/url`, `/upload`, `/{id}/open` | Saved event logs |
 | `GET`, `POST /api/history`, `POST /api/history/compare` | Recorded actions and comparisons |
@@ -411,6 +412,7 @@ All endpoints except `/api/health` need a Firebase token (`Authorization: Bearer
 | `FIREBASE_PROJECT_ID` | Backend | Firebase project whose tokens are accepted | Required |
 | `FIREBASE_AUTH_EMULATOR_HOST` | Backend | Use the local Auth Emulator (testing only) | Off |
 | `REPLAY_DATA_DIR` | Backend | Account database and uploaded logs | `var/` |
+| `DATABASE_URL` | Backend | Keep accounts, history and uploaded logs in this Postgres database instead (the hosted site) | Off (SQLite) |
 | `REPLAY_MAX_LOG_MB` | Backend | Largest event log accepted | `200` |
 | `REPLAY_BENCHMARK_DIR` | Backend | Benchmark folder | `data/benchmark` |
 | `REPLAY_CORS_ORIGINS` | Backend | Comma-separated origins allowed to call the API | `http://localhost:5173` |
@@ -420,14 +422,35 @@ All endpoints except `/api/health` need a Firebase token (`Authorization: Bearer
 
 `var/` and `frontend/.env.local` aren't committed.
 
+## Putting it online
+
+| Part | Where | Settings |
+|---|---|---|
+| Website | Firebase Hosting | `firebase.json`, `.firebaserc` |
+| Backend | Render, free plan | `render.yaml`, `Dockerfile` |
+| Accounts, history, uploaded logs | Supabase Postgres, free plan | `DATABASE_URL` on Render only |
+
+1. Create a Supabase project. Under **Connect**, copy the **Session pooler** string (Render cannot use the direct one) and put your database password in it.
+2. On Render, choose **New > Blueprint**, pick this repository and paste the string as `DATABASE_URL`. The tables are created by themselves.
+3. Optional, before anyone signs in online: copy this computer's history with `python -m api.copy_to_postgres` (`PYTHONPATH=src` and `DATABASE_URL` set).
+4. Build and publish the website with the backend's address:
+
+```powershell
+$env:VITE_API_BASE_URL="https://YOUR-SERVICE.onrender.com"; npm --prefix frontend run build; npx firebase-tools deploy --only hosting
+```
+
+The free plans have two limits. Render sleeps after 15 idle minutes, and the next visit takes about a minute. Supabase pauses a project after about a week with little use, after an email warning; you resume it from its dashboard and nothing is lost.
+
 ## Tests and command-line tools
 
-There are 359 Python tests and 146 frontend logic assertions.
+There are 490 Python tests and 149 frontend logic assertions.
 
 ```powershell
 $env:PYTHONPATH="src"; .venv\Scripts\python -m pytest
 node frontend/scripts/check-lib.mjs
 ```
+
+Two of the Python tests need a Postgres and are skipped otherwise. To run the account tests on one, set `REPLAY_TEST_DATABASE_URL` to an empty test database.
 
 The pipeline also runs without the site (with `PYTHONPATH=src`):
 
@@ -522,3 +545,4 @@ ReplaySemantics/
 | Redesign | New look and animations on every page, History delete, beginner run guide |
 | Attribution (Member 3) | Exact Shapley, coalition tables, evidence artifact and packet, best coalition, hash-chain, live Attribution page |
 | Situations and editing | Money budget, what-if attribution, Edit Scenario page, Analysis as situations, four themes (Light, Dim, Dark, Ledger), Views menu, search and notifications |
+| Explanations | Plain-English change reports, situation ranks and times, best fix saved as a situation, editable contract terms and invoice total |

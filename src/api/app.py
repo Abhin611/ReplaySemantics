@@ -8,7 +8,7 @@ What runs:
     Benchmark cases run every stage: extraction, candidates, order constraints, confluence checks, policy resolution and verdict.
     Other OCEL 2.0 logs have no pricing fields, so they stop at the order constraints (stage 2b) and report
     stages 3-5 as "not_applicable".
-    Shapley attribution and the evidence artifact (Member 3) are not wired in yet.
+    Shapley attribution, best coalitions and the evidence artifact (Member 3) are in attribution_routes.py (benchmark cases).
 
 Run it:
     pip install -r requirements.txt
@@ -36,7 +36,7 @@ from typing import Any
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 from replay_core.candidate_extraction import CandidateExtractionResult, extract_candidate_events
@@ -77,7 +77,7 @@ class ActiveLog:
 
 # None = no signed-in request (tests and the warm-up thread): the original behaviour, VBFA plus the benchmark
 _active: ContextVar[ActiveLog | None] = ContextVar("active_log", default=None)
-_PUBLIC = {"/api/health"}
+_PUBLIC = {"/api/health", "/api/ping"}
 _NO_LOG_NEEDED = ("/api/me", "/api/logs", "/api/policies", "/api/history")
 
 
@@ -102,11 +102,11 @@ async def scope_request(request: Request) -> None:
     except auth.AuthError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
     email = claims.get("email")
-    request.state.user = store.upsert_user(
-        claims["uid"], email, claims.get("name") or (email.split("@")[0] if email else None), claims.get("picture"),
+    request.state.user = await run_in_threadpool(
+        store.upsert_user, claims["uid"], email, claims.get("name") or (email.split("@")[0] if email else None), claims.get("picture"),
         (claims.get("firebase") or {}).get("sign_in_provider"))
     if _needs_log(request):
-        log = store.active_log(claims["uid"])
+        log = await run_in_threadpool(store.active_log, claims["uid"])
         if log is None:
             raise HTTPException(status_code=409, detail="Load an event log first.")
         _active.set(ActiveLog(log["id"], log["kind"], log["path"], log["label"]))
@@ -121,6 +121,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(store.StoreUnavailable)
+def store_unavailable(request: Request, exc: store.StoreUnavailable) -> JSONResponse:
+    return JSONResponse(status_code=503, content={"detail": "The account database cannot be reached right now. Please try again in a moment."})
 
 
 def build_case_graph(graph: ObjectCentricGraph, target, result: CandidateExtractionResult) -> dict:
@@ -263,6 +268,12 @@ def _case_list_cached(path: str) -> list[dict]:
     return top_value_cases + rich_cases
 
 
+@app.get("/api/ping")
+def ping() -> dict:
+    """Is the server up? For a hosting service's checks: unlike /api/health it loads no event log."""
+    return {"status": "ok"}
+
+
 @app.get("/api/health")
 def health():
     graph = get_graph()
@@ -292,8 +303,9 @@ def dashboard():
         "pipeline_stages_implemented": [
             "Extraction", "Candidate Identification", "Order Constraints",
             "Confluence Checks (benchmark cases)", "Policy Resolution (benchmark cases)", "Verdict (benchmark cases)",
+            "Shapley Attribution (benchmark cases)", "Evidence Artifact (benchmark cases)",
         ],
-        "pipeline_stages_pending": ["Shapley Attribution", "Evidence Artifact"],
+        "pipeline_stages_pending": [],
     }
 
 

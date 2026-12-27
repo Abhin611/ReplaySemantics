@@ -20,7 +20,7 @@ Settings go in `.env.local` (copy `.env.example`): the Firebase web app config, 
 | `npm run dev` | Start the dev server |
 | `npm run build` | Build for production into `dist/` |
 | `npm run preview` | Serve the production build |
-| `npm run check:lib` | Run the 146 assertions on the page logic in `src/lib/` |
+| `npm run check:lib` | Run the 149 assertions on the page logic in `src/lib/` |
 
 ## What's real and what's preview
 
@@ -77,6 +77,7 @@ src/
 │   ├── AppLayout.jsx, TopNav.jsx, TopBar.jsx    page frame and navigation (Views and System menus)
 │   ├── SearchPalette.jsx, NotificationsMenu.jsx, ThemeMenu.jsx   search (Ctrl+K), the bell and the theme picker
 │   ├── WhatIfAttribution.jsx, BestCoalitionCard.jsx   attribution for a chosen order; best coalition by count or money
+│   ├── ChangeExplanation.jsx  why a total moved, in plain English (text from the backend)
 │   ├── LoadLog.jsx            choosing an event log
 │   ├── ReplayFlow.jsx, GraphStage.jsx, ReplayStrip.jsx, PipelineTimeline.jsx   the console flow
 │   ├── PropagationReport.jsx   how a swap spreads

@@ -442,3 +442,37 @@ def test_change_without_a_swap_says_there_is_nothing_to_compare(client):
     assert both["compared"] is True and both["sequences_agree"] is False
     assert {float(x["final_net"]) for x in both["runs"]} == {1480388.80, 1421173.25}
     assert all(x["changed"] for x in both["runs"])
+
+
+def test_the_best_fix_has_a_report_and_becomes_a_situation(client):
+    _benchmark(client)
+    best = client.get(f"/api/cases/{CASE_5}/best-coalition",
+                      params={**LIM_5, "budget": "4500", "costs": "e2:4000,e3:1500"}, headers=h()).json()
+    assert best["best"]["members"] == ["e2"]
+    rep = best["report"]
+    recovered = float(best["best"]["improvement_vs_empty"])
+    assert abs(float(rep["explanation"]["move"]) - recovered) < 0.01 and rep["explanation"]["causes"][0]["node"] == "e2"
+    body = {"kind": "fix", "case_id": CASE_5, "subset": ["e2"], "limits": LIM_5, "budget": "4500", "costs": {"e2": "4000", "e3": "1500"}}
+    a = client.post("/api/history", headers=h(), json=body).json()
+    assert a["recorded"] is True and client.post("/api/history", headers=h(), json=body).json()["recorded"] is False
+    s = client.get(f"/api/cases/{CASE_5}/situations", params=LIM_5, headers=h()).json()["situations"][-1]
+    assert s["kind"] == "fix" and s["action_id"] == a["action"]["id"] and "cost 4000" in " ".join(s["what_changed"])
+    assert s["analysis"]["totals"]["realised_loss"] == rep["loss_after"]
+    assert client.post("/api/history", headers=h(), json={**body, "subset": ["e9"]}).status_code == 422
+
+
+def test_editing_the_case_terms_is_recorded_as_a_situation(client):
+    _benchmark(client)
+    a = client.get(f"/api/cases/{CASE_5}/analysis", params=LIM_5, headers=h()).json()
+    assert set(a["editable_extra"]) == {"REF", "e4"}
+    client.post("/api/history", headers=h(), json={"kind": "change", "case_id": CASE_5, "edits": {"REF": {"unit_price": "300"}}, "limits": LIM_5})
+    s = client.get(f"/api/cases/{CASE_5}/situations", params=LIM_5, headers=h()).json()["situations"][-1]
+    assert s["analysis"]["totals"]["compliant_total"] == a["totals"]["compliant_total"]
+    assert s["changed_values"][0] == {"node": "REF", "field": "unit_price", "before": "298.240000", "after": "300"}
+    assert s["explanation"]["causes"]
+
+
+def test_the_dashboard_lists_every_stage_as_built(client):
+    _benchmark(client)
+    d = client.get("/api/dashboard", headers=h()).json()
+    assert d["pipeline_stages_pending"] == [] and any("Shapley" in x for x in d["pipeline_stages_implemented"])

@@ -15,7 +15,7 @@ import {
 } from '../src/lib/scenario.js'
 
 import {
-  classLabel, limitsQuery, lossShares, toggleSwap, partialNotice, pairBadge, cleanEdits, hopProfileText, CLASS_LABEL,
+  classLabel, limitsQuery, lossShares, toggleSwap, partialNotice, pairBadge, cleanEdits, hopProfileText, CLASS_LABEL, rankSituations, isOverBilled,
 } from '../src/lib/ledger.js'
 import {
   verdictDisplayLabel, isAttributionWithheld, formatAttributionAmount, formatSignedAttribution,
@@ -385,6 +385,15 @@ eq(hopProfileText({ rows: [{ hop: 1, events: 2, active: 1 }, { hop: 2, events: 0
   ok(lgBest.nodes[0].data.node.inBestCoalition === true, 'best coalition member marked')
   ok(!lgBest.nodes[1].data.node.inBestCoalition, 'non-member not marked')
   ok(!lg5.nodes[0].style, 'no outline style when bestCoalitionIds absent')
+}
+
+// ---- ranks of the situations by loss (1 = lowest loss) ----
+{
+  const sit = (n, loss) => ({ n, analysis: loss === null ? null : { totals: { realised_loss: loss } } })
+  eq(rankSituations([sit(1, '300'), sit(2, '100.001'), sit(3, '100.00'), sit(4, null), sit(5, '200')]), { 1: 3, 2: 1, 3: 1, 5: 2 }, 'equal losses share a rank; no analysis, no rank')
+  eq(rankSituations([]), {})
+  const bill = (posted) => ({ analysis: { totals: { posted_total: posted, compliant_total: '100.00' } } })
+  eq([bill('100.01'), bill('100.00'), bill('99'), {}].map(isOverBilled), [true, false, false, false], 'billed above the compliant total')
 }
 
 console.log(`lib checks passed (${checks} assertions)`)

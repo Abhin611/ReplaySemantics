@@ -35,22 +35,24 @@ re-implementation; tests/test_ledger.py checks the two agree on every case.
 from __future__ import annotations
 
 from dataclasses import replace
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping, Sequence
 
 from policy_engine import CaseState, compute_net, loss, resolve_order
 from policy_engine.corrections import CORRECTIONS_BY_ID, is_exempt
 from policy_engine.domain import (
     ADJUSTMENT, CONTEXT, CURRENCY, DISCOUNT, GROSS_PRICE, GROSS_QTY, NET, ROUNDING, TAX,
-    _gather_inputs, transfer_function,
+    _gather_inputs, pre_rounding, transfer_function,
 )
 from policy_engine.ordering import BLOCKED, PASS, POLICY_ORDERED
 
 from replay_core.benchmark_io import LoadedCase
 from replay_core.confluence import ConfluenceChecker
 from replay_core.propagation import EDITABLE_FIELDS, propagate_multi
+from replay_core.explain import REF_ID
 from replay_core.replay import ReplayOperator, _values_equal, state_to_json
 from replay_core.swap import SwapOperator, swap_state
+from replay_core.whychange import explain_change
 
 POSTED_TYPES = (DISCOUNT, TAX, ROUNDING)
 INPUT_TYPES = (GROSS_PRICE, GROSS_QTY, CURRENCY, ADJUSTMENT)
@@ -78,20 +80,117 @@ def _fine(x) -> str:
     return f"{d:,.4f}" if abs(d) < 1 and d != 0 else f"{d:,.2f}"
 
 
+# ------------------------------------------------------------- values no event of the case owns (REF and the total)
+# Price, quantity and FX rate come from the contract terms (REF) when no event posts them, and the invoice total is worked
+# out. To edit one of them, the case gets one extra INPUT document that holds the recorded value, so it changes nothing
+# until the user edits it. The contract terms themselves never move, so losses stay comparable between situations.
+REF_FIELDS = {"unit_price": (GROSS_PRICE, "price_correction", "contract_price", "unit price"),
+              "quantity": (GROSS_QTY, "quantity_correction", "ordered_quantity", "quantity"),
+              "fx_rate": (CURRENCY, "currency_correction", "fx_rate", "FX rate")}
+TOTAL_FIELD = "total"
+
+
+def _extra_id(node: str, fld: str) -> str:
+    return f"{node}·{fld}"
+
+
+def extra_editable(lc: LoadedCase) -> dict[str, dict[str, str]]:
+    """REF and the invoice: the money values of the case that no candidate event owns -> their recorded values."""
+    ctx = lc.model.ctx
+    ref = {f: str(getattr(ctx.reference, attr)) for f, (t, _, attr, _) in REF_FIELDS.items() if not ctx.nodes_of(t)}
+    out = {REF_ID: ref} if ref else {}
+    for n in ctx.nodes_of(NET):
+        out[n] = {TOTAL_FIELD: str(compute_net(lc.model.observed, ctx))}
+    return out
+
+
+def _split_edits(lc: LoadedCase, edits: Mapping[str, Mapping[str, Any]] | None):
+    """(case, edits, total): the edits on REF / the invoice moved onto extra input documents of the case.
+    total = (document id, wanted invoice total) or None."""
+    extra, ctx = extra_editable(lc), lc.model.ctx
+    types, nodes, cids = dict(ctx.node_types), {k: dict(v) for k, v in lc.model.observed.nodes.items()}, dict(lc.model.correction_ids)
+    out: dict[str, dict[str, Any]] = {}
+    total = None
+    for node, fields in (edits or {}).items():
+        if node not in extra:
+            out[node] = dict(fields)
+            continue
+        for f, v in fields.items():
+            if f not in extra[node]:
+                raise LedgerError(f"{node}.{f} cannot be edited here (editable: {', '.join(extra[node])})")
+            new = _extra_id(node, f)
+            if f == TOTAL_FIELD:
+                try:
+                    wanted = Decimal(str(v))
+                except InvalidOperation:
+                    wanted = None
+                if wanted is None or not wanted.is_finite():
+                    raise LedgerError(f"{node}.{f}: {v!r} is not a number")
+                types[new], nodes[new], cids[new] = ADJUSTMENT, {"amount": Decimal(0)}, "adjustment_correction"
+                total = (new, wanted)
+            else:
+                t, cid, attr, _ = REF_FIELDS[f]
+                types[new], nodes[new], cids[new] = t, {f: getattr(ctx.reference, attr)}, cid
+                out[new] = {f: v}
+    if types == ctx.node_types:
+        return lc, out, None
+    model = replace(lc.model, ctx=replace(ctx, node_types=types), observed=CaseState(nodes), correction_ids=cids)
+    return replace(lc, model=model), out, total
+
+
+def _apply_edits(c: "_Ctx", edits: dict[str, dict[str, Any]], total, base: CaseState):
+    """One cascade for the edits, then the typed invoice total (if any). -> (state, recomputed nodes)"""
+    state, recomputed = base, []
+    if edits:
+        pr = propagate_multi(c.model, edits, base=base)
+        state, recomputed = pr.state, list(pr.recomputed)
+    if total:
+        node, wanted = total
+        trial = state.with_node(node, {"amount": wanted - compute_net(state, c.ctx)})
+        if compute_net(trial, c.ctx) != wanted:  # no rounding document: the total is rounded fresh, so aim at the exact sum
+            trial = state.with_node(node, {"amount": wanted - pre_rounding(state.nodes, c.ctx)})
+        state = trial
+        for n in c.ctx.nodes_of(NET):
+            state = state.with_node(n, transfer_function(n, _gather_inputs(state.nodes, n, c.ctx), c.ctx))
+            recomputed = [x for x in recomputed if x != n] + [n]
+    return state, recomputed
+
+
+def _explain(c: "_Ctx", state: CaseState, swap: Sequence[str] = (), mode: str = "edit") -> dict[str, Any]:
+    names = {_extra_id(REF_ID, f): "the contract terms (REF)" for f in REF_FIELDS}
+    names.update({_extra_id(n, TOTAL_FIELD): f"{n} ({c.activity(n)})" for n in c.ctx.nodes_of(NET)})
+    return explain_change(c.ctx, c.observed, state, c.op.observed_loss, loss(state, c.observed, c.ctx), c.op.compliant_net,
+                          activities={n: c.activity(n) for n in c.ctx.node_types}, names=names, swap=swap,
+                          allowed=c.corrected_inputs, mode=mode)
+
+
+def explain_fix(lc: LoadedCase, state: CaseState) -> dict[str, Any]:
+    """Why the total moves when corrections are applied (best coalition)."""
+    return _explain(_Ctx(lc), state, mode="fix")
+
+
 class _Ctx:
     """Everything derived once per loaded case."""
 
-    def __init__(self, lc: LoadedCase):
+    def __init__(self, lc: LoadedCase, recorded: CaseState | None = None):
+        """`recorded`: the case as the log has it, when lc holds a changed state. An approved exception is compliant at its
+        RECORDED value, so without this, editing one would move the compliant total."""
         self.lc = lc
         self.model = lc.model
         self.ctx = lc.model.ctx
         self.op = ReplayOperator(lc.model)
         self.observed: CaseState = self.op.observed
+        self.recorded = recorded if recorded is not None else self.observed
+        if recorded is not None:
+            was = ReplayOperator(replace(self.model, observed=recorded))
+            self.op.compliant_state, self.op.compliant_net = was.compliant_state, was.compliant_net
+            self.op.observed_loss = loss(self.observed, recorded, self.ctx)
         specs = _spec_by_type()
         nodes = {k: dict(v) for k, v in self.observed.nodes.items()}
         self.corrected_inputs: dict[str, dict[str, Any]] = {}
         for n in self.ctx.active_nodes():
             if is_exempt(n, self.ctx):
+                nodes[n] = dict(self.recorded.nodes[n])
                 continue
             fields = specs[self.ctx.type_of(n)].compliant_fields(n, self.ctx)
             self.corrected_inputs[n] = fields
@@ -103,6 +202,9 @@ class _Ctx:
                             if self.ctx.type_of(n) in INPUT_TYPES and not is_exempt(n, self.ctx)]
         self.deviating_inputs = [n for n in self.input_nodes if not all(
             _values_equal(self.observed.nodes[n].get(f), v) for f, v in self.corrected_inputs[n].items())]
+        self.deviating_inputs += [n for n in self.ctx.active_nodes() if is_exempt(n, self.ctx) and any(
+            not _values_equal(self.recorded.nodes[n].get(f), self.observed.nodes[n].get(f))
+            for f in EDITABLE_FIELDS.get(self.ctx.type_of(n), ()))]
         self.op_c = ReplayOperator(replace(self.model, observed=self.C))
         self.swap_op = SwapOperator(self.model)
         self.checker = ConfluenceChecker(self.op_c, lc.policy, structural_pairs=lc.structural_pairs)
@@ -116,7 +218,8 @@ class _Ctx:
         return Decimal(str(out[AMOUNT_FIELD[t]]))
 
     def activity(self, node: str) -> str:
-        return next((e.activity for e in self.lc.extraction.candidate_events if e.event_id == node), node)
+        ex = self.lc.extraction
+        return next((e.activity for e in [*ex.candidate_events, ex.target_event] if e.event_id == node), node)
 
     def locked(self, a: str, b: str) -> bool:
         return (a, b) in self.locks or (b, a) in self.locks
@@ -202,7 +305,7 @@ def _describe(a: dict[str, Any]) -> dict[str, Any]:
     t, cls = a["totals"], a["resolution_class"]
     pairs, nodes = a["pairs"], {n["node_id"]: n for n in a["nodes"]}
     stale_nodes = [n["node_id"] for n in a["nodes"] if n.get("posted", {}).get("stale")]
-    bad_inputs = [n["node_id"] for n in a["nodes"] if n["role"] == "input" and n["deviates"]]
+    bad_inputs = [n["node_id"] for n in a["nodes"] if n["role"] in ("input", "exempt") and n["deviates"]]
     lines: list[str] = []
     if cls == "DIRECT_FIX":
         n = nodes[a["posted_nodes"][0]]
@@ -252,8 +355,8 @@ def _describe(a: dict[str, Any]) -> dict[str, Any]:
     return {"class": cls, "headline": head, "text": lines}
 
 
-def analyse(lc: LoadedCase) -> dict[str, Any]:
-    c = _Ctx(lc)
+def analyse(lc: LoadedCase, recorded: CaseState | None = None) -> dict[str, Any]:
+    c = _Ctx(lc, recorded)
     base: dict[str, Any] = {
         "case_id": lc.case_id, "policy_version": lc.entry["policy_version"],
         "target_event_id": lc.entry["target_event_id"], "limits": lc.limits, "complete": lc.limits["complete"],
@@ -266,7 +369,7 @@ def analyse(lc: LoadedCase) -> dict[str, Any]:
     n_obs, n_star = c.op.observed_net, c.op.compliant_net
     n_c = compute_net(c.C, c.ctx)
     l_obs = c.op.observed_loss
-    l_c = loss(c.C, c.observed, c.ctx)
+    l_c = loss(c.C, c.recorded, c.ctx)
     cv = c.checker.check_case()
     pairs = _swappable_pairs(c)
     cls = classify(bool(pairs), bool(c.deviating_inputs), len(c.posted))
@@ -293,6 +396,7 @@ def analyse(lc: LoadedCase) -> dict[str, Any]:
         "edit_defaults": {},  # nothing is pre-edited: the user chooses every change
         "editable": {n["node_id"]: {f: str(c.observed.nodes[n["node_id"]].get(f)) for f in n["editable_fields"]}
                      for n in out_nodes if n["editable_fields"]},
+        "editable_extra": extra_editable(lc),  # REF and the invoice total: money values no event of the case owns
     }
     out["description"] = _describe(out)
     return out
@@ -355,9 +459,10 @@ def run_change(lc: LoadedCase, edits: Mapping[str, Mapping[str, Any]] | None = N
     """Apply `edits` (node -> {input field: value}, ONE cascade) and run the posted nodes in `swap` in that order with
     their recorded inputs (replay_core/swap.py), starting from the books as posted: no value changes unless an edit or the
     order changes it. sequence: 'swap_first' | 'edit_first' | 'both' (compares them)."""
-    c = _Ctx(lc)
     swap = list(swap or [])
     edits = {k: dict(v) for k, v in (edits or {}).items()}
+    lc, inner, total = _split_edits(lc, edits)
+    c = _Ctx(lc)
     for n in swap:
         if n not in c.posted:
             raise LedgerError(f"{n!r} is not a posted-amount node of this case (posted: {c.posted})")
@@ -369,7 +474,7 @@ def run_change(lc: LoadedCase, edits: Mapping[str, Mapping[str, Any]] | None = N
         raise LedgerError("sequence must be swap_first, edit_first or both")
     try:
         from replay_core.propagation import PropagationError
-        propagate_multi(c.model, edits) if edits else None
+        propagate_multi(c.model, inner) if inner else None
     except PropagationError as exc:
         raise LedgerError(str(exc)) from None
     # Comparing the two sequences only means something when there is both a swap and an edit: with one of them
@@ -389,15 +494,14 @@ def run_change(lc: LoadedCase, edits: Mapping[str, Mapping[str, Any]] | None = N
                 steps.append({"kind": "swap", "nodes": swap, "net_after": str(compute_net(state, c.ctx)),
                               "loss_after": str(loss(state, c.observed, c.ctx))})
             if kind == "edit" and edits:
-                pr = propagate_multi(c.model, edits, base=state)
-                state = pr.state
-                steps.append({"kind": "edit", "nodes": sorted(edits), "recomputed": list(pr.recomputed),
-                              "net_after": str(pr.net_after), "loss_after": str(pr.loss_after)})
+                state, recomputed = _apply_edits(c, inner, total, state)
+                steps.append({"kind": "edit", "nodes": sorted(edits), "recomputed": recomputed,
+                              "net_after": str(compute_net(state, c.ctx)), "loss_after": str(loss(state, c.observed, c.ctx))})
         net = compute_net(state, c.ctx)
         runs.append({"sequence": seq, "steps": steps, "final_net": str(net),
                      "final_loss": str(loss(state, c.observed, c.ctx)),
                      "matches_compliant_total": net == c.op.compliant_net, "state": state_to_json(state),
-                     "changed": changed_values(lc, state)})
+                     "changed": changed_values(lc, state), "explanation": _explain(c, state, swap)})
     agree = len({r["final_net"] for r in runs}) == 1
     diff = abs(Decimal(runs[0]["final_net"]) - Decimal(runs[-1]["final_net"]))
     return {"case_id": lc.case_id, "edits": {k: {f: str(v) for f, v in d.items()} for k, d in edits.items()},
@@ -414,20 +518,27 @@ def run_change(lc: LoadedCase, edits: Mapping[str, Mapping[str, Any]] | None = N
 
 
 # ------------------------------------------------------------------------------------ situations (Analysis page)
-def change_state(lc: LoadedCase, edits: Mapping[str, Mapping[str, Any]] | None = None,
-                 swap: Sequence[str] | None = None, sequence: str = "swap_first") -> CaseState:
-    """The case's state after one change, built exactly as run_change builds it. For sequence 'both' the
-    swap-first run is used (the first column run_change reports)."""
+def change_situation(lc: LoadedCase, edits: Mapping[str, Mapping[str, Any]] | None = None,
+                     swap: Sequence[str] | None = None, sequence: str = "swap_first") -> dict[str, Any]:
+    """The case as it stands after one change: its changed values, its analysis and why it moved. Built exactly as
+    run_change builds it; for sequence 'both' the swap-first run is used (the first column run_change reports)."""
+    lc, inner, total = _split_edits(lc, edits)
     c = _Ctx(lc)
     swap = [n for n in (swap or []) if n in c.posted]
-    edits = {k: dict(v) for k, v in (edits or {}).items()}
     state = c.observed
     for kind in (["edit", "swap"] if sequence == "edit_first" else ["swap", "edit"]):
         if kind == "swap" and swap:
             state = swap_state(state, swap, c.ctx)
-        if kind == "edit" and edits:
-            state = propagate_multi(c.model, edits, base=state).state
-    return state
+        if kind == "edit" and (inner or total):
+            state, _ = _apply_edits(c, inner, total, state)
+    return {"changed_values": changed_values(lc, state), "analysis": analyse_state(lc, state),
+            "explanation": _explain(c, state, swap)}
+
+
+def fix_situation(lc: LoadedCase, state: CaseState) -> dict[str, Any]:
+    """The same three parts for a set of corrections (what Best coalition recommends)."""
+    return {"changed_values": changed_values(lc, state), "analysis": analyse_state(lc, state),
+            "explanation": explain_fix(lc, state)}
 
 
 def changed_values(lc: LoadedCase, state: CaseState) -> list[dict[str, Any]]:
@@ -438,11 +549,13 @@ def changed_values(lc: LoadedCase, state: CaseState) -> list[dict[str, Any]]:
         for f, v in sorted(attrs.items()):
             before = obs.get(n, {}).get(f)
             if not _values_equal(before, v):
-                out.append({"node": n, "field": f, "before": str(before), "after": str(v)})
+                node, _, fld = n.partition("·")  # an extra document is shown as the node it stands for
+                out.append({"node": node, "field": "manual_difference" if fld == TOTAL_FIELD else fld or f,
+                            "before": str(before), "after": str(v)})
     return out
 
 
 def analyse_state(lc: LoadedCase, state: CaseState) -> dict[str, Any]:
     """The same analysis as analyse(), run on the case as it stands after a change: the changed values are
     treated as the values on the books, while the policy's compliant values stay the same."""
-    return analyse(replace(lc, model=replace(lc.model, observed=state)))
+    return analyse(replace(lc, model=replace(lc.model, observed=state)), recorded=lc.model.observed)

@@ -1,0 +1,7 @@
+**
+!requirements.txt
+!src
+!data
+**/__pycache__
+data/benchmark/hidden
+data/raw/vbfa

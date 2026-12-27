@@ -36,7 +36,7 @@ function LogDashboard({ log }) {
   // real counts where the log has them (the benchmark marks blocked cases); otherwise the card keeps its preview tag
   const hasBlocked = allCases.some((c) => typeof c.blocked === 'boolean')
   const blockedCount = allCases.filter((c) => c.blocked).length
-  const changesRun = (historyApi.data?.actions || []).filter((a) => a.kind === 'swap' || a.kind === 'change').length
+  const changesRun = (historyApi.data?.actions || []).filter((a) => ['swap', 'change', 'fix'].includes(a.kind)).length
 
   return (
     <div className="rs-stagger flex flex-col gap-5">
@@ -144,11 +144,10 @@ function LogDashboard({ log }) {
           <span className="font-semibold text-status-pass">
             {dash.pipeline_stages_implemented?.join(', ')}
           </span>
-          . Pending:{' '}
-          <span className="font-semibold text-status-ordered">
-            {dash.pipeline_stages_pending?.join(', ')}
-          </span>
           .
+          {dash.pipeline_stages_pending?.length > 0 && (
+            <> Pending: <span className="font-semibold text-status-ordered">{dash.pipeline_stages_pending.join(', ')}</span>.</>
+          )}
         </div>
       </Card>
     </div>

@@ -66,6 +66,31 @@ export function cleanEdits(edits) {
   return out
 }
 
+// Rank of each situation by its loss: 1 = the lowest loss = the best. Equal losses (to the cent) share a rank, and a
+// situation that could not be rebuilt has none. -> {situation number: rank}
+export function rankSituations(situations) {
+  const cents = (s) => {
+    const v = s?.analysis?.totals?.realised_loss
+    return v === undefined || v === null || Number.isNaN(Number(v)) ? null : Math.round(Number(v) * 100)
+  }
+  const levels = [...new Set((situations || []).map(cents).filter((c) => c !== null))].sort((a, b) => a - b)
+  return Object.fromEntries((situations || []).filter((s) => cents(s) !== null).map((s) => [s.n, levels.indexOf(cents(s)) + 1]))
+}
+
+// Billing too much counts as no loss, so a low loss can hide a customer charged above the compliant total
+export function isOverBilled(situation) {
+  const t = situation?.analysis?.totals
+  return Boolean(t) && Number(t.posted_total) - Number(t.compliant_total) >= 0.005
+}
+
+// One name for every value a change can move, wherever it is shown
+export const FIELD_LABEL = {
+  unit_price: 'Unit price', quantity: 'Quantity', rate: 'Rate', fx_rate: 'FX rate', amount: 'Amount', decimals: 'Decimals', mode: 'Rounding mode',
+  total: 'Invoice total', adj: 'Rounding difference', rounding_adj: 'Rounding difference', gross: 'Gross value', discount: 'Total discount', tax: 'Total tax',
+  adjustment: 'Total adjustments', net: 'Invoice total', manual_difference: 'Manual difference',
+}
+export const fieldLabel = (f) => FIELD_LABEL[f] || f
+
 // hop profile rows -> a compact text, e.g. "hop 1: 3 (1 correctable) · hop 2: 4 (3)"
 export function hopProfileText(profile) {
   return (profile?.rows || []).filter((r) => r.events > 0)

@@ -85,14 +85,17 @@ def _coerce(node: str, ntype: str, fld: str, value: Any) -> Any:
     try:
         if fld == "decimals":
             d = Decimal(str(value))
-            if d != d.to_integral_value() or d < 0:
+            if not d.is_finite() or d != d.to_integral_value() or d < 0:
                 raise PropagationError(f"{node}.{fld} must be a non-negative whole number, got {value!r}")
             return int(d)
         if fld == "mode":
             if str(value) not in ROUNDING_MODES:
                 raise PropagationError(f"{node}.mode must be one of {sorted(ROUNDING_MODES)}, got {value!r}")
             return str(value)
-        return Decimal(str(value))
+        d = Decimal(str(value))
+        if not d.is_finite():
+            raise InvalidOperation
+        return d
     except InvalidOperation:
         raise PropagationError(f"{node}.{fld}: {value!r} is not a number") from None
 

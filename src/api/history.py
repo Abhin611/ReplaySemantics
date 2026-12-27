@@ -10,7 +10,8 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-ACTION_KINDS = {"run_case": "Ran a case", "swap": "Ran a swap", "pair": "Ran a pair", "change": "Ran a change"}
+ACTION_KINDS = {"run_case": "Ran a case", "swap": "Ran a swap", "pair": "Ran a pair", "change": "Ran a change",
+                "fix": "Applied the best fix"}
 
 
 def _num(x: Any) -> Decimal | None:
@@ -77,6 +78,18 @@ def snapshot_change(r: dict) -> dict:
         "title": f"Change in {r['case_id']}: {' and '.join(x for x in what if x)}", "source": r.get("source"), "verdict": None,
         "start_total": r["start_total"], "total": runs[0]["final_net"], "start_loss": None, "loss": runs[0]["final_loss"],
         "compliant_total": r["compliant_total"], "order": r["swap"], "changes": edits, "outcomes": outcomes, "note": r.get("summary"),
+    }
+
+
+def snapshot_fix(source: str, lc, res) -> dict:
+    """The corrections Best coalition recommends, applied together."""
+    from replay_core.ledger import changed_values
+    op = lc.operator()
+    return {
+        "title": f"Fixed {', '.join(res.subset)} in {lc.case_id}", "source": source, "verdict": None,
+        "start_total": str(res.observed_net), "total": str(res.net), "start_loss": str(op.observed_loss), "loss": str(res.loss),
+        "compliant_total": str(res.compliant_net), "order": list(res.order),
+        "changes": changed_values(lc, res.state), "note": None,
     }
 
 

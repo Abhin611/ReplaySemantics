@@ -1,4 +1,7 @@
 """Shared fixtures for Member 1's replay-core tests."""
+import os
+import uuid
+
 import pytest
 
 from policy_engine.benchmark.generator import generate_benchmark
@@ -10,6 +13,25 @@ def bench_root(tmp_path_factory):
     root = tmp_path_factory.mktemp("bench")
     generate_benchmark(root, seed=7, per_family=4)
     return root
+
+
+@pytest.fixture(autouse=True)
+def _account_database(monkeypatch):
+    """Never the real hosted database. REPLAY_TEST_DATABASE_URL runs the same tests on a Postgres, each in its own schema."""
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    url = os.environ.get("REPLAY_TEST_DATABASE_URL")
+    if not url:
+        yield
+        return
+    import psycopg
+
+    from api import store
+    schema = f"test_{uuid.uuid4().hex}"
+    monkeypatch.setenv("DATABASE_URL", url)
+    monkeypatch.setattr(store, "PG_SCHEMA_NAME", schema)
+    yield
+    with psycopg.connect(url, autocommit=True) as con:
+        con.execute(f"DROP SCHEMA IF EXISTS {schema} CASCADE")
 
 
 @pytest.fixture(autouse=True)

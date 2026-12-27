@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Info } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useApi } from '../lib/useApi'
-import { clearApiCache, getCases, getHops } from '../lib/api'
+import { clearApiCache, getAnalysis, getCases, getHops, recordAction } from '../lib/api'
+import { limitsBody } from '../lib/history'
+import { analysisPath } from '../lib/scenario'
 import {
   getAttribution,
   getBestCoalition,
@@ -131,6 +133,36 @@ export default function Attribution() {
     [selectedCaseId, limKey, appliedBudget, budgetMode, JSON.stringify(appliedCosts), refreshTick]
   )
 
+  // each node's recorded, policy and posted values, shown beside the cost boxes
+  const valuesApi = useApi(
+    useCallback(
+      () => (selectedCaseId && limits && budgetMode === 'money' ? getAnalysis(selectedCaseId, limits) : Promise.resolve(null)),
+      [selectedCaseId, limKey, budgetMode] // eslint-disable-line react-hooks/exhaustive-deps
+    ),
+    [selectedCaseId, limKey, budgetMode, refreshTick]
+  )
+  // costs belong to one case, and a result never outlives the numbers it was worked out from
+  useEffect(() => {
+    setCosts({})
+    setAppliedCosts(null)
+    setBudgetError(null)
+  }, [selectedCaseId])
+
+  // Keep the recommended fix as a situation of this case, then open its full report on the Analysis page
+  const navigate = useNavigate()
+  const [reportBusy, setReportBusy] = useState(false)
+  const openReport = async () => {
+    setReportBusy(true)
+    setActionError(null)
+    const saved = await recordAction({
+      kind: 'fix', case_id: selectedCaseId, subset: bestApi.data.best.members, limits: limitsBody(limits),
+      budget: String(appliedBudget), costs: budgetMode === 'money' ? appliedCosts : {},
+    })
+    setReportBusy(false)
+    if (saved?.action) navigate(analysisPath(selectedCaseId, saved.action.id))
+    else setActionError('The full report could not be opened. Please try again.')
+  }
+
   const handleRefresh = () => {
     clearApiCache()
     setActionError(null)
@@ -173,6 +205,7 @@ export default function Attribution() {
       const players = (attrData?.player_metadata || []).map((p) => p.event_id)
       const bad = players.find((p) => !parseBudgetInput(costs[p] ?? '').ok)
       if (bad) {
+        setAppliedCosts(null)
         setBudgetError(`Enter a cost (a plain number, 0 or more) for ${bad}.`)
         return
       }
@@ -442,10 +475,14 @@ export default function Attribution() {
 
       {!isLoadingCase && attrData && (
         <BestCoalitionCard
-          result={withheld ? null : bestApi.data}
+          result={withheld || (budgetMode === 'money' && !appliedCosts) ? null : bestApi.data}
+          values={valuesApi.data?.case_id === selectedCaseId ? valuesApi.data.nodes : []}
+          onOpenReport={openReport}
+          reportBusy={reportBusy}
           budget={budget}
           onBudgetChange={(v) => {
             setBudget(v)
+            if (budgetMode === 'money') setAppliedCosts(null)
             if (budgetError) setBudgetError(null)
           }}
           onApplyBudget={handleApplyBudget}
@@ -456,7 +493,7 @@ export default function Attribution() {
           onModeChange={switchBudgetMode}
           players={attrData?.player_metadata || []}
           costs={costs}
-          onCostChange={(p, v) => { setCosts((c) => ({ ...c, [p]: v })); if (budgetError) setBudgetError(null) }}
+          onCostChange={(p, v) => { setCosts((c) => ({ ...c, [p]: v })); setAppliedCosts(null); if (budgetError) setBudgetError(null) }}
           disabled={withheld}
           disabledReason={withheld ? 'Best-coalition selection is withheld because this case is BLOCKED (orders disagree without policy resolution).' : null}
         />

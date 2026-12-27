@@ -1,0 +1,17 @@
+# The backend on Render (New > Blueprint). The website itself goes to Firebase Hosting (firebase.json).
+services:
+  - type: web
+    name: replaysemantics-api
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/ping
+    envVars:
+      - key: FIREBASE_PROJECT_ID
+        value: replaysemantics
+      - key: REPLAY_CORS_ORIGINS
+        value: https://replaysemantics.web.app,https://replaysemantics.firebaseapp.com
+      - key: REPLAY_MAX_LOG_MB # the free plan has 512 MB of memory
+        value: 10
+      - key: DATABASE_URL # typed in the Render dashboard, never committed
+        sync: false

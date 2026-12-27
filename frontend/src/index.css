@@ -602,6 +602,10 @@ html.dark .bg-status-passBg { background-color: #123a26; }
 html.dark .bg-status-orderedBg { background-color: #3a2d0f; }
 html.dark .bg-status-blockedBg { background-color: #3d1a18; }
 html.dark .bg-status-idleBg { background-color: #1f2f42; }
+/* the same tints with an opacity (bg-status-blockedBg/70 ...): without these the pale light-mode tint shows through */
+html.dark [class*="bg-status-passBg/"] { background-color: #123a26; }
+html.dark [class*="bg-status-orderedBg/"] { background-color: #3a2d0f; }
+html.dark [class*="bg-status-blockedBg/"] { background-color: #3d1a18; }
 html.dark .text-status-pass { color: #4ade80; }
 html.dark .text-status-ordered { color: #fbbf24; }
 html.dark .text-status-blocked { color: #f87171; }

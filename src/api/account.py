@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import uuid
+from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -178,6 +179,20 @@ class ActionRequest(BaseModel):
     edits: dict[str, dict[str, Any]] = {}
     swap: list[str] = []
     sequence: str = "both"
+    budget: str | None = None  # kind "fix": the money (or number of corrections) that was available
+    costs: dict[str, str] = {}
+
+
+def _fixed_case(core, case_id: str, subset: list[str], lim: tuple):
+    """(case, state): the case with these corrections applied in the order the verdict uses, as Best coalition values them."""
+    core._benchmark_case(case_id, lim)
+    lc, cv = core._checked_case_cached(str(core.BENCHMARK_DIR), case_id, *lim)
+    sv = cv.subsets.get(",".join(sorted(set(subset))))
+    if not subset or sv is None:
+        raise HTTPException(status_code=422, detail=f"Choose corrections of this case ({', '.join(sorted(cv.players))}).")
+    if sv.order_used is None:
+        raise HTTPException(status_code=422, detail="The policy cannot order these corrections, so there is no single result.")
+    return lc, lc.operator().replay(sv.subset, sv.order_used)
 
 
 def _snapshot(body: ActionRequest) -> dict:
@@ -193,6 +208,9 @@ def _snapshot(body: ActionRequest) -> dict:
     if body.kind == "change":
         return history.snapshot_change(core.post_change(
             body.case_id, core.ChangeRequest(edits=body.edits, swap=body.swap, sequence=body.sequence), **lim))
+    if body.kind == "fix":
+        lc, res = _fixed_case(core, body.case_id, body.subset, (lim["max_events"], lim["min_events"], lim["max_hops"]))
+        return history.snapshot_fix(core.BENCHMARK_SOURCE, lc, res)
     raise HTTPException(status_code=422, detail=f"Unknown action kind '{body.kind}'.")
 
 
@@ -201,8 +219,8 @@ def record_action(body: ActionRequest, user: dict = Depends(current_user)):
     active = store.active_log(user["uid"])
     params = body.model_dump()
     latest = store.latest_action(user["uid"])
-    # opening the same swap page again is not a new action
-    if body.kind == "swap" and latest and latest["params"] == params and latest["log_id"] == (active and active["id"]):
+    # opening the same swap page, or the same fix report, again is not a new action
+    if body.kind in ("swap", "fix") and latest and latest["kind"] == body.kind and latest["params"] == params and latest["log_id"] == (active and active["id"]):
         return {"action": latest, "recorded": False}
     action = store.add_action(user["uid"], active and active["id"], active and active["label"], body.kind, body.case_id, params, _snapshot(body))
     return {"action": action, "recorded": True}
@@ -244,34 +262,41 @@ def compare_actions(body: CompareRequest, user: dict = Depends(current_user)):
 
 
 # ------------------------------------------------------------------------------------------- situations
-_SITUATION_KINDS = ("swap", "change")
+_SITUATION_KINDS = ("swap", "change", "fix")
 _situation_cache: dict[str, dict] = {}
 
 
 def _situation_from_action(core, case_id: str, a: dict) -> dict:
     """Rebuild the case as it stood after one recorded swap or change, and analyse it."""
     import json
-    from replay_core.ledger import analyse_state, change_state, changed_values
+    from replay_core.ledger import change_situation, fix_situation
 
     p = a["params"]
     lim = p.get("limits") or {}
     key = json.dumps([case_id, a["kind"], p], sort_keys=True)
     if key in _situation_cache:
         return _situation_cache[key]
-    lc = core._benchmark_case(case_id, (lim.get("max_events"), lim.get("min_events", 3), lim.get("max_hops", 3)))
-    if a["kind"] == "swap":
-        state = change_state(lc, None, p.get("order") or p.get("subset"), "swap_first")
+    limits = (lim.get("max_events"), lim.get("min_events", 3), lim.get("max_hops", 3))
+    lc = core._benchmark_case(case_id, limits)
+    if a["kind"] == "fix":
+        lc, res = _fixed_case(core, case_id, p.get("subset") or [], limits)
+        parts = fix_situation(lc, res.state)
+        what = [f"Fixed {', '.join(res.subset)} to the policy values"]
+        if p.get("costs"):
+            spent = sum(Decimal(str(p["costs"].get(n, 0))) for n in res.subset)
+            what.append(f"Best use of {p.get('budget')}: these corrections cost {spent:f}")
+    elif a["kind"] == "swap":
+        parts = change_situation(lc, None, p.get("order") or p.get("subset"), "swap_first")
         what = [f"Ran {' → '.join(p.get('order') or p.get('subset') or [])} in that order"]
     else:
         seq = p.get("sequence", "both")
-        state = change_state(lc, p.get("edits"), p.get("swap"), "edit_first" if seq == "edit_first" else "swap_first")
+        parts = change_situation(lc, p.get("edits"), p.get("swap"), "edit_first" if seq == "edit_first" else "swap_first")
         what = [f"Set {n}.{f} to {v}" for n, d in sorted((p.get("edits") or {}).items()) for f, v in sorted(d.items())]
         if p.get("swap"):
             what.append(f"Ran {' → '.join(p['swap'])} in that order")
         if p.get("swap") and p.get("edits"):
             what.append("Swap first, then edit" if seq != "edit_first" else "Edit first, then swap")
-    out = {"what_changed": what, "changed_values": changed_values(lc, state), "analysis": analyse_state(lc, state),
-           "limits": lim}
+    out = {"what_changed": what, **parts, "limits": lim}
     _situation_cache[key] = out
     return out
 
