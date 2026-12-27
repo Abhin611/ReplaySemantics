@@ -67,14 +67,14 @@ A value counts as correct when it is within 0.001 of the hidden value.
 \hline
 \textbf{Metric} & \textbf{Replay-Semantics} & \textbf{Naive sequential} & \textbf{Naive split} \\ \hline
 Classification accuracy & 1.0000 & 0.2462 & 0.2462 \\ \hline
-Valid cases accepted with correct numbers & 1.0000 & 0.2963 & 0.2037 \\ \hline
+Valid cases with correct verdict and correct numbers & 1.0000 & 0.2963 & 0.2037 \\ \hline
 BLOCKED cases refused & 1.0000 & 0.0000 & 0.0000 \\ \hline
 False-attribution rate & 0.0000 & 0.1692 & 0.2154 \\ \hline
 Largest error in a share & 0.000000 & 0.000000 & 124,547.55 \\ \hline
 \end{tabular}
 \end{table}
 
-ReplaySemantics matched the hidden answers on every case. The baselines classify the 16 PASS cases correctly only because they treat every case as if order did not matter. The following sections examine what lies behind these figures.
+ReplaySemantics matched the hidden answers on every case. The baselines classify the 16 PASS cases correctly only because they treat every case as if order did not matter. In the second row, naive sequential replay fails on the verdict only: its numbers for the valid cases are correct, as Section~\ref{sec:p2h4} explains. The following sections examine what lies behind these figures.
 
 \section{H1: Classification of Correction Compositions}
 
@@ -151,9 +151,9 @@ Two corrections \textbf{interact} in this sense when neither helps alone but bot
 \end{tabular}
 \end{table}
 
-The system identified all six cases correctly from its own subset values. The final shares are equal in both patterns, because the events in each case play identical roles. What separates the patterns is the table of subset values: it shows whether fixing one event is enough or whether all must be fixed. The shares add up to the loss exactly in all six cases, and in all 54 cases that received an attribution. \textbf{H3 is supported, on a small number of cases.}
+The system does not print these two labels. Its own subset values reproduce the correct pattern in all six cases. The final shares are equal in both patterns, because the events in each case play identical roles. What separates the patterns is the table of subset values, which the system reports for every case: it shows whether fixing one event is enough or whether all must be fixed. The shares add up to the loss exactly in all six cases, and in all 54 cases that received an attribution. \textbf{H3 is supported, on a small number of cases.}
 
-\section{H4: False Attribution Against the Baselines}
+\section{H4: False Attribution Against the Baselines}\label{sec:p2h4}
 
 \emph{H4: Explicit replay-validity checking yields a lower false-attribution rate than naive sequential replay or naive loss splitting.}
 
@@ -237,7 +237,7 @@ The times are from one laptop (4 cores, 8 GB of memory) and are indicative only.
 
 The public SAP document-flow log used in Phase I (4,811 events) was run through extraction, candidate identification and order constraints only. Its events carry no discount, tax or exchange-rate fields, and no record exists of what the totals should have been. No verdict, loss or attribution is therefore reported for it, and the application shows ``not applicable''.
 
-The log does confirm that the ordering problem occurs in practice. In one case, eight documents were committed in a batch with the same timestamp, which leaves 28 pairs whose order the log does not fix.
+The log does confirm that the ordering problem occurs in practice. For one goods movement (event e977), the search finds 20 earlier events within three hops. All 20 carry the same timestamp, which leaves 190 pairs whose order the log does not fix.
 
 \section{Limitations}
 

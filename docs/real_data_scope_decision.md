@@ -21,7 +21,7 @@ Sign-off: [x] Abhin  [x] Ashwathy  [x] Rohit  [x] Guide
 
 | Data | Stages | Role in the evaluation |
 |---|---|---|
-| Real VBFA cases (`e977`, `e34`, ...) | 1, 2, 2b (extraction, candidates, structural order locks) | **Qualitative** validation: the method runs on production-shaped SAP data. Real finding: SAP batch commits give identical timestamps (`e977`: 28 permutable pairs among 8 siblings). |
+| Real VBFA cases (`e977`, `e34`, ...) | 1, 2, 2b (extraction, candidates, structural order locks) | **Qualitative** validation: the method runs on production-shaped SAP data. Real finding: SAP batch commits give identical timestamps (`e977`: 20 events within 3 hops, all with the same timestamp, so 190 permutable pairs; limited to 8 events it is 28). |
 | Benchmark cases (`RSC-2026-xxxxx`, synthetic, hidden ground truth) | 1 – 5 (replay, confluence verdict, attribution, evidence) | **Quantitative** validation: correctness measured against known truth. |
 
 Rules that follow from this:

@@ -1,7 +1,7 @@
 """
 phase2_results.py
 -----------------
-Member 1 -- every number the Phase II results chapter quotes, in one file: the tests of hypotheses H1 to H4 and the
+Member 1 -- the benchmark numbers of the Phase II results chapter in one file: the tests of hypotheses H1 to H4 and the
 remaining metrics of the Phase I report's evaluation plan (Table 3.12).
 
     PowerShell:  $env:PYTHONPATH="src"; python -m replay_core.phase2_results --root data/benchmark --out docs/phase2_results.json
@@ -165,7 +165,7 @@ def collect(root: str | Path) -> dict[str, Any]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Every number of the Phase II results chapter.")
+    ap = argparse.ArgumentParser(description="The benchmark numbers of the Phase II results chapter.")
     ap.add_argument("--root", default="data/benchmark")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)

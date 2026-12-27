@@ -13,12 +13,17 @@ benchmark, policies or engine change, run the commands below again and update th
 | Metric | ReplaySemantics | Naive sequential | Naive split |
 |---|---|---|---|
 | Classification accuracy | 1.0000 | 0.2462 | 0.2462 |
-| Valid cases accepted with correct numbers | 1.0000 | 0.2963 | 0.2037 |
+| Valid cases with correct verdict and correct numbers | 1.0000 | 0.2963 | 0.2037 |
 | BLOCKED cases refused | 1.0000 | 0.0000 | 0.0000 |
 | False-attribution rate | 0.0000 | 0.1692 | 0.2154 |
 | Largest error in a share | 0.000000 | 0.000000 | 124,547.55 |
 
-Everything else the results chapter quotes is in [phase2_results.json](phase2_results.json).
+Most other figures in the results chapter are in [phase2_results.json](phase2_results.json). The rest come from:
+
+- shares adding up in all 54 valid cases: [attribution_evaluation_report.json](attribution_evaluation_report.json)
+- 60 smaller and 250 random cases, split against full search: `tests/test_confluence_groups.py`
+- times: `run_case` measured on one laptop, so they will differ on another
+- SAP facts: `extract_candidate_events` on event `e977` with the default 3 hops (20 events, 190 free pairs)
 
 ## How it was checked
 

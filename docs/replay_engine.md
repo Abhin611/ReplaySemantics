@@ -170,7 +170,7 @@ These look alike on the site but answer different questions.
 | The checker agrees with a plain "try every order" program on every subset of a separate 28-case test benchmark, and with random locks | `tests/test_confluence.py` |
 | The split search equals the unsplit search on the 60 smaller cases and on random cases | `tests/test_confluence_groups.py` |
 | Values, verdicts and shares equal the sealed answers, which a separate program calculated | `replay_core.benchmark_run` |
-| Everything the results chapter quotes can be regenerated | `replay_core.phase2_results` |
+| The benchmark numbers in the results chapter can be regenerated | `replay_core.phase2_results` |
 | A pair that the log locks is never reported as order-sensitive | Checked while running; the program stops if it happens |
 
 The sealed answers come from `reference_sim.py`, which imports nothing from the policy engine or the replay engine. Agreement
