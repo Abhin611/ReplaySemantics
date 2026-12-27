@@ -42,7 +42,6 @@ ReplaySemantics takes a financial loss found in an ERP event log (OCEL 2.0), fin
 
 | Item | Where it stands |
 |---|---|
-| Shapley in `run_case.py` | The production Shapley is merged, but `run_case.py` still uses `provisional_shapley` by default. Switching it is one function argument. |
 | Remediation costs | The 21 policy costs are still 1. Choose **Money** on the best-coalition card to type your own costs instead. |
 | Audit Log and Settings pages | Sample data, marked `PREVIEW` on screen. |
 | Dashboard "Blocked Attributions" card on non-benchmark logs | A fixed number, marked `PREVIEW`. On the benchmark it shows the real count of blocked cases. |
@@ -350,7 +349,7 @@ Deepest correctable event: 4 cases at 1 hop, 20 at 2, 24 at 3, 9 at 4 and 3 at 5
 
 These are graded by the team's own oracle (`reference_sim.py`), so 1.00 means agreement with that model, not real-world truth. Full results are in [docs/benchmark_results.json](docs/benchmark_results.json).
 
-Member 3's evaluation harness repeats the scoring with the production Shapley and gets the same figures (largest Shapley error 0). Its report is in [docs/attribution_evaluation_summary.md](docs/attribution_evaluation_summary.md).
+Scoring now uses Member 3's production Shapley by default. Rerun on 27 Dec 2026, all 60 cases gave exactly the same figures as before, and Member 3's evaluation harness agrees (largest Shapley error 0). Its report is in [docs/attribution_evaluation_summary.md](docs/attribution_evaluation_summary.md).
 
 To regenerate the benchmark or score it again (PowerShell, after `$env:PYTHONPATH="src"`):
 

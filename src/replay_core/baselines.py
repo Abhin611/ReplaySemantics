@@ -22,7 +22,7 @@ from itertools import combinations
 from typing import Callable, Mapping, Sequence
 
 from replay_core.replay import ReplayOperator, subset_key
-from replay_core.run_case import provisional_shapley
+from replay_core.run_case import production_shapley
 
 _Q = Decimal("0.000001")
 
@@ -31,7 +31,7 @@ def _players(op: ReplayOperator) -> tuple[str, ...]:
     return tuple(sorted(op.ctx.active_nodes()))
 
 
-def naive_sequential(op: ReplayOperator, shapley_fn: Callable = provisional_shapley) -> dict:
+def naive_sequential(op: ReplayOperator, shapley_fn: Callable = production_shapley) -> dict:
     players = _players(op)
     values: dict[str, Decimal] = {}
     for r in range(len(players) + 1):

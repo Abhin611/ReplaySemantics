@@ -25,7 +25,7 @@ What it returns (all amounts exact decimal strings):
 
 Nothing here is new maths: the totals come from ReplayOperator.replay, the verdicts and v(S)
 from the ConfluenceChecker, the Shapley from the pluggable attribution function
-(`run_case.provisional_shapley` until Member 3's layer replaces it). SEALED TRUTH: never reads
+(`run_case.production_shapley`, Member 3's layer). SEALED TRUTH: never reads
 `hidden/`.
 """
 
@@ -41,7 +41,7 @@ from replay_core.confluence import CaseVerdict, transitive_closure
 from replay_core.explain import total_calculation
 from replay_core.influence import build_influence
 from replay_core.replay import ReplayOperator, ReplayResult, state_differences, state_to_json, subset_key
-from replay_core.run_case import provisional_shapley
+from replay_core.run_case import production_shapley
 
 MAX_SCENARIO_EVENTS = 6  # 6! = 720 orders at most (each replay is milliseconds)
 MAX_ORDER_GROUPS = 24  # distinct outcomes returned; the group holding the selected order is always kept
@@ -117,7 +117,7 @@ def run_scenario(
     cv: CaseVerdict,
     subset: Iterable[str],
     order: Sequence[str] | None = None,
-    shapley_fn: Callable = provisional_shapley,
+    shapley_fn: Callable = production_shapley,
     op: ReplayOperator | None = None,
 ) -> dict[str, Any]:
     """`op` replaces the case's correction operator: a SwapOperator (replay_core/swap.py) replays the same subset as a
@@ -198,7 +198,7 @@ def run_scenario(
             table.append({"key": s2.key, "subset": list(s2.subset), "verdict": s2.verdict,
                           "value": None if s2.value is None else _d(s2.value)})
     shap: dict[str, Any] = {
-        "scope": "within_change", "source": "provisional (replay_core.run_case.provisional_shapley)",
+        "scope": "within_change", "source": "production (attribution.shapley.shapley_adapter)",
         "coalition_table": table,
     }
     if is_swap:

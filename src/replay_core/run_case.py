@@ -13,8 +13,8 @@ expects. SEALED TRUTH: this module never opens `hidden/`.
 
 Shapley is NOT computed by the replay core. It is a pluggable callable
 `shapley_fn(players, values) -> {event_id: Decimal|Fraction}` supplied by the
-attribution layer (Member 3). `provisional_shapley` below is an exact stand-in
-so the pipeline can run end to end; replace it with Member 3's implementation.
+attribution layer (Member 3). The default is `production_shapley`, which calls Member 3's
+`attribution.shapley.shapley_adapter`; `provisional_shapley` stays as an independent reference.
 Shapley is only ever requested when `attribution_allowed` (never for BLOCKED).
 """
 
@@ -58,6 +58,13 @@ def provisional_shapley(players: Sequence[str], values: Mapping[str, Decimal]) -
     return phi
 
 
+def production_shapley(players: Sequence[str], values: Mapping[str, Decimal]) -> dict[str, Decimal]:
+    """Member 3's production Shapley (attribution.shapley.shapley_adapter). Imported lazily,
+    because the attribution package imports replay_core."""
+    from attribution.shapley import shapley_adapter
+    return shapley_adapter(players, values)
+
+
 @dataclass(frozen=True)
 class CaseRun:
     case_id: str
@@ -81,7 +88,7 @@ class CaseRun:
         }
 
 
-def run_case(root: str | Path, case_id: str, shapley_fn: ShapleyFn | None = provisional_shapley,
+def run_case(root: str | Path, case_id: str, shapley_fn: ShapleyFn | None = production_shapley,
              max_events: int | None = None, max_hops: int | None = None) -> CaseRun:
     """max_hops=None means: use the depth the case's public log suggests (scoring needs a COMPLETE candidate set).
     Pass an explicit number to study a shallower, partial run."""
@@ -96,7 +103,7 @@ def run_case(root: str | Path, case_id: str, shapley_fn: ShapleyFn | None = prov
     return CaseRun(case_id, loaded, verdict, shapley, time.perf_counter() - t0)
 
 
-def run_all(root: str | Path, shapley_fn: ShapleyFn | None = provisional_shapley,
+def run_all(root: str | Path, shapley_fn: ShapleyFn | None = production_shapley,
             max_events: int | None = None) -> list[CaseRun]:
     return [run_case(root, cid, shapley_fn, max_events) for cid in sorted(load_benchmark_index(root))]
 
