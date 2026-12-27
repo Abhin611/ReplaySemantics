@@ -237,7 +237,7 @@ The times are from one laptop (4 cores, 8 GB of memory) and are indicative only.
 
 The public SAP document-flow log used in Phase I (4,811 events) was run through extraction, candidate identification and order constraints only. Its events carry no discount, tax or exchange-rate fields, and no record exists of what the totals should have been. No verdict, loss or attribution is therefore reported for it, and the application shows ``not applicable''.
 
-The log does confirm that the ordering problem occurs in practice. For one goods movement (event e977), the search finds 20 earlier events within three hops. All 20 carry the same timestamp, which leaves 190 pairs whose order the log does not fix.
+The log does confirm that the ordering problem occurs in practice. For one invoice (event e977), the search finds 20 goods movements within three hops. All 20 carry the same timestamp, which leaves 190 pairs whose order the log does not fix.
 
 \section{Limitations}
 
