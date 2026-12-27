@@ -1,0 +1,1248 @@
+{
+ "benchmark": {
+  "generator_version": "2.1.0",
+  "seed": 7,
+  "num_cases": 65,
+  "quotas": {
+   "by_class": {
+    "DIRECT_FIX": 4,
+    "SWAP_ONLY": 12,
+    "MULTI_EDIT_ONLY": 16,
+    "BOTH": 33
+   },
+   "by_hops": {
+    "1": 4,
+    "2": 20,
+    "3": 26,
+    "4": 12,
+    "5": 3
+   },
+   "by_policy": {
+    "P-2026-Q3-001": 54,
+    "P-2026-Q3-002": 6,
+    "P-2026-Q3-003": 5
+   },
+   "blocked": 11
+  },
+  "hidden_truth_sha256": "6fe8f4d3b0ca005e082f86357e567995f719ad661cea524601de71fa6e7c470e"
+ },
+ "metrics": {
+  "replaysemantics": {
+   "cases": 65,
+   "classification_accuracy": 1.0,
+   "valid_cases": 54,
+   "invalid_cases": 11,
+   "valid_acceptance": 1.0,
+   "invalid_rejection": 1.0,
+   "false_attribution_rate": 0.0,
+   "false_attribution_on_blocked": 0.0,
+   "false_attribution_on_valid": 0.0,
+   "max_abs_shapley_error": "0.000000",
+   "max_abs_coalition_error": "5.000000000000000E-7",
+   "by_family": {
+    "both/both": {
+     "n": 26,
+     "classification_correct": 26,
+     "false_attribution": 0
+    },
+    "both/large_blocked": {
+     "n": 1,
+     "classification_correct": 1,
+     "false_attribution": 0
+    },
+    "both/large_policy_ordered": {
+     "n": 1,
+     "classification_correct": 1,
+     "false_attribution": 0
+    },
+    "both/split_policy_ordered": {
+     "n": 5,
+     "classification_correct": 5,
+     "false_attribution": 0
+    },
+    "direct_fix/direct_fix": {
+     "n": 4,
+     "classification_correct": 4,
+     "false_attribution": 0
+    },
+    "multi_edit_only/exception": {
+     "n": 2,
+     "classification_correct": 2,
+     "false_attribution": 0
+    },
+    "multi_edit_only/independent": {
+     "n": 3,
+     "classification_correct": 3,
+     "false_attribution": 0
+    },
+    "multi_edit_only/interaction": {
+     "n": 3,
+     "classification_correct": 3,
+     "false_attribution": 0
+    },
+    "multi_edit_only/locked": {
+     "n": 4,
+     "classification_correct": 4,
+     "false_attribution": 0
+    },
+    "multi_edit_only/redundancy": {
+     "n": 3,
+     "classification_correct": 3,
+     "false_attribution": 0
+    },
+    "multi_edit_only/single_event": {
+     "n": 1,
+     "classification_correct": 1,
+     "false_attribution": 0
+    },
+    "swap_only/large_blocked": {
+     "n": 1,
+     "classification_correct": 1,
+     "false_attribution": 0
+    },
+    "swap_only/large_policy_ordered": {
+     "n": 1,
+     "classification_correct": 1,
+     "false_attribution": 0
+    },
+    "swap_only/swap_only": {
+     "n": 10,
+     "classification_correct": 10,
+     "false_attribution": 0
+    }
+   }
+  },
+  "naive_sequential": {
+   "cases": 65,
+   "classification_accuracy": 0.2462,
+   "valid_cases": 54,
+   "invalid_cases": 11,
+   "valid_acceptance": 0.2963,
+   "invalid_rejection": 0.0,
+   "false_attribution_rate": 0.1692,
+   "false_attribution_on_blocked": 1.0,
+   "false_attribution_on_valid": 0.0,
+   "max_abs_shapley_error": "0.000000",
+   "max_abs_coalition_error": "5.000000000000000E-7",
+   "by_family": {
+    "both/both": {
+     "n": 26,
+     "classification_correct": 0,
+     "false_attribution": 6
+    },
+    "both/large_blocked": {
+     "n": 1,
+     "classification_correct": 0,
+     "false_attribution": 1
+    },
+    "both/large_policy_ordered": {
+     "n": 1,
+     "classification_correct": 0,
+     "false_attribution": 0
+    },
+    "both/split_policy_ordered": {
+     "n": 5,
+     "classification_correct": 0,
+     "false_attribution": 0
+    },
+    "direct_fix/direct_fix": {
+     "n": 4,
+     "classification_correct": 4,
+     "false_attribution": 0
+    },
+    "multi_edit_only/exception": {
+     "n": 2,
+     "classification_correct": 2,
+     "false_attribution": 0
+    },
+    "multi_edit_only/independent": {
+     "n": 3,
+     "classification_correct": 3,
+     "false_attribution": 0
+    },
+    "multi_edit_only/interaction": {
+     "n": 3,
+     "classification_correct": 3,
+     "false_attribution": 0
+    },
+    "multi_edit_only/locked": {
+     "n": 4,
+     "classification_correct": 0,
+     "false_attribution": 0
+    },
+    "multi_edit_only/redundancy": {
+     "n": 3,
+     "classification_correct": 3,
+     "false_attribution": 0
+    },
+    "multi_edit_only/single_event": {
+     "n": 1,
+     "classification_correct": 1,
+     "false_attribution": 0
+    },
+    "swap_only/large_blocked": {
+     "n": 1,
+     "classification_correct": 0,
+     "false_attribution": 1
+    },
+    "swap_only/large_policy_ordered": {
+     "n": 1,
+     "classification_correct": 0,
+     "false_attribution": 0
+    },
+    "swap_only/swap_only": {
+     "n": 10,
+     "classification_correct": 0,
+     "false_attribution": 3
+    }
+   }
+  },
+  "naive_split": {
+   "cases": 65,
+   "classification_accuracy": 0.2462,
+   "valid_cases": 54,
+   "invalid_cases": 11,
+   "valid_acceptance": 0.2037,
+   "invalid_rejection": 0.0,
+   "false_attribution_rate": 0.2154,
+   "false_attribution_on_blocked": 1.0,
+   "false_attribution_on_valid": 0.0556,
+   "max_abs_shapley_error": "124547.554298",
+   "max_abs_coalition_error": "0.000000",
+   "by_family": {
+    "both/both": {
+     "n": 26,
+     "classification_correct": 0,
+     "false_attribution": 7
+    },
+    "both/large_blocked": {
+     "n": 1,
+     "classification_correct": 0,
+     "false_attribution": 1
+    },
+    "both/large_policy_ordered": {
+     "n": 1,
+     "classification_correct": 0,
+     "false_attribution": 0
+    },
+    "both/split_policy_ordered": {
+     "n": 5,
+     "classification_correct": 0,
+     "false_attribution": 0
+    },
+    "direct_fix/direct_fix": {
+     "n": 4,
+     "classification_correct": 4,
+     "false_attribution": 0
+    },
+    "multi_edit_only/exception": {
+     "n": 2,
+     "classification_correct": 2,
+     "false_attribution": 2
+    },
+    "multi_edit_only/independent": {
+     "n": 3,
+     "classification_correct": 3,
+     "false_attribution": 0
+    },
+    "multi_edit_only/interaction": {
+     "n": 3,
+     "classification_correct": 3,
+     "false_attribution": 0
+    },
+    "multi_edit_only/locked": {
+     "n": 4,
+     "classification_correct": 0,
+     "false_attribution": 0
+    },
+    "multi_edit_only/redundancy": {
+     "n": 3,
+     "classification_correct": 3,
+     "false_attribution": 0
+    },
+    "multi_edit_only/single_event": {
+     "n": 1,
+     "classification_correct": 1,
+     "false_attribution": 0
+    },
+    "swap_only/large_blocked": {
+     "n": 1,
+     "classification_correct": 0,
+     "false_attribution": 1
+    },
+    "swap_only/large_policy_ordered": {
+     "n": 1,
+     "classification_correct": 0,
+     "false_attribution": 0
+    },
+    "swap_only/swap_only": {
+     "n": 10,
+     "classification_correct": 0,
+     "false_attribution": 3
+    }
+   }
+  }
+ },
+ "H1": {
+  "confusion": {
+   "replaysemantics": {
+    "BLOCKED -> BLOCKED": 11,
+    "PASS -> PASS": 16,
+    "POLICY_ORDERED -> POLICY_ORDERED": 38
+   },
+   "naive_sequential": {
+    "BLOCKED -> PASS": 11,
+    "PASS -> PASS": 16,
+    "POLICY_ORDERED -> PASS": 38
+   },
+   "naive_split": {
+    "BLOCKED -> PASS": 11,
+    "PASS -> PASS": 16,
+    "POLICY_ORDERED -> PASS": 38
+   }
+  },
+  "by_class": {
+   "BOTH": {
+    "cases": 33,
+    "correct": 33,
+    "POLICY_ORDERED": 26,
+    "BLOCKED": 7
+   },
+   "DIRECT_FIX": {
+    "cases": 4,
+    "correct": 4,
+    "PASS": 4
+   },
+   "MULTI_EDIT_ONLY": {
+    "cases": 16,
+    "correct": 16,
+    "PASS": 12,
+    "POLICY_ORDERED": 4
+   },
+   "SWAP_ONLY": {
+    "cases": 12,
+    "correct": 12,
+    "POLICY_ORDERED": 8,
+    "BLOCKED": 4
+   }
+  },
+  "by_hops": {
+   "1": {
+    "cases": 4,
+    "correct": 4,
+    "PASS": 4
+   },
+   "2": {
+    "cases": 20,
+    "correct": 20,
+    "POLICY_ORDERED": 13,
+    "BLOCKED": 3,
+    "PASS": 4
+   },
+   "3": {
+    "cases": 26,
+    "correct": 26,
+    "POLICY_ORDERED": 16,
+    "BLOCKED": 4,
+    "PASS": 6
+   },
+   "4": {
+    "cases": 12,
+    "correct": 12,
+    "POLICY_ORDERED": 7,
+    "BLOCKED": 3,
+    "PASS": 2
+   },
+   "5": {
+    "cases": 3,
+    "correct": 3,
+    "POLICY_ORDERED": 2,
+    "BLOCKED": 1
+   }
+  }
+ },
+ "H2": {
+  "subsets_compared": 96914,
+  "subset_values_wrong": 0,
+  "subset_verdicts_wrong": 0,
+  "largest_value_error": "0.0000005000000000000000"
+ },
+ "H3": {
+  "cases": [
+   {
+    "case_id": "RSC-2026-00011",
+    "pattern": "interaction",
+    "seen_by_system": "interaction",
+    "events": [
+     "e2",
+     "e3"
+    ],
+    "value_alone": [
+     "0.00",
+     "0.00"
+    ],
+    "value_together": "84412.10",
+    "shares": {
+     "e2": "42206.050000",
+     "e3": "42206.050000"
+    },
+    "shares_add_up_exactly": true
+   },
+   {
+    "case_id": "RSC-2026-00012",
+    "pattern": "redundancy",
+    "seen_by_system": "redundancy",
+    "events": [
+     "e2",
+     "e3"
+    ],
+    "value_alone": [
+     "106142.70",
+     "106142.70"
+    ],
+    "value_together": "106142.70",
+    "shares": {
+     "e2": "53071.350000",
+     "e3": "53071.350000"
+    },
+    "shares_add_up_exactly": true
+   },
+   {
+    "case_id": "RSC-2026-00029",
+    "pattern": "interaction",
+    "seen_by_system": "interaction",
+    "events": [
+     "e3",
+     "e4"
+    ],
+    "value_alone": [
+     "0.00",
+     "0.00"
+    ],
+    "value_together": "82247.43",
+    "shares": {
+     "e3": "41123.715000",
+     "e4": "41123.715000"
+    },
+    "shares_add_up_exactly": true
+   },
+   {
+    "case_id": "RSC-2026-00030",
+    "pattern": "redundancy",
+    "seen_by_system": "redundancy",
+    "events": [
+     "e3",
+     "e4"
+    ],
+    "value_alone": [
+     "73270.11",
+     "73270.11"
+    ],
+    "value_together": "73270.11",
+    "shares": {
+     "e3": "36635.055000",
+     "e4": "36635.055000"
+    },
+    "shares_add_up_exactly": true
+   },
+   {
+    "case_id": "RSC-2026-00049",
+    "pattern": "redundancy",
+    "seen_by_system": "redundancy",
+    "events": [
+     "e4",
+     "e5"
+    ],
+    "value_alone": [
+     "83856.32",
+     "83856.32"
+    ],
+    "value_together": "83856.32",
+    "shares": {
+     "e4": "41928.160000",
+     "e5": "41928.160000"
+    },
+    "shares_add_up_exactly": true
+   },
+   {
+    "case_id": "RSC-2026-00055",
+    "pattern": "interaction",
+    "seen_by_system": "interaction",
+    "events": [
+     "e4",
+     "e5",
+     "e6",
+     "e7"
+    ],
+    "value_alone": [
+     "0.00",
+     "0.00",
+     "0.00",
+     "0.00"
+    ],
+    "value_together": "98766.76",
+    "shares": {
+     "e4": "24691.690000",
+     "e5": "24691.690000",
+     "e6": "24691.690000",
+     "e7": "24691.690000"
+    },
+    "shares_add_up_exactly": true
+   }
+  ],
+  "completeness_violations": 0
+ },
+ "H4": {
+  "replaysemantics": {
+   "numbers_issued_for_blocked": 0,
+   "share_given_to_a_zero_event": 0,
+   "valid_cases_with_a_wrong_share": 0,
+   "false_attribution_rate": 0.0
+  },
+  "naive_sequential": {
+   "numbers_issued_for_blocked": 11,
+   "share_given_to_a_zero_event": 0,
+   "valid_cases_with_a_wrong_share": 0,
+   "false_attribution_rate": 0.1692
+  },
+  "naive_split": {
+   "numbers_issued_for_blocked": 11,
+   "share_given_to_a_zero_event": 3,
+   "valid_cases_with_a_wrong_share": 43,
+   "false_attribution_rate": 0.2154
+  }
+ },
+ "consistency": {
+  "cascade_mismatches": 0,
+  "ledger_mismatches": 0,
+  "cases": 65,
+  "best_coalition": {
+   "selections_checked": 162,
+   "largest_gap": "0.000000",
+   "test_cost_seed": 2026,
+   "budgets": [
+    "0.25",
+    "0.5",
+    "0.75"
+   ],
+   "costs": "varied test costs, not real remediation costs"
+  }
+ },
+ "cases": [
+  {
+   "case_id": "RSC-2026-00001",
+   "verdict": "PASS",
+   "class": "DIRECT_FIX",
+   "hops": 1,
+   "correctable_events": 1,
+   "largest_group": 1,
+   "subsets": 2,
+   "loss": "197.55",
+   "largest_order_difference": "0"
+  },
+  {
+   "case_id": "RSC-2026-00002",
+   "verdict": "PASS",
+   "class": "DIRECT_FIX",
+   "hops": 1,
+   "correctable_events": 1,
+   "largest_group": 1,
+   "subsets": 2,
+   "loss": "10839.07",
+   "largest_order_difference": "0"
+  },
+  {
+   "case_id": "RSC-2026-00003",
+   "verdict": "PASS",
+   "class": "DIRECT_FIX",
+   "hops": 1,
+   "correctable_events": 1,
+   "largest_group": 1,
+   "subsets": 2,
+   "loss": "0.06",
+   "largest_order_difference": "0"
+  },
+  {
+   "case_id": "RSC-2026-00004",
+   "verdict": "PASS",
+   "class": "DIRECT_FIX",
+   "hops": 1,
+   "correctable_events": 1,
+   "largest_group": 1,
+   "subsets": 2,
+   "loss": "116924.49",
+   "largest_order_difference": "0"
+  },
+  {
+   "case_id": "RSC-2026-00005",
+   "verdict": "POLICY_ORDERED",
+   "class": "SWAP_ONLY",
+   "hops": 2,
+   "correctable_events": 2,
+   "largest_group": 2,
+   "subsets": 4,
+   "loss": "246632.77",
+   "largest_order_difference": "45595.97"
+  },
+  {
+   "case_id": "RSC-2026-00006",
+   "verdict": "POLICY_ORDERED",
+   "class": "SWAP_ONLY",
+   "hops": 2,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "65284.31",
+   "largest_order_difference": "5542.93"
+  },
+  {
+   "case_id": "RSC-2026-00007",
+   "verdict": "POLICY_ORDERED",
+   "class": "SWAP_ONLY",
+   "hops": 2,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "1443.69",
+   "largest_order_difference": "179.01"
+  },
+  {
+   "case_id": "RSC-2026-00008",
+   "verdict": "BLOCKED",
+   "class": "SWAP_ONLY",
+   "hops": 2,
+   "correctable_events": 2,
+   "largest_group": 2,
+   "subsets": 4,
+   "loss": "29312.32",
+   "largest_order_difference": "0.00225"
+  },
+  {
+   "case_id": "RSC-2026-00009",
+   "verdict": "PASS",
+   "class": "MULTI_EDIT_ONLY",
+   "hops": 2,
+   "correctable_events": 1,
+   "largest_group": 1,
+   "subsets": 2,
+   "loss": "14983.71",
+   "largest_order_difference": "0"
+  },
+  {
+   "case_id": "RSC-2026-00010",
+   "verdict": "PASS",
+   "class": "MULTI_EDIT_ONLY",
+   "hops": 2,
+   "correctable_events": 3,
+   "largest_group": 1,
+   "subsets": 8,
+   "loss": "62067.24",
+   "largest_order_difference": "0"
+  },
+  {
+   "case_id": "RSC-2026-00011",
+   "verdict": "PASS",
+   "class": "MULTI_EDIT_ONLY",
+   "hops": 2,
+   "correctable_events": 2,
+   "largest_group": 1,
+   "subsets": 4,
+   "loss": "84412.10",
+   "largest_order_difference": "0"
+  },
+  {
+   "case_id": "RSC-2026-00012",
+   "verdict": "PASS",
+   "class": "MULTI_EDIT_ONLY",
+   "hops": 2,
+   "correctable_events": 2,
+   "largest_group": 1,
+   "subsets": 4,
+   "loss": "106142.70",
+   "largest_order_difference": "0"
+  },
+  {
+   "case_id": "RSC-2026-00013",
+   "verdict": "POLICY_ORDERED",
+   "class": "MULTI_EDIT_ONLY",
+   "hops": 2,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "584.81",
+   "largest_order_difference": "62.66"
+  },
+  {
+   "case_id": "RSC-2026-00014",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 2,
+   "correctable_events": 4,
+   "largest_group": 4,
+   "subsets": 16,
+   "loss": "157545.59",
+   "largest_order_difference": "26029.0831375"
+  },
+  {
+   "case_id": "RSC-2026-00015",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 2,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "65534.94",
+   "largest_order_difference": "9221.39"
+  },
+  {
+   "case_id": "RSC-2026-00016",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 2,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "28549.56",
+   "largest_order_difference": "0.00637"
+  },
+  {
+   "case_id": "RSC-2026-00017",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 2,
+   "correctable_events": 4,
+   "largest_group": 4,
+   "subsets": 16,
+   "loss": "164378.02",
+   "largest_order_difference": "38225.22"
+  },
+  {
+   "case_id": "RSC-2026-00018",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 2,
+   "correctable_events": 4,
+   "largest_group": 4,
+   "subsets": 16,
+   "loss": "2782.75",
+   "largest_order_difference": "208.5468"
+  },
+  {
+   "case_id": "RSC-2026-00019",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 2,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "77517.08",
+   "largest_order_difference": "4871.13"
+  },
+  {
+   "case_id": "RSC-2026-00020",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 2,
+   "correctable_events": 4,
+   "largest_group": 4,
+   "subsets": 16,
+   "loss": "1686.04",
+   "largest_order_difference": "112.662504"
+  },
+  {
+   "case_id": "RSC-2026-00021",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 2,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "2755.22",
+   "largest_order_difference": "106.2428"
+  },
+  {
+   "case_id": "RSC-2026-00022",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 2,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "2452.06",
+   "largest_order_difference": "437.64"
+  },
+  {
+   "case_id": "RSC-2026-00023",
+   "verdict": "BLOCKED",
+   "class": "BOTH",
+   "hops": 2,
+   "correctable_events": 4,
+   "largest_group": 4,
+   "subsets": 16,
+   "loss": "158826.45",
+   "largest_order_difference": "32902.87309375"
+  },
+  {
+   "case_id": "RSC-2026-00024",
+   "verdict": "BLOCKED",
+   "class": "BOTH",
+   "hops": 2,
+   "correctable_events": 4,
+   "largest_group": 4,
+   "subsets": 16,
+   "loss": "7477.43",
+   "largest_order_difference": "984.42"
+  },
+  {
+   "case_id": "RSC-2026-00025",
+   "verdict": "POLICY_ORDERED",
+   "class": "SWAP_ONLY",
+   "hops": 3,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "148108.14",
+   "largest_order_difference": "22592.6735"
+  },
+  {
+   "case_id": "RSC-2026-00026",
+   "verdict": "POLICY_ORDERED",
+   "class": "SWAP_ONLY",
+   "hops": 3,
+   "correctable_events": 2,
+   "largest_group": 2,
+   "subsets": 4,
+   "loss": "21405.17",
+   "largest_order_difference": "0.00555"
+  },
+  {
+   "case_id": "RSC-2026-00027",
+   "verdict": "BLOCKED",
+   "class": "SWAP_ONLY",
+   "hops": 3,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "26278.25",
+   "largest_order_difference": "970.861275"
+  },
+  {
+   "case_id": "RSC-2026-00028",
+   "verdict": "PASS",
+   "class": "MULTI_EDIT_ONLY",
+   "hops": 3,
+   "correctable_events": 3,
+   "largest_group": 1,
+   "subsets": 8,
+   "loss": "56848.22",
+   "largest_order_difference": "0"
+  },
+  {
+   "case_id": "RSC-2026-00029",
+   "verdict": "PASS",
+   "class": "MULTI_EDIT_ONLY",
+   "hops": 3,
+   "correctable_events": 2,
+   "largest_group": 1,
+   "subsets": 4,
+   "loss": "82247.43",
+   "largest_order_difference": "0"
+  },
+  {
+   "case_id": "RSC-2026-00030",
+   "verdict": "PASS",
+   "class": "MULTI_EDIT_ONLY",
+   "hops": 3,
+   "correctable_events": 2,
+   "largest_group": 1,
+   "subsets": 4,
+   "loss": "73270.11",
+   "largest_order_difference": "0"
+  },
+  {
+   "case_id": "RSC-2026-00031",
+   "verdict": "PASS",
+   "class": "MULTI_EDIT_ONLY",
+   "hops": 3,
+   "correctable_events": 3,
+   "largest_group": 1,
+   "subsets": 8,
+   "loss": "70461.92",
+   "largest_order_difference": "0"
+  },
+  {
+   "case_id": "RSC-2026-00032",
+   "verdict": "PASS",
+   "class": "MULTI_EDIT_ONLY",
+   "hops": 3,
+   "correctable_events": 2,
+   "largest_group": 1,
+   "subsets": 4,
+   "loss": "38251.95",
+   "largest_order_difference": "0"
+  },
+  {
+   "case_id": "RSC-2026-00033",
+   "verdict": "POLICY_ORDERED",
+   "class": "MULTI_EDIT_ONLY",
+   "hops": 3,
+   "correctable_events": 4,
+   "largest_group": 4,
+   "subsets": 16,
+   "loss": "6986.90",
+   "largest_order_difference": "747.0108"
+  },
+  {
+   "case_id": "RSC-2026-00034",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 3,
+   "correctable_events": 4,
+   "largest_group": 4,
+   "subsets": 16,
+   "loss": "68352.12",
+   "largest_order_difference": "11250.627533296"
+  },
+  {
+   "case_id": "RSC-2026-00035",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 3,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "73179.26",
+   "largest_order_difference": "19357.64"
+  },
+  {
+   "case_id": "RSC-2026-00036",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 3,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "185.55",
+   "largest_order_difference": "15.6814"
+  },
+  {
+   "case_id": "RSC-2026-00037",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 3,
+   "correctable_events": 4,
+   "largest_group": 4,
+   "subsets": 16,
+   "loss": "21199.86",
+   "largest_order_difference": "2825.31"
+  },
+  {
+   "case_id": "RSC-2026-00038",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 3,
+   "correctable_events": 4,
+   "largest_group": 4,
+   "subsets": 16,
+   "loss": "189976.19",
+   "largest_order_difference": "30304.045"
+  },
+  {
+   "case_id": "RSC-2026-00039",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 3,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "79976.09",
+   "largest_order_difference": "12797.54"
+  },
+  {
+   "case_id": "RSC-2026-00040",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 3,
+   "correctable_events": 4,
+   "largest_group": 4,
+   "subsets": 16,
+   "loss": "112334.97",
+   "largest_order_difference": "6894.854388085"
+  },
+  {
+   "case_id": "RSC-2026-00041",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 3,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "121226.84",
+   "largest_order_difference": "5772.66575"
+  },
+  {
+   "case_id": "RSC-2026-00042",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 3,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "165481.75",
+   "largest_order_difference": "10888.84"
+  },
+  {
+   "case_id": "RSC-2026-00043",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 3,
+   "correctable_events": 4,
+   "largest_group": 4,
+   "subsets": 16,
+   "loss": "1112.03",
+   "largest_order_difference": "146.723183344"
+  },
+  {
+   "case_id": "RSC-2026-00044",
+   "verdict": "BLOCKED",
+   "class": "BOTH",
+   "hops": 3,
+   "correctable_events": 4,
+   "largest_group": 4,
+   "subsets": 16,
+   "loss": "9627.26",
+   "largest_order_difference": "1374.4428"
+  },
+  {
+   "case_id": "RSC-2026-00045",
+   "verdict": "BLOCKED",
+   "class": "BOTH",
+   "hops": 3,
+   "correctable_events": 4,
+   "largest_group": 4,
+   "subsets": 16,
+   "loss": "4776.86",
+   "largest_order_difference": "566.191072"
+  },
+  {
+   "case_id": "RSC-2026-00046",
+   "verdict": "POLICY_ORDERED",
+   "class": "SWAP_ONLY",
+   "hops": 4,
+   "correctable_events": 2,
+   "largest_group": 2,
+   "subsets": 4,
+   "loss": "598.30",
+   "largest_order_difference": "50.44"
+  },
+  {
+   "case_id": "RSC-2026-00047",
+   "verdict": "BLOCKED",
+   "class": "SWAP_ONLY",
+   "hops": 4,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "86468.28",
+   "largest_order_difference": "13190.073425"
+  },
+  {
+   "case_id": "RSC-2026-00048",
+   "verdict": "POLICY_ORDERED",
+   "class": "MULTI_EDIT_ONLY",
+   "hops": 4,
+   "correctable_events": 4,
+   "largest_group": 4,
+   "subsets": 16,
+   "loss": "322708.27",
+   "largest_order_difference": "15563.4"
+  },
+  {
+   "case_id": "RSC-2026-00049",
+   "verdict": "PASS",
+   "class": "MULTI_EDIT_ONLY",
+   "hops": 4,
+   "correctable_events": 2,
+   "largest_group": 1,
+   "subsets": 4,
+   "loss": "83856.32",
+   "largest_order_difference": "0"
+  },
+  {
+   "case_id": "RSC-2026-00050",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 4,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "94630.52",
+   "largest_order_difference": "9297.88"
+  },
+  {
+   "case_id": "RSC-2026-00051",
+   "verdict": "BLOCKED",
+   "class": "BOTH",
+   "hops": 4,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "161173.85",
+   "largest_order_difference": "6712.9767"
+  },
+  {
+   "case_id": "RSC-2026-00052",
+   "verdict": "POLICY_ORDERED",
+   "class": "SWAP_ONLY",
+   "hops": 5,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "154973.45",
+   "largest_order_difference": "15612.968005"
+  },
+  {
+   "case_id": "RSC-2026-00053",
+   "verdict": "POLICY_ORDERED",
+   "class": "MULTI_EDIT_ONLY",
+   "hops": 5,
+   "correctable_events": 4,
+   "largest_group": 4,
+   "subsets": 16,
+   "loss": "116450.47",
+   "largest_order_difference": "17306.83"
+  },
+  {
+   "case_id": "RSC-2026-00054",
+   "verdict": "BLOCKED",
+   "class": "BOTH",
+   "hops": 5,
+   "correctable_events": 4,
+   "largest_group": 4,
+   "subsets": 16,
+   "loss": "77801.01",
+   "largest_order_difference": "11523.754"
+  },
+  {
+   "case_id": "RSC-2026-00055",
+   "verdict": "PASS",
+   "class": "MULTI_EDIT_ONLY",
+   "hops": 4,
+   "correctable_events": 4,
+   "largest_group": 1,
+   "subsets": 16,
+   "loss": "98766.76",
+   "largest_order_difference": "0"
+  },
+  {
+   "case_id": "RSC-2026-00056",
+   "verdict": "PASS",
+   "class": "MULTI_EDIT_ONLY",
+   "hops": 3,
+   "correctable_events": 5,
+   "largest_group": 1,
+   "subsets": 32,
+   "loss": "284294.07",
+   "largest_order_difference": "0"
+  },
+  {
+   "case_id": "RSC-2026-00057",
+   "verdict": "POLICY_ORDERED",
+   "class": "SWAP_ONLY",
+   "hops": 3,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "28821.85",
+   "largest_order_difference": "1372.473"
+  },
+  {
+   "case_id": "RSC-2026-00058",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 4,
+   "correctable_events": 6,
+   "largest_group": 6,
+   "subsets": 64,
+   "loss": "271941.91",
+   "largest_order_difference": "44427.8960513"
+  },
+  {
+   "case_id": "RSC-2026-00059",
+   "verdict": "BLOCKED",
+   "class": "SWAP_ONLY",
+   "hops": 3,
+   "correctable_events": 3,
+   "largest_group": 3,
+   "subsets": 8,
+   "loss": "36963.62",
+   "largest_order_difference": "4119.7770625"
+  },
+  {
+   "case_id": "RSC-2026-00060",
+   "verdict": "BLOCKED",
+   "class": "BOTH",
+   "hops": 4,
+   "correctable_events": 5,
+   "largest_group": 5,
+   "subsets": 32,
+   "loss": "1526.64",
+   "largest_order_difference": "109.659244"
+  },
+  {
+   "case_id": "RSC-2026-00061",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 3,
+   "correctable_events": 11,
+   "largest_group": 5,
+   "subsets": 2048,
+   "loss": "572010.44",
+   "largest_order_difference": "78090.257618636"
+  },
+  {
+   "case_id": "RSC-2026-00062",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 4,
+   "correctable_events": 12,
+   "largest_group": 6,
+   "subsets": 4096,
+   "loss": "336770.33",
+   "largest_order_difference": "5824.0199248"
+  },
+  {
+   "case_id": "RSC-2026-00063",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 3,
+   "correctable_events": 13,
+   "largest_group": 6,
+   "subsets": 8192,
+   "loss": "429223.38",
+   "largest_order_difference": "3912.4513225"
+  },
+  {
+   "case_id": "RSC-2026-00064",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 4,
+   "correctable_events": 14,
+   "largest_group": 6,
+   "subsets": 16384,
+   "loss": "394162.42",
+   "largest_order_difference": "6525.94141753"
+  },
+  {
+   "case_id": "RSC-2026-00065",
+   "verdict": "POLICY_ORDERED",
+   "class": "BOTH",
+   "hops": 4,
+   "correctable_events": 16,
+   "largest_group": 7,
+   "subsets": 65536,
+   "loss": "331256.20",
+   "largest_order_difference": "214.4765012297"
+  }
+ ]
+}

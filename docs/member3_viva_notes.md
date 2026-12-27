@@ -58,8 +58,8 @@ Check efficiency: `28,997.04 + 22,791.08 + 10,279.12 = 62,067.24 = v(N) - v(∅)
 
 ## 4. 28 Examiner Questions & Short Answers
 
-1. **Why Shapley values instead of splitting the loss equally?** Equal split ignores actual impact and interactions (it gave `0.2333` false attribution and `124,547.55` max error on the benchmark). Shapley is the unique fair allocation satisfying efficiency, symmetry, dummy, and additivity.
-2. **Why not sequential (one-order) attribution?** Sequential attribution depends arbitrarily on order and ignores `BLOCKED` ambiguity (`0.1833` false attribution rate, `0%` `BLOCKED` rejection).
+1. **Why Shapley values instead of splitting the loss equally?** Equal split ignores actual impact and interactions (it gave `0.2154` false attribution and `124,547.55` max error on the benchmark). Shapley is the unique fair allocation satisfying efficiency, symmetry, dummy, and additivity.
+2. **Why not sequential (one-order) attribution?** Sequential attribution depends arbitrarily on order and ignores `BLOCKED` ambiguity (`0.1692` false attribution rate, `0%` `BLOCKED` rejection).
 3. **What are the three verdicts?** `PASS` (all legal orders agree), `POLICY_ORDERED` (orders differ, policy resolves it), `BLOCKED` (orders differ, policy cannot resolve it; attribution withheld).
 4. **Why is `POLICY_ORDERED` spelled with an underscore in the API?** It matches `policy_engine.ordering.POLICY_ORDERED` consistently across backend/artifacts; the UI formats it as `POLICY-ORDERED` for display only.
 5. **What happens if a single subset is `BLOCKED` while the full set agrees?** The case verdict is the worst subset verdict (`BLOCKED`), so Shapley is still refused because `v(S)` is missing for that subset.

@@ -56,6 +56,6 @@ C:\Users\rohit\Desktop\ReplaySemantics\.venv-x64\Scripts\python -c "import copy,
 ### 7. Benchmark Harness Results & Close (1 min)
 - Show `docs/attribution_evaluation_summary.md`:
   - ReplaySemantics: **1.00 accuracy, 0.00 false attribution, 1.00 BLOCKED rejection, 1.00 exact efficiency**.
-  - Naive sequential: **0.2667 accuracy, 0.1833 false attribution, 0.00 BLOCKED rejection**.
-  - Naive split: **0.2667 accuracy, 0.2333 false attribution, 124,547.55 max error**.
+  - Naive sequential: **0.2462 accuracy, 0.1692 false attribution, 0.00 BLOCKED rejection**.
+  - Naive split: **0.2462 accuracy, 0.2154 false attribution, 124,547.55 max error**.
 - Note real VBFA logs cleanly return HTTP `422` (`not applicable`).

@@ -10,6 +10,7 @@ import Card from '../components/Card'
 import { LoadingState, ErrorState } from '../components/StatusStates'
 import LoadLog from '../components/LoadLog'
 import { useSession } from '../lib/session'
+import { useSelectedCase } from '../lib/SelectedCaseContext'
 import { formatAmount, formatEur, formatInrCr, formatDateTime } from '../lib/format'
 
 // No log yet: this is where the user chooses one. After that: the dashboard of that log.
@@ -20,6 +21,11 @@ export default function Dashboard() {
 
 function LogDashboard({ log }) {
   const navigate = useNavigate()
+  const { setSelectedCaseId } = useSelectedCase()
+  const openInConsole = (caseId) => {
+    setSelectedCaseId(caseId)
+    navigate('/replay-console')
+  }
   const dashboardApi = useApi(useCallback(() => getDashboard(), []))
   const casesApi = useApi(useCallback(() => getCases(), []))
   const historyApi = useApi(useCallback(() => getHistory().catch(() => null), []))
@@ -114,9 +120,9 @@ function LogDashboard({ log }) {
                 <tr
                   key={c.case_id}
                   className="cursor-pointer border-b border-[#eef1f4] last:border-0 hover:bg-[#edf1f5]"
-                  onClick={() => navigate('/replay-console', { state: { caseId: c.case_id } })}
+                  onClick={() => openInConsole(c.case_id)}
                   tabIndex={0}
-                  onKeyDown={(e) => { if (e.key === 'Enter') navigate('/replay-console', { state: { caseId: c.case_id } }) }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') openInConsole(c.case_id) }}
                 >
                   <td className="whitespace-nowrap px-5 py-3 font-semibold text-[#101828]">{c.case_id}</td>
                   <td className="px-5 py-3">{c.realized_loss != null ? formatAmount(c.realized_loss) : formatEur(c.value_eur)}</td>

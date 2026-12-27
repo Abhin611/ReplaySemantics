@@ -39,13 +39,12 @@ ReplaySemantics takes a financial loss found in an ERP event log (OCEL 2.0), fin
 - A shorter navigation bar with a **Views** menu, search (Ctrl+K) and notifications
 - Audit Log of what your account loaded, ran, changed and deleted, and a Settings page (theme, replay speed, bell alerts). No page shows sample data any more
 
-**Not finished**
+**Not finished** (the final integration run was done on 28 Dec 2026: [frozen results](docs/frozen_results.md))
 
 | Item | Where it stands |
 |---|---|
 | Remediation costs | The 21 policy costs are still 1. Choose **Money** on the best-coalition card to type your own costs instead. |
 | Real-data verdicts | Logs other than the benchmark stop at stage 2b, because they have no pricing fields ([decision](docs/real_data_scope_decision.md)). |
-| Final integration run (M5) | Not done yet. |
 
 ## Run it
 
@@ -349,6 +348,8 @@ Deepest correctable event: 4 cases at 1 hop, 20 at 2, 26 at 3, 12 at 4 and 3 at 
 
 These are graded by the team's own oracle (`reference_sim.py`), so 1.00 means agreement with that model, not real-world truth. Full results are in [docs/benchmark_results.json](docs/benchmark_results.json).
 
+More detail: [how the replay engine works](docs/replay_engine.md), [Phase II results chapter](docs/report/Phase2_Results_Chapter.docx), [team demo script and viva questions](docs/team_demo_and_viva.md).
+
 Scoring now uses Member 3's production Shapley by default. Rerun on 28 Dec 2026, all 65 cases match the sealed truth, and Member 3's evaluation harness agrees (largest Shapley error 0). Its report is in [docs/attribution_evaluation_summary.md](docs/attribution_evaluation_summary.md).
 
 To regenerate the benchmark or score it again (PowerShell, after `$env:PYTHONPATH="src"`):
@@ -387,6 +388,7 @@ All endpoints except `/api/health` and `/api/ping` need a Firebase token (`Autho
 | `GET`, `PATCH /api/me` | Your profile and active log |
 | `GET /api/logs`, `POST /api/logs/sample`, `/url`, `/upload`, `/{id}/open` | Saved event logs |
 | `GET`, `POST /api/history`, `POST /api/history/compare` | Recorded actions and comparisons |
+| `GET /api/audit` | The account's audit log (read only) |
 | `GET /api/dashboard`, `/api/cases`, `/api/policies` | Overview, case list and policy files |
 | `GET /api/benchmark/cases`, `/api/benchmark/verdicts` | Benchmark index and verdicts |
 | `GET /api/cases/{id}/replay` | Stages 1–5 for a case |
@@ -443,7 +445,7 @@ The free plans have two limits. Render sleeps after 15 idle minutes, and the nex
 
 ## Tests and command-line tools
 
-There are 522 Python tests and 155 frontend logic assertions.
+There are 532 Python tests and 158 frontend logic assertions.
 
 ```powershell
 $env:PYTHONPATH="src"; .venv\Scripts\python -m pytest
@@ -496,7 +498,7 @@ ReplaySemantics/
 │   ├── processed/            # flat CSV exports of the example log
 │   ├── processed_vbfa/       # flat CSV exports of the VBFA log
 │   └── benchmark/            # public/ case logs, hidden/ sealed truth, manifest.json
-├── docs/                     # benchmark design and results, Member 3 reports and examples, handoffs, screenshots
+├── docs/                     # engine guide, results chapter, demo script and viva questions, benchmark design and results, Member 3 reports and examples, handoffs, screenshots
 ├── frontend/                 # the site (React + Vite), see frontend/README.md
 ├── src/
 │   ├── api/

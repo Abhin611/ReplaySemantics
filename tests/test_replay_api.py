@@ -1,5 +1,7 @@
 """API: benchmark case list / state / multi-node edit (Member 1, Month 3)."""
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from pathlib import Path
 
@@ -358,3 +360,25 @@ def test_scenario_steps_carry_their_calculation(client):
     first = s["orders"][0] if "orders" in s else s
     assert first["observed_calculation"]["rows"]
     assert all(t["calculation"]["rows"] for t in first["trace"])
+
+
+def test_the_same_case_asked_for_at_the_same_moment_is_calculated_once():
+    calls = []
+
+    @api_module._computed_once
+    def slow(case_id):
+        calls.append(case_id)
+        time.sleep(0.2)
+        return case_id
+
+    with ThreadPoolExecutor(4) as pool:
+        assert list(pool.map(slow, ["a"] * 4)) == ["a"] * 4
+    assert calls == ["a"]
+
+
+def test_the_limits_the_graph_pages_use_give_the_official_verdict_on_deep_cases(client, monkeypatch):
+    """3 hops, the API default, is too short for cases 4 or 5 hops deep. The pages must ask for `full_graph`."""
+    monkeypatch.setattr(api_module, "BENCHMARK_DIR", VBFA.parents[1] / "benchmark")
+    for cid in ("RSC-2026-00047", "RSC-2026-00054"):  # BLOCKED, 4 and 5 hops
+        full = client.get(f"/api/cases/{cid}/hops").json()["full_graph"]
+        assert client.get(f"/api/cases/{cid}/replay", params=full).json()["stage_5_verdict"]["classification"] == "BLOCKED"

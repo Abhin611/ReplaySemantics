@@ -1,0 +1,255 @@
+% Phase II results chapter (DRAFT, 28 December 2026). Add \include{chapters/results} to main.tex before the conclusion,
+
+% and copy the three images from figures/ into the project's figures folder.
+
+\chapter{Results and Evaluation}\label{ch:results}
+
+This chapter reports how ReplaySemantics performed in the evaluation planned in the Phase I report. It first lists what was completed since then and describes the test data. It then takes the four research hypotheses in turn, followed by the remaining metrics, and closes with the limits of the results.
+
+\section{Work Completed Since Phase I}
+
+At the end of Phase I, the replay core and the confluence checker were working on a 54-case benchmark, and the production Shapley module, the evidence packet and the formal evaluation were still open. Table~\ref{tab:p2since} shows the position now.
+
+\begin{table}[htbp]
+\centering\small\singlespacing
+\caption{Changes since the Phase I report}\label{tab:p2since}
+\begin{tabular}{|p{0.258\linewidth}|p{0.278\linewidth}|p{0.357\linewidth}|}
+\hline
+\textbf{Item} & \textbf{Phase I} & \textbf{Now} \\ \hline
+Benchmark & 54 cases & 65 cases \\ \hline
+Correctable events in one case & 8 to 10 & 10 that affect each other, 16 in total \\ \hline
+Shapley attribution & Provisional version used for scoring & Production module, exact fractions \\ \hline
+Evidence & Planned & Evidence packet with a hash-chain \\ \hline
+Best coalition under a budget & Planned & Working; real costs are still pending \\ \hline
+Automated tests & 255 Python, 85 interface & 532 Python, 158 interface \\ \hline
+\end{tabular}
+\end{table}
+
+The benchmark grew in two steps. Six cases with larger event graphs were added first (two for each verdict). Five cases with 11, 12, 13, 14 and 16 correctable events were added after the checker learned to split a case into independent groups. All five are POLICY-ORDERED.
+
+\section{Evaluation Setup}
+
+\subsection{The benchmark}
+
+The benchmark contains 65 synthetic cases. Each case has a public part (an OCEL 2.0 event log, a contract reference and a policy version) and a hidden part (the correct verdict, the value of every subset of corrections and the correct shares). The system reads only the public part. The hidden part is protected by a SHA-256 seal, which the scoring program checks before every run.
+
+\begin{table}[htbp]
+\centering\small\singlespacing
+\caption{Composition of the benchmark}\label{tab:p2bench}
+\begin{tabular}{|p{0.307\linewidth}|p{0.615\linewidth}|}
+\hline
+\textbf{Property} & \textbf{Cases} \\ \hline
+Verdict & PASS 16, POLICY-ORDERED 38, BLOCKED 11 \\ \hline
+Resolution class & Direct fix 4, swap only 12, multi-edit only 16, both 33 \\ \hline
+Depth in hops & 1 hop: 4, 2 hops: 20, 3 hops: 26, 4 hops: 12, 5 hops: 3 \\ \hline
+Correctable events & 1 to 6 events: 60 cases, 11 to 16 events: 5 cases \\ \hline
+\end{tabular}
+\end{table}
+
+The hidden answers were calculated by a separate reference program that shares no code with the policy engine or the replay engine.
+
+\subsection{Systems compared}
+
+\begin{itemize}
+\item \textbf{ReplaySemantics} tests every permitted order of every subset, gives a verdict, and attributes the loss only when the verdict allows it.
+\item \textbf{Naive sequential replay} applies the corrections in one fixed order, never checks another order, and always attributes the loss.
+\item \textbf{Naive equal split} divides the loss equally among the corrections without replaying anything.
+\end{itemize}
+
+A value counts as correct when it is within 0.001 of the hidden value.
+
+\section{Overall Results}
+
+\begin{table}[htbp]
+\centering\small\singlespacing
+\caption{Results on the 65 benchmark cases}\label{tab:p2overall}
+\begin{tabular}{|p{0.384\linewidth}|p{0.173\linewidth}|p{0.154\linewidth}|p{0.154\linewidth}|}
+\hline
+\textbf{Metric} & \textbf{Replay-Semantics} & \textbf{Naive sequential} & \textbf{Naive split} \\ \hline
+Classification accuracy & 1.0000 & 0.2462 & 0.2462 \\ \hline
+Valid cases accepted with correct numbers & 1.0000 & 0.2963 & 0.2037 \\ \hline
+BLOCKED cases refused & 1.0000 & 0.0000 & 0.0000 \\ \hline
+False-attribution rate & 0.0000 & 0.1692 & 0.2154 \\ \hline
+Largest error in a share & 0.000000 & 0.000000 & 124,547.55 \\ \hline
+\end{tabular}
+\end{table}
+
+ReplaySemantics matched the hidden answers on every case. The baselines classify the 16 PASS cases correctly only because they treat every case as if order did not matter. The following sections examine what lies behind these figures.
+
+\section{H1: Classification of Correction Compositions}
+
+\emph{H1: For bounded sets of policy-defined corrections, ReplaySemantics correctly classifies correction compositions as PASS, POLICY-ORDERED or BLOCKED.}
+
+\begin{table}[htbp]
+\centering\small\singlespacing
+\caption{Classification by resolution class}\label{tab:p2h1class}
+\begin{tabular}{|p{0.228\linewidth}|p{0.114\linewidth}|p{0.133\linewidth}|p{0.209\linewidth}|p{0.152\linewidth}|}
+\hline
+\textbf{Resolution class} & \textbf{Cases} & \textbf{Correct} & \textbf{POLICY-ORDERED} & \textbf{BLOCKED} \\ \hline
+Direct fix & 4 & 4 & 0 & 0 \\ \hline
+Swap only & 12 & 12 & 8 & 4 \\ \hline
+Multi-edit only & 16 & 16 & 4 & 0 \\ \hline
+Both & 33 & 33 & 26 & 7 \\ \hline
+Total & 65 & 65 & 38 & 11 \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small\singlespacing
+\caption{Classification by depth}\label{tab:p2h1hops}
+\begin{tabular}{|p{0.228\linewidth}|p{0.114\linewidth}|p{0.133\linewidth}|p{0.209\linewidth}|p{0.152\linewidth}|}
+\hline
+\textbf{Depth} & \textbf{Cases} & \textbf{Correct} & \textbf{POLICY-ORDERED} & \textbf{BLOCKED} \\ \hline
+1 hop & 4 & 4 & 0 & 0 \\ \hline
+2 hops & 20 & 20 & 13 & 3 \\ \hline
+3 hops & 26 & 26 & 16 & 4 \\ \hline
+4 hops & 12 & 12 & 7 & 3 \\ \hline
+5 hops & 3 & 3 & 2 & 1 \\ \hline
+\end{tabular}
+\end{table}
+
+Every case was classified correctly in every class and at every depth (Tables \ref{tab:p2h1class} and \ref{tab:p2h1hops}). The verdict of each individual subset was also compared with the hidden verdict, and none differed. \textbf{H1 is supported on this benchmark.}
+
+The result depends on looking back far enough. If the search stops at three hops, a case whose interacting corrections lie four or five hops away can look like PASS, because the events that disagree were never collected. The application therefore searches the whole graph by default and marks a result as partial when events are left out.
+
+\subsection{Example: a POLICY-ORDERED case}
+
+In case RSC-2026-00005 a discount (e2) and a tax (e3) were both posted with wrong rates. The posted total is 1,591,417.96 and the correct total is 1,838,050.73, a loss of 246,632.77. Correcting the discount first gives 1,838,050.73. Correcting the tax first gives 1,792,454.76, because the tax is then calculated on the uncorrected discount. The two orders differ by 45,595.97. Rule CO-03 of the policy places the discount before the tax, so the first order is used and the loss can be attributed: 185,640.755 to the discount and 60,992.015 to the tax (Figure~\ref{fig:p2pol}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_policy_ordered.png}
+\caption{Attribution page for RSC-2026-00005, a POLICY-ORDERED case}\label{fig:p2pol}
+\end{figure}
+
+\section{H2: Reconstruction of Hidden Financial States}
+
+\emph{H2: ReplaySemantics reconstructs hidden counterfactual financial states without being shown the ground truth.}
+
+The value v(S) is the part of the loss removed by correcting the events in S. All 96,914 subsets of the 65 cases were compared with the hidden values, including whether a value should exist at all. No subset was outside the tolerance. The largest difference was 0.0000005, which comes from the hidden values being stored with six decimal places.
+
+The five largest cases contribute 96,256 of these subsets, so the count mainly shows that the checker stays exact as cases grow. The other 658 subsets belong to the 60 smaller cases, which cover all four resolution classes and all depths. \textbf{H2 is supported on this benchmark.}
+
+\section{H3: Interaction and Redundancy}
+
+\emph{H3: ReplaySemantics distinguishes interaction from redundancy without violating completeness.}
+
+Two corrections \textbf{interact} in this sense when neither helps alone but both together recover the loss. They are \textbf{redundant} when either one alone recovers all of it. A method that looks only at single corrections would give no credit in the first situation and would count the loss twice in the second.
+
+\begin{table}[htbp]
+\centering\small\singlespacing
+\caption{Pure interaction and redundancy cases}\label{tab:p2h3}
+\begin{tabular}{|p{0.151\linewidth}|p{0.151\linewidth}|p{0.089\linewidth}|p{0.151\linewidth}|p{0.151\linewidth}|p{0.115\linewidth}|}
+\hline
+\textbf{Case} & \textbf{Pattern} & \textbf{Events} & \textbf{Value of each alone} & \textbf{Value of all together} & \textbf{Share of each} \\ \hline
+00011 & Interaction & 2 & 0.00 & 84,412.10 & 42,206.05 \\ \hline
+00029 & Interaction & 2 & 0.00 & 82,247.43 & 41,123.715 \\ \hline
+00055 & Interaction & 4 & 0.00 & 98,766.76 & 24,691.69 \\ \hline
+00012 & Redundancy & 2 & 106,142.70 & 106,142.70 & 53,071.35 \\ \hline
+00030 & Redundancy & 2 & 73,270.11 & 73,270.11 & 36,635.055 \\ \hline
+00049 & Redundancy & 2 & 83,856.32 & 83,856.32 & 41,928.16 \\ \hline
+\end{tabular}
+\end{table}
+
+The system identified all six cases correctly from its own subset values. The final shares are equal in both patterns, because the events in each case play identical roles. What separates the patterns is the table of subset values: it shows whether fixing one event is enough or whether all must be fixed. The shares add up to the loss exactly in all six cases, and in all 54 cases that received an attribution. \textbf{H3 is supported, on a small number of cases.}
+
+\section{H4: False Attribution Against the Baselines}
+
+\emph{H4: Explicit replay-validity checking yields a lower false-attribution rate than naive sequential replay or naive loss splitting.}
+
+A false attribution is a number issued for a BLOCKED case, or a share for an event whose true contribution is zero (within the tolerance of 0.001).
+
+\begin{table}[htbp]
+\centering\small\singlespacing
+\caption{Attribution errors by system}\label{tab:p2h4}
+\begin{tabular}{|p{0.442\linewidth}|p{0.154\linewidth}|p{0.135\linewidth}|p{0.135\linewidth}|}
+\hline
+\textbf{Error} & \textbf{Replay-Semantics} & \textbf{Naive sequential} & \textbf{Naive split} \\ \hline
+Shares issued for a BLOCKED case (of 11) & 0 & 11 & 11 \\ \hline
+Share given to an event with no effect (of 54) & 0 & 0 & 3 \\ \hline
+False-attribution rate (of 65) & 0.0000 & 0.1692 & 0.2154 \\ \hline
+Valid cases with at least one wrong share (of 54) & 0 & 0 & 43 \\ \hline
+Order-dependent cases reported as PASS (of 38) & 0 & 38 & 38 \\ \hline
+\end{tabular}
+\end{table}
+
+ReplaySemantics has the lowest rate, so \textbf{H4 is supported on this benchmark}. The comparison with naive sequential replay needs care. On the 54 valid cases its shares are the same as ours. This is expected, because its fixed order is the same as the order set by the policy. The advantage of ReplaySemantics over this baseline is therefore not better numbers on valid cases. It is knowing when a number is not justified: it refused all 11 BLOCKED cases, and it reported that the answer depends on the policy in 38 cases that the baseline presented as unambiguous.
+
+Naive splitting fails more broadly. It gave wrong shares in 43 of the 54 valid cases. In two of them it charged an event covered by an approved exception, and in a third an event whose true share is practically zero (less than 0.001).
+
+\subsection{Example: a BLOCKED case}
+
+In case RSC-2026-00008 a tax (e2) and a rounding step (e3) are both wrong, and the policy version in force sets no order between them. The two orders give 1,025,900.31775 and 1,025,900.32. The system reports BLOCKED, names the pair, and gives no shares, no best coalition and no evidence of an attribution (Figure~\ref{fig:p2blk}).
+
+The difference in this case is only 0.00225. The system applies no materiality threshold, so any difference counts. In the other ten BLOCKED cases the largest difference between orders ranges from 109.66 to 32,902.87. Two POLICY-ORDERED cases (00016 and 00026) also differ by less than one cent.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_blocked.png}
+\caption{Attribution withheld for RSC-2026-00008, a BLOCKED case}\label{fig:p2blk}
+\end{figure}
+
+\section{Consistency Checks}
+
+\begin{table}[htbp]
+\centering\small\singlespacing
+\caption{Remaining metrics of the evaluation plan}\label{tab:p2cons}
+\begin{tabular}{|p{0.238\linewidth}|p{0.496\linewidth}|p{0.159\linewidth}|}
+\hline
+\textbf{Metric} & \textbf{What was compared} & \textbf{Result} \\ \hline
+Completeness violation & Sum of the shares and the value of all corrections, 54 cases & 0 violations \\ \hline
+Cascade consistency & Typing every correct input into the edit tool, against the hidden correct total, 65 cases & 0 mismatches \\ \hline
+Ledger agreement & Resolution class and swappable pairs, against the reference program, 65 cases & 0 mismatches \\ \hline
+Optimality gap & Selected coalition against the best one found by trying all, 162 selections & 0 \\ \hline
+\end{tabular}
+\end{table}
+
+The optimality check used varied test costs and three budgets for each of the 54 valid cases (25, 50 and 75 percent of the cost of correcting everything). It shows that the selection is optimal for the costs it is given. The policy files still assign a cost of 1 to every correction, so this report makes no statement about which corrections are worth their real cost.
+
+\section{Scale}
+
+A Shapley value needs the value of every subset, so the work doubles with each added event. The checker reduces the work in two ways. It follows two orders only once after they reach the same state, and it searches independent groups of events separately.
+
+\begin{table}[htbp]
+\centering\small\singlespacing
+\caption{Time to check a case completely}\label{tab:p2scale}
+\begin{tabular}{|p{0.186\linewidth}|p{0.186\linewidth}|p{0.186\linewidth}|p{0.149\linewidth}|p{0.130\linewidth}|}
+\hline
+\textbf{Case} & \textbf{Correctable events} & \textbf{Largest group} & \textbf{Subsets} & \textbf{Time (s)} \\ \hline
+00005 & 2 & 2 & 4 & 0.02 \\ \hline
+00058 & 6 & 6 & 64 & 0.1 \\ \hline
+00061 & 11 & 5 & 2,048 & 0.2 \\ \hline
+00063 & 13 & 6 & 8,192 & 1.0 \\ \hline
+00064 & 14 & 6 & 16,384 & 1.9 \\ \hline
+00065 & 16 & 7 & 65,536 & 9.5 \\ \hline
+\end{tabular}
+\end{table}
+
+The times are from one laptop (4 cores, 8 GB of memory) and are indicative only. Figure~\ref{fig:p2big} shows the largest case. Seven of its events affect each other and nine stand alone. On the 60 smaller cases and on 250 random cases, the split search was compared with the full search and the results were identical. Cases above the limits are refused with a message, and no value is estimated.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_groups.png}
+\caption{Replay graph of RSC-2026-00065: seven events in one group and nine that stand alone}\label{fig:p2big}
+\end{figure}
+
+\section{Real SAP Data}
+
+The public SAP document-flow log used in Phase I (4,811 events) was run through extraction, candidate identification and order constraints only. Its events carry no discount, tax or exchange-rate fields, and no record exists of what the totals should have been. No verdict, loss or attribution is therefore reported for it, and the application shows ``not applicable''.
+
+The log does confirm that the ordering problem occurs in practice. In one case, eight documents were committed in a batch with the same timestamp, which leaves 28 pairs whose order the log does not fix.
+
+\section{Limitations}
+
+\begin{itemize}
+\item \textbf{The benchmark is synthetic and written by the project team.} The reference program is separate code, but it follows the same money model. Full agreement shows that the implementation is correct for that model. It does not show that the model matches the accounts of a real company.
+\item \textbf{The perfect scores should be read in that light.} Both programs are exact calculations of the same definitions, so a correct implementation is expected to reach 1.0.
+\item \textbf{The baselines are simple.} They represent common shortcuts, not competing published tools.
+\item \textbf{Some groups are small.} There are six pure interaction or redundancy cases and three cases at five hops.
+\item \textbf{Large cases have a particular shape.} A case can contain only one price, quantity, tax, currency and rounding event, so cases above ten events are enlarged with independent adjustments.
+\item \textbf{Remediation costs are placeholders,} and the treatment of differences below one cent is still to be confirmed by the team.
+\end{itemize}
+
+\section{Summary}
+
+All four hypotheses are supported on the 65-case benchmark. The system classified every case correctly, matched all 96,914 hidden subset values, kept the shares complete, and issued no number where the policy leaves the order open. Against naive sequential replay, the measured benefit is the validity check itself. Against equal splitting, it is both the validity check and correct shares. Evidence from real companies, realistic correction costs and a materiality rule remain as future work.

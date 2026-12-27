@@ -4,7 +4,8 @@ import { ChevronRight, MousePointerClick } from 'lucide-react'
 import ReactFlow, { Background, Controls } from 'reactflow'
 import 'reactflow/dist/style.css'
 import { useApi } from '../lib/useApi'
-import { clearApiCache, getCases, runReplay } from '../lib/api'
+import { clearApiCache, getCases, getHops, runReplay } from '../lib/api'
+import { fullGraphLimits } from '../lib/flow'
 import { useSelectedCase, usePersistentState } from '../lib/SelectedCaseContext'
 import Card from '../components/Card'
 import StatusBadge from '../components/StatusBadge'
@@ -65,7 +66,9 @@ export default function ReplayGraph() {
     setSelectedConstraint(null)
     setSelectedRoute(null)
     setSelectedPairs([])
-    runReplay(selectedCaseId)
+    // the whole graph, as on the Replay Console: a shorter look-back can miss events and show the wrong verdict
+    getHops(selectedCaseId)
+      .then((hops) => runReplay(selectedCaseId, fullGraphLimits(hops)))
       .then((data) => {
         if (!cancelled) setSaved({ caseId: selectedCaseId, data })
       })

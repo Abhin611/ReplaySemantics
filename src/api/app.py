@@ -30,7 +30,7 @@ from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from itertools import combinations
-from functools import lru_cache
+from functools import lru_cache, wraps
 from pathlib import Path
 from typing import Any
 
@@ -721,13 +721,27 @@ def _benchmark_case_rows() -> list[dict]:
     return rows
 
 
-@lru_cache(maxsize=1024)
+def _computed_once(fn):
+    """lru_cache, and callers that ask for the same case at the same moment wait for one calculation instead of each doing
+    it again (the Attribution page sends four requests at once; a 16-event case takes about 10 seconds)."""
+    cached, locks = lru_cache(maxsize=1024)(fn), [threading.Lock() for _ in range(64)]
+
+    @wraps(fn)
+    def call(*key):
+        with locks[hash(key) % len(locks)]:
+            return cached(*key)
+
+    call.cache_clear, call.cache_info = cached.cache_clear, cached.cache_info
+    return call
+
+
+@_computed_once
 def _checked_case_cached(root: str, case_id: str, max_events=None, min_events=3, max_hops=3) -> tuple[LoadedCase, CaseVerdict]:
     lc = _load_benchmark_case_cached(root, case_id, max_events, min_events, max_hops)
     return lc, ConfluenceChecker.from_loaded(lc).check_case()
 
 
-@lru_cache(maxsize=1024)
+@_computed_once
 def _analysis_cached(root: str, case_id: str, max_events=None, min_events=3, max_hops=3) -> dict:
     return ledger_analyse(_load_benchmark_case_cached(root, case_id, max_events, min_events, max_hops))
 

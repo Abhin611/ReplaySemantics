@@ -6,7 +6,7 @@ const STEPS = [
   {
     icon: Search,
     title: 'Find the events',
-    text: 'Trace back from the posted invoice to the handful of events (3 to 8) that could have caused the loss.',
+    text: 'Trace back from the posted invoice to the events that could have caused the loss.',
   },
   {
     icon: Shuffle,
