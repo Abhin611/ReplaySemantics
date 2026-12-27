@@ -79,7 +79,7 @@ class ActiveLog:
 # None = no signed-in request (tests and the warm-up thread): the original behaviour, VBFA plus the benchmark
 _active: ContextVar[ActiveLog | None] = ContextVar("active_log", default=None)
 _PUBLIC = {"/api/health", "/api/ping"}
-_NO_LOG_NEEDED = ("/api/me", "/api/logs", "/api/policies", "/api/history")
+_NO_LOG_NEEDED = ("/api/me", "/api/logs", "/api/policies", "/api/history", "/api/audit")
 
 
 def _needs_log(request: Request) -> bool:

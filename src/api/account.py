@@ -35,6 +35,11 @@ def current_user(request: Request) -> dict:
     return request.state.user
 
 
+AUDIT_EVENTS = {"LOG_LOADED": "Loaded an event log", "LOG_OPENED": "Switched to an event log", "RUN_SAVED": "Saved a run",
+                "HISTORY_DELETED": "Deleted history", "NAME_CHANGED": "Changed the profile name"}
+MAX_AUDIT_ROWS = 500
+
+
 def _core():
     from api import app as core  # imported here because app.py includes this router
     return core
@@ -56,7 +61,11 @@ def get_me(user: dict = Depends(current_user)):
 
 @router.patch("/me")
 def patch_me(body: NameRequest, user: dict = Depends(current_user)):
-    return {"user": _profile(store.set_name(user["uid"], body.name.strip()))}
+    name = body.name.strip()
+    updated = store.set_name(user["uid"], name)
+    if updated["name"] != user.get("name"):
+        store.add_audit(user["uid"], "NAME_CHANGED", f"New name: {updated['name']}")
+    return {"user": _profile(updated)}
 
 
 # ------------------------------------------------------------------------------------------ event logs
@@ -78,6 +87,13 @@ def _samples() -> list[dict]:
             for k, v in SAMPLES.items() if k != "benchmark" or benchmark_cases]
 
 
+def _logged(user: dict, log: dict) -> dict:
+    """A log was just loaded: put it in the audit log."""
+    store.add_audit(user["uid"], "LOG_LOADED", f"From a {({'url': 'link', 'upload': 'file upload'}).get(log['source'], log['source'])}",
+                    log_label=log["label"])
+    return log
+
+
 def _check_platform(platform: str) -> None:
     if not any(p["id"] == platform and p["available"] for p in PLATFORMS):
         raise HTTPException(status_code=422, detail=f"The platform '{platform}' is not supported yet.")
@@ -91,7 +107,8 @@ def _adopt_file(user: dict, platform: str, source: str, source_ref: str, label: 
     except Exception as exc:  # noqa: BLE001  (pm4py and the validator raise many types for a bad file)
         path.unlink(missing_ok=True)
         raise HTTPException(status_code=422, detail=f"That file could not be read as an OCEL 2.0 log: {exc}") from exc
-    return store.save_log(user["uid"], platform, "file", source, source_ref, label, str(path), len(graph.log.events), len(graph.log.objects))
+    return _logged(user, store.save_log(user["uid"], platform, "file", source, source_ref, label, str(path),
+                                        len(graph.log.events), len(graph.log.objects)))
 
 
 class SampleRequest(BaseModel):
@@ -105,10 +122,10 @@ def load_sample(body: SampleRequest, user: dict = Depends(current_user)):
         raise HTTPException(status_code=404, detail="Unknown sample.")
     core = _core()
     if sample["kind"] == "benchmark":
-        return {"log": store.save_log(user["uid"], "ocel2", "benchmark", "sample", body.sample, sample["label"], None, None, None)}
+        return {"log": _logged(user, store.save_log(user["uid"], "ocel2", "benchmark", "sample", body.sample, sample["label"], None, None, None))}
     graph = core.graph_for(core.OCEL_PATH)
-    return {"log": store.save_log(user["uid"], "ocel2", "file", "sample", body.sample, sample["label"], str(core.OCEL_PATH),
-                                  len(graph.log.events), len(graph.log.objects))}
+    return {"log": _logged(user, store.save_log(user["uid"], "ocel2", "file", "sample", body.sample, sample["label"],
+                                                str(core.OCEL_PATH), len(graph.log.events), len(graph.log.objects)))}
 
 
 class UrlRequest(BaseModel):
@@ -158,6 +175,7 @@ def open_log(log_id: int, user: dict = Depends(current_user)):
     log = store.open_log(user["uid"], log_id)
     if log is None:
         raise HTTPException(status_code=404, detail="Unknown event log.")
+    store.add_audit(user["uid"], "LOG_OPENED", "Opened a log loaded earlier", log_label=log["label"])
     return {"log": log}
 
 
@@ -225,6 +243,9 @@ def record_action(body: ActionRequest, user: dict = Depends(current_user)):
     if body.kind in ("swap", "fix") and latest and latest["kind"] == body.kind and latest["params"] == params and latest["log_id"] == (active and active["id"]):
         return {"action": latest, "recorded": False}
     action = store.add_action(user["uid"], active and active["id"], active and active["label"], body.kind, body.case_id, params, _snapshot(body))
+    verdict = action["snapshot"].get("verdict")
+    store.add_audit(user["uid"], "RUN_SAVED", action["snapshot"].get("title", body.kind) + (f" ({verdict.replace('_', '-')})" if verdict else ""),
+                    body.case_id, active and active["label"])
     return {"action": action, "recorded": True}
 
 
@@ -244,12 +265,25 @@ class DeleteRequest(BaseModel):
 @router.post("/history/delete")
 def delete_actions(body: DeleteRequest, user: dict = Depends(current_user)):
     """Delete the chosen actions. Ids that are not the user's own are left alone, so nobody can delete another's history."""
-    return {"deleted": store.delete_actions(user["uid"], sorted(set(body.ids)))}
+    return _deleted(user, store.delete_actions(user["uid"], sorted(set(body.ids))))
 
 
 @router.delete("/history")
 def delete_all_actions(user: dict = Depends(current_user)):
-    return {"deleted": store.delete_actions(user["uid"])}
+    return _deleted(user, store.delete_actions(user["uid"]))
+
+
+def _deleted(user: dict, count: int) -> dict:
+    if count:
+        store.add_audit(user["uid"], "HISTORY_DELETED", f"{count} saved run{'' if count == 1 else 's'} deleted from History")
+    return {"deleted": count}
+
+
+@router.get("/audit")
+def get_audit(user: dict = Depends(current_user)):
+    """The user's own audit log. There is no endpoint that edits or deletes it."""
+    rows, total = store.list_audit(user["uid"], MAX_AUDIT_ROWS)
+    return {"rows": rows, "total": total, "events": AUDIT_EVENTS}
 
 
 @router.post("/history/compare")

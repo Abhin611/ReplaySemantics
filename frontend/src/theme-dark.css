@@ -30,6 +30,7 @@ html.dark .border-\[\#eef1f4\] { border-color: #1e2226; }
 html.dark .decoration-\[\#6f8496\] { text-decoration-color: #94a4b1; }
 html.dark .decoration-\[\#b9c2cb\] { text-decoration-color: #b9c2cb; }
 html.dark .divide-\[\#eef1f4\] { border-color: #1e2226; }
+html.dark .ring-\[\#c2cad2\] { --tw-ring-color: #34393e; }
 html.dark .ring-\[\#e2e6ea\] { --tw-ring-color: #25292c; }
 html.dark .ring-\[\#eef1f4\] { --tw-ring-color: #1e2226; }
 html.dark .text-\[\#101828\] { color: #e6edf3; }
@@ -49,7 +50,6 @@ html.dark .text-\[\#9fb0bf\] { color: #9fb0bf; }
 html.dark .text-\[\#a0abb6\] { color: #a0abb6; }
 html.dark .text-\[\#a9b8c5\] { color: #a9b8c5; }
 html.dark .text-\[\#b4c3d0\] { color: #b4c3d0; }
-html.dark .text-\[\#b9c2cb\] { color: #b9c2cb; }
 html.dark .text-\[\#c2cad2\] { color: #c2cad2; }
 html.dark .text-\[\#c7d3dd\] { color: #c7d3dd; }
 html.dark .text-\[\#e2e8f0\] { color: #e2e8f0; }

@@ -2,8 +2,7 @@
 //
 // Thin client for the REAL backend (src/api/). Every function here maps 1:1
 // to an endpoint, working on the event log the user has open -- nothing in
-// this file is mocked. See src/data/mockData.js for the preview screens that
-// don't have a backend yet.
+// this file is mocked.
 
 import { limitsQuery } from './ledger.js'
 
@@ -182,6 +181,8 @@ export const getHistory = () => fetchJson('/api/history')
 export const compareActions = (ids) => send('POST', '/api/history/compare', { ids })
 export const deleteActions = (ids) => send('POST', '/api/history/delete', { ids })
 export const deleteAllActions = () => send('DELETE', '/api/history')
+// ---- audit log: what this account did, newest first (nothing can edit or delete it) ----
+export const getAudit = () => fetchJson('/api/audit')
 // Save what the user just ran as their next action. A failure here must never disturb the page they are on.
 export function recordAction(body) {
   return send('POST', '/api/history', body).catch((err) => console.warn('Could not save this action to your history:', err.message))

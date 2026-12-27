@@ -1,110 +1,80 @@
-import { useState } from 'react'
-import { Check, Minus } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Check } from 'lucide-react'
 import Card from '../components/Card'
-import PreviewTag from '../components/PreviewTag'
-import { mockPermissions } from '../data/mockData'
+import SpeedControl from '../components/SpeedControl'
 import { useSession } from '../lib/session'
-import { formatDateTime } from '../lib/format'
+import { useTheme, THEMES } from '../lib/theme'
+import { useReplaySpeed } from '../lib/useReplaySpeed'
+import { usePref } from '../lib/prefs'
+import { ALERT_KEY, ALERT_KEYS, ALERT_OPTIONS } from '../lib/alerts'
 
-export default function Settings() {
-  const { profile } = useSession()
-  const [notifyOnBlocked, setNotifyOnBlocked] = useState(true)
-  const initials = (profile.name || profile.email || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
-
+function Section({ title, hint, children }) {
   return (
-    <div className="rs-stagger flex w-full max-w-5xl flex-col gap-4">
-      <div className="rs-notice">
-        <span>No auth/user-management backend exists yet. This screen is static sample data.</span>
-        <PreviewTag label="Full page preview" />
-      </div>
-
-      <Card>
-        <div className="flex items-center gap-4">
-          {profile.photo_url
-            ? <img src={profile.photo_url} alt="" referrerPolicy="no-referrer" className="h-12 w-12 rounded-full ring-4 ring-teal-500/15" />
-            : <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-teal-400 to-teal-500 text-[14px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] ring-4 ring-teal-500/15">{initials}</div>}
-          <div className="min-w-0">
-            <div className="truncate text-[15px] font-bold text-[#101828]">{profile.name}</div>
-            <div className="truncate text-[13px] text-[#5c6b7a]">{profile.email}</div>
-            <div className="mt-0.5 text-[12px] text-[#667585]">
-              Last login: {formatDateTime(profile.last_login_at)}
-            </div>
-          </div>
-        </div>
-      </Card>
-
-      <Card className="!p-0 overflow-hidden">
-        <div className="border-b border-[#e2e6ea] px-5 py-4">
-          <h2 className="text-[14px] font-bold text-[#101828]">Roles &amp; Permissions</h2>
-          <div className="mt-0.5 text-[12.5px] text-[#5c6b7a]">
-            Read-only. Contact your administrator to modify role assignments.
-          </div>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-left text-[13px]">
-            <thead>
-              <tr className="border-b border-[#e2e6ea] text-[11px] uppercase tracking-wide text-[#667585]">
-                <th className="px-5 py-3 font-semibold">Permission</th>
-                <th className="px-5 py-3 text-center font-semibold">Analyst</th>
-                <th className="bg-teal-500/[0.07] px-5 py-3 text-center font-bold text-teal-700">Auditor (you)</th>
-                <th className="px-5 py-3 text-center font-semibold">Admin</th>
-              </tr>
-            </thead>
-            <tbody className="rs-rows">
-              {mockPermissions.map((row) => (
-                <tr key={row.permission} className="border-b border-[#eef1f4] last:border-0 hover:bg-[#edf1f5]">
-                  <td className="px-5 py-3 text-[#101828]">{row.permission}</td>
-                  <PermCell allowed={row.analyst} />
-                  <PermCell allowed={row.auditor} highlight />
-                  <PermCell allowed={row.admin} />
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-
-      <Card>
-        <h2 className="text-[14px] font-bold text-[#101828]">Notifications</h2>
-        <div className="mt-3 flex items-center justify-between gap-6">
-          <div>
-            <div id="notify-blocked" className="text-[13px] font-semibold text-[#101828]">
-              Notify me when a case is BLOCKED
-            </div>
-            <div className="mt-0.5 max-w-[68ch] text-[12.5px] leading-relaxed text-[#5c6b7a]">
-              Receive an in-app alert when a replay verdict results in BLOCKED for any case you
-              have access to.
-            </div>
-          </div>
-          <button
-            role="switch"
-            aria-checked={notifyOnBlocked}
-            aria-labelledby="notify-blocked"
-            onClick={() => setNotifyOnBlocked((v) => !v)}
-            className={`relative h-7 w-12 shrink-0 rounded-full shadow-[inset_0_1px_2px_rgba(16,24,40,0.18)] transition-colors duration-300 active:!scale-100 ${
-              notifyOnBlocked ? 'bg-teal-500' : 'bg-[#c2cad2]'
-            }`}
-          >
-            <span
-              className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow-[0_2px_5px_rgba(16,24,40,0.3)] transition-transform duration-500 ease-spring ${
-                notifyOnBlocked ? 'translate-x-5' : 'translate-x-0'
-              }`}
-            />
-          </button>
-        </div>
-      </Card>
-    </div>
+    <Card>
+      <h2 className="text-[14px] font-bold text-[#101828]">{title}</h2>
+      <p className="mt-0.5 max-w-[68ch] text-[12.5px] leading-relaxed text-[#5c6b7a]">{hint}</p>
+      <div className="mt-4">{children}</div>
+    </Card>
   )
 }
 
-function PermCell({ allowed, highlight }) {
+const choice = (on) => `flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors ${
+  on ? 'border-teal-500 bg-teal-500/[0.07]' : 'border-[#e2e6ea] hover:bg-[#edf1f5]'}`
+
+// Every choice here takes effect at once and is remembered in this browser.
+export default function Settings() {
+  const { profile } = useSession()
+  const [theme, setTheme] = useTheme()
+  const { speedKey, setSpeedKey } = useReplaySpeed()
+  const [alerts, setAlerts] = usePref(ALERT_KEY, ALERT_KEYS, 'all')
+
   return (
-    <td className={`px-5 py-3 text-center ${highlight ? 'bg-teal-500/[0.07]' : ''}`}>
-      {allowed ? (
-        <span className="mx-auto flex h-5 w-5 items-center justify-center rounded-full bg-status-passBg text-status-pass" title="Allowed"><Check size={13} strokeWidth={3} /><span className="sr-only">Allowed</span></span>
-      ) : (
-        <span className="mx-auto flex h-5 w-5 items-center justify-center text-[#b9c2cb]" title="Not allowed"><Minus size={14} /><span className="sr-only">Not allowed</span></span>
-      )}
-    </td>
+    <div className="rs-stagger flex w-full max-w-5xl flex-col gap-4">
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="truncate text-[15px] font-bold text-[#101828]">{profile.name}</div>
+            <div className="truncate text-[13px] text-[#5c6b7a]">{profile.email}</div>
+          </div>
+          <Link to="/profile" className="rounded-lg px-2.5 py-1 text-[12.5px] font-semibold text-teal-600 hover:bg-teal-500/10">Edit profile and logs</Link>
+        </div>
+      </Card>
+
+      <Section title="Theme" hint="The same four themes as the palette button in the top bar.">
+        <div role="radiogroup" aria-label="Theme" className="grid gap-2.5 sm:grid-cols-2">
+          {THEMES.map((t) => (
+            <button key={t.id} type="button" role="radio" aria-checked={theme === t.id} onClick={() => setTheme(t.id)} data-setting-theme={t.id} className={choice(theme === t.id)}>
+              <span className="flex h-8 w-11 shrink-0 items-center justify-center gap-0.5 rounded-lg ring-1 ring-[#c2cad2]" style={{ background: t.swatch[0] }}>
+                <span className="h-4 w-1.5 rounded-full" style={{ background: t.swatch[1] }} />
+                <span className="h-4 w-1.5 rounded-full" style={{ background: t.swatch[2] }} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold text-[#101828]">{t.label}</span>
+                <span className="block text-[12px] text-[#667585]">{t.hint}</span>
+              </span>
+              {theme === t.id && <Check size={15} className="text-teal-600" />}
+            </button>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Replay speed" hint="How fast the animated replays play. Instant shows every stage at once.">
+        <SpeedControl value={speedKey} onChange={setSpeedKey} />
+      </Section>
+
+      <Section title="Bell alerts" hint="Which of your saved runs the bell in the top bar counts as new.">
+        <div role="radiogroup" aria-label="Bell alerts" className="grid gap-2.5 sm:grid-cols-3">
+          {ALERT_OPTIONS.map((o) => (
+            <button key={o.key} type="button" role="radio" aria-checked={alerts === o.key} onClick={() => setAlerts(o.key)} data-setting-alerts={o.key} className={choice(alerts === o.key)}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold text-[#101828]">{o.label}</span>
+                <span className="block text-[12px] leading-snug text-[#667585]">{o.hint}</span>
+              </span>
+              {alerts === o.key && <Check size={15} className="shrink-0 text-teal-600" />}
+            </button>
+          ))}
+        </div>
+      </Section>
+    </div>
   )
 }

@@ -1,7 +1,7 @@
 """
 api/copy_to_postgres.py
 -----------------------
-Copies the accounts, logs and history of this computer's SQLite file into an EMPTY hosted database, once, before going live:
+Copies the accounts, logs, history and audit log of this computer's SQLite file into an EMPTY hosted database, once, before going live:
     DATABASE_URL=... PYTHONPATH=src python -m api.copy_to_postgres
 The local file is only read. Nothing is written if the hosted database already holds an account.
 """
@@ -27,8 +27,10 @@ def copy() -> dict[str, int]:
         with store._db() as con:  # one transaction: all of it or none
             if con.execute("SELECT 1 AS n FROM users LIMIT 1").fetchone():
                 raise SystemExit("The hosted database already holds accounts; nothing was copied.")
-            for table in ("users", "logs", "actions"):
-                rows = [dict(r) for r in local.execute(f"SELECT * FROM {table}")]
+            for table in ("users", "logs", "actions", "audit"):
+                # a file last used before the audit log existed has no such table
+                found = local.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone()
+                rows = [dict(r) for r in local.execute(f"SELECT * FROM {table}")] if found else []
                 for r in rows:
                     con.execute(f"INSERT INTO {table} ({', '.join(r)}) VALUES ({', '.join('?' * len(r))})", tuple(r.values()))
                     if table == "logs" and r["path"] and r["source"] != "sample" and Path(r["path"]).exists():

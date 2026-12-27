@@ -51,8 +51,8 @@ const SUBTITLES = {
   '/scenario': 'Run events in a different order and see which values move.',
   '/edit': 'Change any value in a case, run it, and see every value it moves.',
   '/policies': 'The rules that define a compliant posting and fix the order of corrections.',
-  '/audit-log': 'A record of what was run and when.',
-  '/settings': 'Application settings.',
+  '/audit-log': 'What your account loaded, ran, changed and deleted.',
+  '/settings': 'Theme, replay speed and bell alerts, remembered in this browser.',
 }
 
 // A page of the app: needs a signed-in user and, for most pages, a loaded event log.

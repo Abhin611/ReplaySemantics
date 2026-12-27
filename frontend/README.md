@@ -22,14 +22,14 @@ Settings go in `.env.local` (copy `.env.example`): the Firebase web app config, 
 | `npm run preview` | Serve the production build |
 | `npm run check:lib` | Run the 149 assertions on the page logic in `src/lib/` |
 
-## What's real and what's preview
+## Where each page gets its data
 
-Every page calls the real backend unless the table says otherwise. Sample data is marked with a `PREVIEW` tag on screen (`src/components/PreviewTag.jsx`), and all of it lives in `src/data/mockData.js`.
+Every page calls the real backend. Nothing on the site is sample data.
 
 | Page | Data |
 |---|---|
 | Landing, Login, Profile, Load log, History | Real (Firebase and `/api/me`, `/api/logs`, `/api/history`) |
-| Dashboard | Real. On logs without blocked-case data the "Blocked Attributions" card keeps a fixed, `PREVIEW`-tagged number. |
+| Dashboard | Real. On logs without verdicts (real SAP data) the "Blocked cases" card says "Not applicable". |
 | Cases | Real (`/api/cases`). Benchmark cases show their verdict; other logs show "stages 1–2b only". |
 | Replay Console, Replay Graph | Real (`/api/cases/{id}/replay`) |
 | Analysis | Real (`/situations`): Situation 1 is the original case, each later one is a swap or change from your history |
@@ -37,7 +37,8 @@ Every page calls the real backend unless the table says otherwise. Sample data i
 | Edit Scenario | Real (`/analysis`, `/replay`, `/change`) |
 | Policies | Real (`/api/policies`) |
 | Attribution | Real. Shapley values, coalition table, best coalition (by count or by money), what-if attribution for a chosen order (`/attribution/what-if`), evidence downloads. |
-| Audit Log, Settings | Preview |
+| Audit Log | Real (`/api/audit`): what this account loaded, ran, changed and deleted. It only grows; there is no way to edit it. |
+| Settings | Theme, replay speed and bell alerts, kept in this browser (`src/lib/prefs.js`) |
 
 ## Themes
 
@@ -70,9 +71,9 @@ src/
 │   ├── flow.js, graphLayout.js, ledger.js, scenario.js, verdict.js, paymentRoutes.js   page logic
 │   ├── useReplaySpeed.js      replay animation speed
 │   ├── format.js              currency and date formatting
+│   ├── prefs.js               choices remembered in this browser (theme, speed, bell)
+│   ├── alerts.js, audit.js    which runs the bell counts; the audit log's CSV
 │   └── theme.js               the four themes (Light, Dim, Dark, Ledger), saved in this browser
-├── data/
-│   └── mockData.js            all preview data
 ├── components/
 │   ├── AppLayout.jsx, TopNav.jsx, TopBar.jsx    page frame and navigation (Views and System menus)
 │   ├── SearchPalette.jsx, NotificationsMenu.jsx, ThemeMenu.jsx   search (Ctrl+K), the bell and the theme picker
@@ -90,9 +91,5 @@ src/
     ├── Ledger.jsx             Analysis: situations and their comparison
     ├── EditScenario.jsx       edit any node and run it
     ├── Attribution.jsx        Shapley, coalitions, best coalition, evidence (Member 3)
-    └── AuditLog.jsx, Settings.jsx      preview pages
+    └── AuditLog.jsx, Settings.jsx
 ```
-
-## Replacing the preview data
-
-When a real endpoint exists, add a function for it in `src/lib/api.js`, then swap the page's `mockData.js` import for that call. Attribution already uses real data, through `src/lib/attributionApi.js`.

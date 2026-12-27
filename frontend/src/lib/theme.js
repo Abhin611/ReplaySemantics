@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
+import { usePref } from './prefs'
 
 // The four themes. The choice is kept in this browser (localStorage 'rs:theme') and applied as classes on <html>
 // (index.html applies it before the first paint):
@@ -13,15 +14,6 @@ export const THEMES = [
 const KEY = 'rs:theme'
 const IDS = THEMES.map((t) => t.id)
 
-function read() {
-  try {
-    const t = localStorage.getItem(KEY)
-    return IDS.includes(t) ? t : 'light'
-  } catch {
-    return 'light'
-  }
-}
-
 export function applyTheme(theme) {
   const c = document.documentElement.classList
   c.toggle('dark', theme === 'dark' || theme === 'dim')
@@ -30,14 +22,7 @@ export function applyTheme(theme) {
 }
 
 export function useTheme() {
-  const [theme, setTheme] = useState(read)
-  useEffect(() => {
-    applyTheme(theme)
-    try {
-      localStorage.setItem(KEY, theme)
-    } catch {
-      /* private window: the choice lasts until the tab closes */
-    }
-  }, [theme])
+  const [theme, setTheme] = usePref(KEY, IDS, 'light')
+  useEffect(() => applyTheme(theme), [theme])
   return [theme, setTheme]
 }

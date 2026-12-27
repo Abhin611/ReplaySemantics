@@ -476,3 +476,72 @@ def test_the_dashboard_lists_every_stage_as_built(client):
     _benchmark(client)
     d = client.get("/api/dashboard", headers=h()).json()
     assert d["pipeline_stages_pending"] == [] and any("Shapley" in x for x in d["pipeline_stages_implemented"])
+
+
+# ---- audit log ----
+def _audit(client, user="kavya"):
+    r = client.get("/api/audit", headers=h(user))
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _events(client, user="kavya"):
+    return [r["event"] for r in _audit(client, user)["rows"]]
+
+
+def test_the_audit_log_records_each_change_once(client):
+    assert client.get("/api/audit").status_code == 401
+    assert _events(client) == []  # it can be read before any log is loaded
+    log = _benchmark(client)
+    _swap(client, ["e4", "e3"])
+    assert not _swap(client, ["e4", "e3"])["recorded"]  # the same page opened again is no new action, so no new line
+    client.post(f"/api/logs/{log['id']}/open", headers=h())
+    for name in ("Kavya M", "Kavya M"):  # the second one changes nothing
+        assert client.patch("/api/me", json={"name": name}, headers=h()).status_code == 200
+    d = _audit(client)
+    assert [r["event"] for r in d["rows"]] == ["NAME_CHANGED", "LOG_OPENED", "RUN_SAVED", "LOG_LOADED"] and d["total"] == 4
+    run = d["rows"][2]
+    assert run["case_id"] == CASE_40 and run["log_label"] == log["label"] and "e4 → e3" in run["detail"]
+    assert {r["event"] for r in d["rows"]} <= set(d["events"])
+
+
+def test_a_refused_log_or_run_leaves_no_audit_line(client):
+    _benchmark(client)
+    assert client.post("/api/logs/upload", params={"filename": "x.jsonocel"}, content=b"not a log", headers=h()).status_code == 422
+    assert client.post("/api/logs/9999/open", headers=h()).status_code == 404
+    assert client.post("/api/history", json={"kind": "nonsense", "case_id": CASE_40, "limits": LIMITS}, headers=h()).status_code == 422
+    assert _events(client) == ["LOG_LOADED"]
+
+
+def test_deleting_history_adds_an_audit_line_and_removes_none(client):
+    _benchmark(client)
+    a = _swap(client, ["e4", "e3"])["action"]["id"]
+    _swap(client, ["e3", "e4"])
+    client.post("/api/history/delete", json={"ids": [a, 9999]}, headers=h())
+    client.delete("/api/history", headers=h())
+    client.delete("/api/history", headers=h())  # nothing left: nothing to record
+    rows = _audit(client)["rows"]
+    assert [r["event"] for r in rows] == ["HISTORY_DELETED", "HISTORY_DELETED", "RUN_SAVED", "RUN_SAVED", "LOG_LOADED"]
+    assert all(r["detail"].startswith("1 saved run deleted") for r in rows[:2])
+    for method in ("post", "put", "patch", "delete"):
+        assert getattr(client, method)("/api/audit", headers=h()).status_code == 405
+
+
+def test_nobody_sees_another_users_audit_log(client):
+    _benchmark(client)
+    _benchmark(client, "rohan")
+    _swap(client, ["e4", "e3"], "rohan")
+    assert _events(client) == ["LOG_LOADED"] and len(_events(client, "rohan")) == 2
+
+
+def test_an_account_database_from_before_the_audit_log_still_works(client, tmp_path):
+    import sqlite3
+    _benchmark(client)
+    _swap(client, ["e4", "e3"])
+    con = sqlite3.connect(tmp_path / "replay.db")
+    con.execute("DROP TABLE audit")
+    con.commit()
+    con.close()
+    assert len(client.get("/api/history", headers=h()).json()["actions"]) == 1 and _events(client) == []
+    _swap(client, ["e3", "e4"])
+    assert _events(client) == ["RUN_SAVED"]

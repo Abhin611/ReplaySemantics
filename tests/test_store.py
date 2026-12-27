@@ -52,10 +52,11 @@ def test_copying_the_local_history_once(tmp_path, monkeypatch):
     log = _user_with_log("a", tmp_path)
     for i in range(3):
         store.add_action("a", log["id"], "log", "swap", "c", {}, {"i": i})
-    local = store.list_actions("a")
+    store.add_audit("a", "RUN_SAVED", "a run")
+    local, audit = store.list_actions("a"), store.list_audit("a", 10)
     monkeypatch.setenv("DATABASE_URL", url)
-    assert copy_to_postgres.copy() == {"users": 1, "logs": 1, "actions": 3}
-    assert store.list_actions("a") == local
+    assert copy_to_postgres.copy() == {"users": 1, "logs": 1, "actions": 3, "audit": 1}
+    assert store.list_actions("a") == local and store.list_audit("a", 10) == audit
     shutil.rmtree(tmp_path / "logs")
     assert Path(store.active_log("a")["path"]).read_bytes() == SAMPLE.read_bytes()
     assert store.add_action("a", None, None, "swap", "c", {}, {})["id"] == max(a["id"] for a in local) + 1

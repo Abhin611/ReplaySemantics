@@ -7,7 +7,6 @@ import { useApi } from '../lib/useApi'
 import { getDashboard, getCases, getHistory } from '../lib/api'
 import StatCard from '../components/StatCard'
 import Card from '../components/Card'
-import PreviewTag from '../components/PreviewTag'
 import { LoadingState, ErrorState } from '../components/StatusStates'
 import LoadLog from '../components/LoadLog'
 import { useSession } from '../lib/session'
@@ -33,7 +32,7 @@ function LogDashboard({ log }) {
   const dash = dashboardApi.data
   const allCases = casesApi.data?.cases || []
   const recentCases = allCases.slice(0, 5)
-  // real counts where the log has them (the benchmark marks blocked cases); otherwise the card keeps its preview tag
+  // only logs with financial fields get verdicts; on the others there is nothing to count, which is not the same as 0
   const hasBlocked = allCases.some((c) => typeof c.blocked === 'boolean')
   const blockedCount = allCases.filter((c) => c.blocked).length
   const changesRun = (historyApi.data?.actions || []).filter((a) => ['swap', 'change', 'fix'].includes(a.kind)).length
@@ -59,10 +58,10 @@ function LogDashboard({ log }) {
           sublabel={<Link to="/ledger" className="text-teal-600 hover:underline">swaps and edits · compare them in Analysis</Link>}
         />
         <StatCard
-          label={hasBlocked ? 'Blocked cases' : <span className="inline-flex items-center gap-1.5">Blocked Attributions <PreviewTag /></span>}
-          value={hasBlocked ? <AnimatedNumber value={blockedCount} format={(n) => formatNum(Math.round(Number(n)))} from={0} ms={900} /> : '12'}
-          sublabel={hasBlocked ? 'attribution withheld: the policy cannot order them' : 'Manual override needed'}
-          tone="danger"
+          label="Blocked cases"
+          value={hasBlocked ? <AnimatedNumber value={blockedCount} format={(n) => formatNum(Math.round(Number(n)))} from={0} ms={900} /> : <span className="text-[20px] text-[#667585]">Not applicable</span>}
+          sublabel={hasBlocked ? 'attribution withheld: the policy cannot order them' : 'this log has no discount or tax fields, so its cases get no verdict'}
+          tone={hasBlocked ? 'danger' : 'default'}
         />
         <StatCard
           label="Total Case Value"

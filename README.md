@@ -37,14 +37,13 @@ ReplaySemantics takes a financial loss found in an ERP event log (OCEL 2.0), fin
 - Analysis page as numbered situations (the original case, then each change you ran), with **Analyse the situations** to compare them. Each shows its rank by loss (1 is the lowest) and when it was run
 - Four themes from the palette button in the top bar: Light, Dim (between light and dark), Dark, and Ledger (the project theme: ledger paper, ink and ledger-green)
 - A shorter navigation bar with a **Views** menu, search (Ctrl+K) and notifications
+- Audit Log of what your account loaded, ran, changed and deleted, and a Settings page (theme, replay speed, bell alerts). No page shows sample data any more
 
 **Not finished**
 
 | Item | Where it stands |
 |---|---|
 | Remediation costs | The 21 policy costs are still 1. Choose **Money** on the best-coalition card to type your own costs instead. |
-| Audit Log and Settings pages | Sample data, marked `PREVIEW` on screen. |
-| Dashboard "Blocked Attributions" card on non-benchmark logs | A fixed number, marked `PREVIEW`. On the benchmark it shows the real count of blocked cases. |
 | Real-data verdicts | Logs other than the benchmark stop at stage 2b, because they have no pricing fields ([decision](docs/real_data_scope_decision.md)). |
 | Final integration run (M5) | Not done yet. |
 
@@ -275,7 +274,8 @@ npm run dev
 | History | `/history` | Numbered list of your runs. Tick any two or more to compare them. | Real |
 | Policies | `/policies` | The policy files and the pairs each one leaves unordered | Real |
 | Attribution | `/attribution` | Shapley values, coalition table, best coalition within a budget (number of corrections or money), what-if attribution for any order, evidence artifact and packet downloads. After **Find best**, a short report explains the fix, and a button opens it as a situation on Analysis. | Real (benchmark cases) |
-| Audit Log, Settings | `/audit-log`, `/settings` | Placeholders | Preview |
+| Audit Log | `/audit-log` | What your account loaded, ran, changed and deleted, with a filter and CSV export. Deleting runs from History adds a line here and removes none. | Real |
+| Settings | `/settings` | Theme, replay speed and which runs the bell counts, remembered in this browser | Real |
 
 ### Event logs
 

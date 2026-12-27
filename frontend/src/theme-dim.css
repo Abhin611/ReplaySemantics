@@ -24,6 +24,7 @@ html.dark.dim .border-\[\#e8ecf0\] { border-color: #3e464f; }
 html.dark.dim .border-\[\#eef1f4\] { border-color: #3c434a; }
 html.dark.dim .decoration-\[\#6f8496\] { text-decoration-color: #a9b6c0; }
 html.dark.dim .divide-\[\#eef1f4\] { border-color: #3c434a; }
+html.dark.dim .ring-\[\#c2cad2\] { --tw-ring-color: #535a61; }
 html.dark.dim .ring-\[\#e2e6ea\] { --tw-ring-color: #444a4f; }
 html.dark.dim .ring-\[\#eef1f4\] { --tw-ring-color: #3c434a; }
 html.dark.dim .text-\[\#344054\] { color: #e5eaef; }

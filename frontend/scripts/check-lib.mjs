@@ -5,6 +5,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fullGraphLimits, ocelRows } from '../src/lib/flow.js'
+import { auditCsv } from '../src/lib/audit.js'
+import { newAlerts } from '../src/lib/alerts.js'
 import { compareReportText, limitsBody, toggleId } from '../src/lib/history.js'
 import {
   badgeStatus, buildNodeStatus, isApplicable, pairDetails, pairSentence, subsetRows, traceSteps, correctionLabel, observedExplanation,
@@ -405,6 +407,16 @@ eq(hopProfileText({ rows: [{ hop: 1, events: 2, active: 1 }, { hop: 2, events: 0
   eq(rankSituations([]), {})
   const bill = (posted) => ({ analysis: { totals: { posted_total: posted, compliant_total: '100.00' } } })
   eq([bill('100.01'), bill('100.00'), bill('99'), {}].map(isOverBilled), [true, false, false, false], 'billed above the compliant total')
+}
+
+// ---- audit log export and bell alerts ----
+{
+  const row = { created_at: '2026-12-28T10:00:00+00:00', event: 'RUN_SAVED', detail: 'He said "go", then e3', case_id: 'C1', log_label: '=HYPERLINK("x")' }
+  const lines = auditCsv([row], { RUN_SAVED: 'Saved a run' }).trimEnd().split('\r\n')
+  eq(lines.length, 2, 'a header and one line')
+  eq(lines[1], '"2026-12-28T10:00:00+00:00","Saved a run","He said ""go"", then e3","C1","\'=HYPERLINK(""x"")"', 'quotes doubled, formulas kept as text')
+  const runs = [{ id: 1, created_at: '3', snapshot: { verdict: 'BLOCKED' } }, { id: 2, created_at: '3', snapshot: { verdict: 'PASS' } }, { id: 3, created_at: '1', snapshot: { verdict: 'BLOCKED' } }]
+  eq(['all', 'blocked', 'none'].map((c) => newAlerts(runs, '2', c).map((a) => a.id)), [[1, 2], [1], []], 'the bell counts what Settings asks for')
 }
 
 console.log(`lib checks passed (${checks} assertions)`)

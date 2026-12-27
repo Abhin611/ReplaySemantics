@@ -3,6 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { Bell, CheckCheck } from 'lucide-react'
 import { getHistory } from '../lib/api'
 import { useSession } from '../lib/session'
+import { usePref } from '../lib/prefs'
+import { ALERT_KEY, ALERT_KEYS, newAlerts } from '../lib/alerts'
 
 const SEEN_KEY = 'rs:notifications-seen'
 const readSeen = () => { try { return localStorage.getItem(SEEN_KEY) || '' } catch { return '' } }
@@ -23,6 +25,7 @@ export default function NotificationsMenu({ buttonClass }) {
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState([])
   const [seen, setSeen] = useState(readSeen)
+  const [alerts] = usePref(ALERT_KEY, ALERT_KEYS, 'all') // chosen on the Settings page
 
   const load = useCallback(() => {
     if (!profile) return
@@ -36,7 +39,8 @@ export default function NotificationsMenu({ buttonClass }) {
     return () => document.removeEventListener('mousedown', close)
   }, [open])
 
-  const unread = items.filter((a) => a.created_at > seen).length
+  const fresh = new Set(newAlerts(items, seen, alerts).map((a) => a.id))
+  const unread = fresh.size
   const markSeen = () => {
     const newest = items[0]?.created_at || new Date().toISOString()
     try { localStorage.setItem(SEEN_KEY, newest) } catch { /* ignore */ }
@@ -64,7 +68,7 @@ export default function NotificationsMenu({ buttonClass }) {
           {items.map((a) => (
             <button key={a.id} type="button" role="menuitem" onClick={() => { setOpen(false); markSeen(); navigate('/history') }}
               className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2 text-left text-[12.5px] text-[#c7d3dd] hover:bg-white/5">
-              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${a.created_at > seen ? 'bg-teal-400' : 'bg-white/20'}`} />
+              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${fresh.has(a.id) ? 'bg-teal-400' : 'bg-white/20'}`} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-white">{a.snapshot?.title || a.kind}</span>
                 <span className="block text-[11px] text-[#7f93a3]">#{a.seq} · {a.case_id} · {ago(a.created_at)}</span>

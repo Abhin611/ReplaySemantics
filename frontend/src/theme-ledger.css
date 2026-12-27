@@ -22,6 +22,7 @@ html.ledger .border-\[\#e3e7ec\] { border-color: #f3ead5; }
 html.ledger .border-\[\#e8ecf0\] { border-color: #f5eddc; }
 html.ledger .border-\[\#eef1f4\] { border-color: #f7f1e4; }
 html.ledger .divide-\[\#eef1f4\] { border-color: #f7f1e4; }
+html.ledger .ring-\[\#c2cad2\] { --tw-ring-color: #e5d3a9; }
 html.ledger .ring-\[\#e2e6ea\] { --tw-ring-color: #f2e9d3; }
 html.ledger .ring-\[\#eef1f4\] { --tw-ring-color: #f7f1e4; }
 html.ledger .hover\:bg-\[\#e6ebf0\]:hover { background-color: #f4eddb; }
